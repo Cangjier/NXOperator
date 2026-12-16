@@ -15,7 +15,7 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 - **Keyboard** — chords (`ctrl+s`, `alt+f4`), named keys, repeatable keys and Unicode text. Virtual-key events include the scan code; several apps (NX included) ignore VK-only synthetic input.
 - **Screen** — GDI screen capture to PNG with no Pillow dependency.
 - **OCR locator** — `find` text on screen and click its line box. Uses the OCR that ships with Windows through PowerShell + WinRT; coordinates are mapped back to screen pixels.
-- **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup.
+- **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup. `set_wcs_point(x, y, z)` switches an NX **Point** dialog to Cursor Location, fills WCS XC/YC/ZC and confirms it.
 - **Recorder** — `record(label, note)` writes a numbered screenshot and a JSON timeline; `render_markdown` turns the timeline into a step-by-step document with images.
 - **CLI** — one-shot actions for quick inspection: `nxoperator windows`, `nxoperator shot`, `nxoperator click`, `nxoperator key`, `nxoperator search`, `nxoperator ocr`.
 
@@ -95,6 +95,7 @@ nxoperator --window Designcenter ocr --contains "Sketch"
 - **Double-clicking a numeric value selects it.** That is a quick way to replace `50` with `72` without a select-all chord.
 - **Use Up/Down in a combo box.** Clicking a dropdown row can hit the neighbouring row by a few pixels; `click(); chord("up" / "down"); chord("enter")` is more reliable.
 - **The command search has state.** Clear its previous text before typing a new command. `invoke_search_command()` does this with line-selection keys.
+- **A Cylinder starts at Specify Point along +Z.** It is not "extruded up from the bottom face". NX opens new primitives with the point method **Inferred Point**, which follows the cursor/origin even if XC/YC/ZC are typed; switch the method to **Cursor Location** before entering explicit WCS coordinates. Use `op.set_wcs_point(0, 0, 16)` for a boss that must start on a 16 mm plate. The first version of the included walkthrough missed exactly this and made a Z=0..56 boss instead of Z=16..72.
 - **Dialogs are sometimes embedded panels, not top-level windows.** NX's Cylinder and Extrude dialogs appear inside the main window. Look at the screenshot after opening a command instead of only waiting for a new HWND.
 - **Point selection defaults to Inferred Point.** If a primitive needs an explicit X/Y/Z, switch the point dialog's method to a coordinate method before typing numbers; otherwise NX may keep using the inferred origin. For coaxial features, selecting the datum origin is exactly what this walkthrough uses.
 - **Larger NX dialogs and tooltips can extend outside a cropped window screenshot.** Record with full-screen capture (`record(full_screen=True)`, the default) when the documentation should show the whole operation.

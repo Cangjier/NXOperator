@@ -64,15 +64,26 @@ op.click(799, 762)             # OK
 
 用命令搜索（Ctrl+Space）执行 **Cylinder**。在 Cylinder 对话框里：
 
-- Axis：接受坐标系原点与 +Z 方向（绿色对勾）
+- **先设置 Specify Point**：点 Specify Point 右侧的 `...`，在 Point 对话框把方法从
+  **Inferred Point** 改为 **Cursor Location**，在 WCS 里输入 **XC=0、YC=0、ZC=16**，点 OK。
+- Axis：接受 +Z 方向（绿色对勾）
 - Diameter：**72**
 - Height：**56**
 - Boolean：**Unite**
 - Select Body：底板
 
-点 OK 后，实体从底板顶面长出，顶面到 Z=72。
+点 OK 后，圆柱从底板顶面 Z=16 开始，到 Z=72。
 
 ![凸台圆柱对话框](steps/06-boss-cylinder.png)
+
+Point 对话框里必须把 Inferred Point 改为坐标输入方式；否则即使改了 XC/YC/ZC，NX 仍可能用推断点
+（通常就是 WCS 原点）。这一步对应的截图如下：
+
+![Cylinder 的 Specify Point 设为 WCS (0, 0, 16)](steps/06-boss-point-wcs.png)
+
+> **Cylinder 的语义是「从 Specify Point 沿轴向量（这里是 +Z）起始」，不是「从底面涨出来」。**
+> 创建时 NX 默认把 Specify Point 放在 WCS 原点；如果直接填 Diameter=72、Height=56，会得到
+> Z=0..56 的凸台，而不是 Z=16..72。后续把圆柱合并到已有实体顶面时，必须显式改这个点。
 
 ### 6. 法兰：Ø100 × 24，合并
 
@@ -94,7 +105,8 @@ op.click(799, 762)             # OK
 - Height：**84**
 - Boolean：**Unite**
 
-这一步把凸台从 Z=72 向上延长到 Z=84，并形成直径更小的上台阶。
+这里仍然从 WCS 原点 Z=0 起，圆柱实际占 Z=0..84。由于 Ø72 凸台只到 Z=72，合并后真正露出的
+新台阶是 Z=72..84；它在视觉上接在凸台上方，但对话框里的 Height 仍要填 84（而不是 12）。
 
 ![上台阶圆柱](steps/08-step-cylinder.png)
 
@@ -109,7 +121,7 @@ op.click(799, 762)             # OK
 - Boolean：**Subtract**
 - Select Body：当前合并后的实体
 
-点 OK，得到贯穿底板、法兰、凸台与上台阶的 Ø44 通孔。
+点 OK，得到贯穿底板、法兰、凸台与上台阶的 Ø44 通孔（Z=0..84）。
 
 ![最终通孔](steps/09-bore-cylinder.png)
 
@@ -126,6 +138,10 @@ op.click(799, 762)             # OK
 3. **布尔下拉**：点击下拉后，用 `Up` / `Down` 再 `Enter` 选择条目；直接按像素点行时，一行只有十几像素高，容易点到下一项。
 4. **删除中间特征**：本次操作早期曾创建过一枚 Ø44×72 的初始孔，之后合并法兰/台阶会把孔口的一部分填实。为了让最终特征树与配套的 `ai-cad` 模型一一对应，最后选中该初始孔特征并删除，再回到最后一个特征。删除后，后面的特征仍可重算；通孔由最后的 Ø44×84 减法完成。
 5. **所有截图来自 NX 窗口本身**，未做合成或重绘；图中显示的坐标、直径、高度与下拉选项都是操作当时的真实值。
+6. **这次发现并修正的坐标坑**：Cylinder 的 Specify Point 是「圆柱起点」，不是「底面自动贴合」。
+   第一次搭建时 Point 仍是 Inferred Point，截图虽然显示 Height=56，但凸台实际在 Z=0..56，比 AICad
+   的 Z=16..72 低了 16 mm。后来在 Cylinder 编辑里把 Point 改成 Cursor Location、ZC=16，重新计算，
+   最终模型才与 AICad 一致。
 
 ## 与 ai-cad 的对应
 

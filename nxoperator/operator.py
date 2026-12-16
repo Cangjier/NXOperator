@@ -353,6 +353,49 @@ class NXOperator:
             time.sleep(0.25)
 
     # --------------------------------------------------------------- NX helpers
+    def set_wcs_point(self, x: float, y: float, z: float, *,
+                      window: Window | str | None = None, timeout: float = 2.0) -> Window:
+        """Set an NX Point dialog to an explicit WCS coordinate and confirm it.
+
+        The dialogs that host points (Cylinder → ``...`` beside Specify Point,
+        Extrude → point options, and so on) open a separate ``Point`` window.
+        Its default is *Inferred Point*, which follows the cursor and ignores
+        typed coordinates.  This helper switches the method to *Cursor
+        Location* (the first coordinate-entry method in Designcenter 2606),
+        types XC/YC/ZC in the WCS fields and presses OK.
+
+        Coordinates are **WCS absolute millimetres**, matching the Reference
+        dropdown in the dialog.  The caller changes Reference first when a
+        different coordinate system is required.
+        """
+        if window is None:
+            win = find_window("Point", exact=True, timeout=timeout)
+        elif isinstance(window, Window):
+            win = window
+        else:
+            win = find_window(str(window), exact=True, timeout=timeout)
+        if not win.focus():
+            raise RuntimeError("Point dialog did not come to the foreground")
+        # Verified Designcenter 2606 layout: the method dropdown sits at the
+        # top-right of the Point window.  Its second row is Cursor Location.
+        self.click(win.rect.x + win.rect.width - 18, win.rect.y + 43)
+        self.wait(0.25)
+        self.click(win.rect.x + 110, win.rect.y + 72)
+        self.wait(0.25)
+        # XC / YC / ZC rows after switching to Cursor Location.
+        for offset_y, value in ((220, x), (243, y), (264, z)):
+            self.double_click(win.rect.x + 220, win.rect.y + offset_y)
+            self.wait(0.1)
+            self.type_text(str(value))
+            self.wait(0.08)
+            self.chord("enter")
+            self.wait(0.12)
+        self.wait(0.2)
+        # OK is the left button at the bottom of the Point dialog.
+        self.click(win.rect.x + 199, win.rect.y + 398)
+        self.wait(0.35)
+        return win
+
     def _search_popups(self, main: Window) -> list[Window]:
         candidates = []
         for win in windows():
