@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nxoperator"
+version = "0.2.0"
+description = "A UI operator for Siemens NX / Designcenter: screenshots, windows, mouse and keyboard, driven from Python with no CAD API."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Cangjier" }]
+keywords = ["siemens", "nx", "designcenter", "automation", "windows", "ui-automation"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.urls]
+Homepage = "https://github.com/Cangjier/NXOperator"
+
+[project.scripts]
+nxoperator = "nxoperator.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nxoperator*"]
+
+[tool.setuptools.package-data]
+nxoperator = ["powershell/*.ps1"]

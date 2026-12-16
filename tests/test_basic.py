@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from nxoperator.png import encode_png, read_png_size
+
+
+class PngTests(unittest.TestCase):
+    def test_round_trip_header(self) -> None:
+        rgb = bytes([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255])
+        data = encode_png(2, 2, rgb)
+        self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(read_png_size(data), (2, 2))
+
+    def test_rejects_wrong_buffer(self) -> None:
+        with self.assertRaises(ValueError):
+            encode_png(2, 2, b"\x00")
+
+
+class RecorderTests(unittest.TestCase):
+    def test_render_markdown_from_timeline(self) -> None:
+        from nxoperator import render_markdown
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            timeline = root / "timeline.json"
+            timeline.write_text(json.dumps({
+                "title": "demo",
+                "started": "2026-01-01 00:00:00",
+                "steps": [
+                    {"n": 1, "label": "新建", "note": "菜单操作", "image": "01-new.png"},
+                    {"n": 2, "label": "草图", "note": "", "image": "02-sketch.png"},
+                ],
+            }, ensure_ascii=False), encoding="utf-8")
+            output = root / "walkthrough.md"
+            render_markdown(timeline, output)
+            text = output.read_text(encoding="utf-8")
+            self.assertIn("# demo", text)
+            self.assertIn("![新建](01-new.png)", text)
+            self.assertIn("## 2. 草图", text)
+
+
+@unittest.skipUnless(os.name == "nt", "Win32 only")
+class InputTests(unittest.TestCase):
+    def test_chord_tokens(self) -> None:
+        from nxoperator.input import _resolve_key
+
+        self.assertEqual(_resolve_key("enter")[0], 0x0D)
+        self.assertEqual(_resolve_key("space")[0], 0x20)
+        self.assertEqual(_resolve_key("f12")[0], 0x7B)
+        self.assertGreater(_resolve_key("a")[0], 0)
+
+    def test_windows_enumeration(self) -> None:
+        from nxoperator import windows
+
+        found = windows()
+        self.assertIsInstance(found, list)
+        for window in found:
+            self.assertTrue(window.handle)
+            self.assertGreaterEqual(window.rect.width, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

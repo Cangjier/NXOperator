@@ -1,0 +1,481 @@
+"""The public operator: one object that sees and drives the foreground UI."""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Iterable
+
+from . import capture as _capture
+from . import input as _input
+from ._win32 import ScreenRect, enable_dpi_awareness
+from .capture import Shot
+from .png import encode_png
+from .window import Window, find_window, foreground_window, wait_for_window, windows
+
+enable_dpi_awareness()
+
+
+@dataclass
+class OcrLine:
+    text: str
+    x: int
+    y: int
+    width: int
+    height: int
+
+    @property
+    def center(self) -> tuple[int, int]:
+        return self.x + self.width // 2, self.y + self.height // 2
+
+
+@dataclass
+class Timeline:
+    title: str
+    started: str
+    steps: list[dict] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {"title": self.title, "started": self.started, "steps": self.steps}
+
+
+def _slug(text: str, fallback: str = "step") -> str:
+    quiet = re.sub(r"[^A-Za-z0-9\u4e00-\u9fff]+", "-", text, flags=re.UNICODE).strip("-").lower()
+    return quiet[:60] or fallback
+
+
+class NXOperator:
+    """Screenshot / window / pointer / keyboard operator for Windows desktop apps.
+
+    Typical use::
+
+        from nxoperator import NXOperator
+        op = NXOperator("Designcenter", record_dir="docs/steps", title="NX 建模步骤")
+        op.focus()
+        op.chord("ctrl+n")
+        op.record("新建零件", "主页 → 新建，模板选择 Model")
+        op.type_text("bearing_housing")
+        op.chord("enter")
+
+    The operator only uses desktop UI input and screen capture. It never calls an
+    application's CAD API.
+    """
+
+    def __init__(
+        self,
+        target: str | int | Window | None = None,
+        *,
+        record_dir: str | Path | None = None,
+        timeline: str | Path | None = None,
+        title: str = "UI operation record",
+        ocr_language: str = "zh-Hans-CN",
+        ocr_scale: int = 2,
+        powershell: str | None = None,
+        search_result_offset: tuple[int, int] = (70, 62),
+    ) -> None:
+        self.target_spec = target
+        self.record_dir = Path(record_dir) if record_dir is not None else None
+        if self.record_dir is not None:
+            self.record_dir.mkdir(parents=True, exist_ok=True)
+        self.timeline_path = Path(timeline) if timeline is not None else (
+            self.record_dir / "timeline.json" if self.record_dir is not None else None
+        )
+        self.timeline = Timeline(title=title, started=time.strftime("%Y-%m-%d %H:%M:%S"))
+        self.ocr_language = ocr_language
+        self.ocr_scale = ocr_scale
+        self.powershell = powershell or self._find_powershell()
+        self.search_result_offset = search_result_offset
+        self._step = 0
+        self._action_log: list[str] = []
+
+    # ------------------------------------------------------------------ windows
+    @property
+    def target(self) -> Window:
+        spec = self.target_spec
+        if isinstance(spec, Window):
+            return spec
+        if isinstance(spec, int):
+            return find_window(handle=spec, visible=False)
+        if isinstance(spec, str) and spec:
+            return find_window(spec)
+        found = foreground_window()
+        if found is None:
+            raise RuntimeError("no target window; pass a title, handle or Window")
+        return found
+
+    @target.setter
+    def target(self, value: str | int | Window | None) -> None:
+        self.target_spec = value
+
+    def window(self) -> Window:
+        return self.target
+
+    def windows(self, include_hidden: bool = False) -> list[Window]:
+        return windows(include_hidden=include_hidden)
+
+    def find_window(self, title: str, *, timeout: float = 0.0, exact: bool = False) -> Window:
+        return find_window(title, timeout=timeout, exact=exact)
+
+    def focus(self, settle: float = 0.25) -> Window:
+        win = self.target
+        if not win.focus(settle=settle):
+            raise RuntimeError(f"could not bring window to the foreground: {win!r}")
+        return win
+
+    def foreground(self) -> Window | None:
+        return foreground_window()
+
+    @staticmethod
+    def launch(
+        executable: str,
+        args: Iterable[str] = (),
+        *,
+        cwd: str | Path | None = None,
+        window_title: str | None = None,
+        timeout: float = 30.0,
+        focus: bool = True,
+    ) -> Window | None:
+        """Start an executable and optionally wait for its first window."""
+        subprocess.Popen([executable, *list(args)], cwd=str(cwd) if cwd else None)
+        if window_title is None:
+            return None
+        win = wait_for_window(window_title, timeout=timeout)
+        if focus:
+            win.focus()
+        return win
+
+    # ---------------------------------------------------------------- screenshots
+    def screenshot(
+        self,
+        path: str | Path | None = None,
+        *,
+        window: Window | str | None = None,
+        region: ScreenRect | tuple[int, int, int, int] | None = None,
+        full_screen: bool = False,
+    ) -> Shot:
+        if region is None and not full_screen:
+            if isinstance(window, Window):
+                win = window
+            elif isinstance(window, str):
+                win = find_window(window)
+            elif window is None:
+                try:
+                    win = self.target
+                except Exception:
+                    win = None
+            else:
+                win = None
+            if win is not None:
+                rect = win.rect
+            else:
+                rect = None
+        elif region is not None:
+            rect = region if isinstance(region, ScreenRect) else ScreenRect(*region)
+        else:
+            rect = None
+        shot = _capture.capture(rect, path)
+        self._action_log.append(f"screenshot {shot.path or ''} {shot.width}x{shot.height}")
+        return shot
+
+    def screenshot_full(self, path: str | Path | None = None) -> Shot:
+        return _capture.capture(None, path)
+
+    def pixel(self, x: int, y: int, *, full_screen: bool = True) -> tuple[int, int, int]:
+        shot = _capture.capture(None) if full_screen else self.screenshot()
+        return shot.pixel(x - shot.rect.x, y - shot.rect.y) if full_screen else shot.pixel(x, y)
+
+    # -------------------------------------------------------------------- actions
+    def move(self, x: int, y: int) -> tuple[int, int]:
+        self._action_log.append(f"move {x},{y}")
+        return _input.move_pointer(x, y)
+
+    def click(self, x: int, y: int, *, button: str = "left", count: int = 1,
+              gap: float = 0.055, interval: float = 0.09) -> None:
+        self._action_log.append(f"click {x},{y} {button} x{count}")
+        _input.click(x, y, button=button, count=count, gap=gap, interval=interval)
+
+    def click_client(self, x: int, y: int, *, window: Window | None = None, **kwargs) -> None:
+        win = window or self.target
+        if not win.focus():
+            raise RuntimeError("target window is not in the foreground")
+        _input.click_client(win, x, y, **kwargs)
+
+    def double_click(self, x: int, y: int) -> None:
+        self._action_log.append(f"double-click {x},{y}")
+        _input.double_click(x, y)
+
+    def right_click(self, x: int, y: int) -> None:
+        self._action_log.append(f"right-click {x},{y}")
+        _input.right_click(x, y)
+
+    def drag(self, x1: int, y1: int, x2: int, y2: int, *, button: str = "left",
+             steps: int = 20, duration: float = 0.35) -> None:
+        self._action_log.append(f"drag {x1},{y1} -> {x2},{y2} {button}")
+        _input.drag(x1, y1, x2, y2, button=button, steps=steps, duration=duration)
+
+    def scroll(self, notches: int, *, at: tuple[int, int] | None = None) -> None:
+        self._action_log.append(f"scroll {notches} at {at}")
+        _input.scroll(notches, at=at)
+
+    def chord(self, keys: str | list[str], *, settle: float = 0.05) -> None:
+        self._action_log.append("keys " + ("+".join(keys) if not isinstance(keys, str) else keys))
+        _input.chord(keys, settle=settle)
+
+    def key(self, name: str, *, repeat: int = 1, settle: float = 0.05) -> None:
+        for _ in range(max(1, repeat)):
+            self.chord(name, settle=settle)
+
+    def type_text(self, text: str, *, per_char: float = 0.008) -> None:
+        self._action_log.append("type " + (text[:60] + ("…" if len(text) > 60 else "")))
+        _input.type_text(text, per_char=per_char)
+
+    def paste_text(self, text: str, *, restore: bool = False) -> None:
+        self._action_log.append("paste " + (text[:60] + ("…" if len(text) > 60 else "")))
+        _input.paste_text(text, restore=restore)
+
+    def set_clipboard(self, text: str) -> None:
+        _input.set_clipboard(text)
+
+    def get_clipboard(self) -> str:
+        return _input.get_clipboard()
+
+    def wait(self, seconds: float) -> None:
+        time.sleep(max(0.0, seconds))
+
+    def wait_for(self, predicate: Callable[[], bool], *, timeout: float = 10.0,
+                 interval: float = 0.12, what: str = "condition") -> bool:
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                if predicate():
+                    return True
+            except Exception:
+                pass
+            time.sleep(interval)
+        raise TimeoutError(f"timed out waiting for {what}")
+
+    def wait_for_window(self, title: str, *, timeout: float = 10.0, exact: bool = False) -> Window:
+        return wait_for_window(title, timeout=timeout, exact=exact)
+
+    # ------------------------------------------------------------------ OCR / locate
+    @staticmethod
+    def _find_powershell() -> str:
+        candidates = [
+            r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+            "powershell.exe",
+        ]
+        for candidate in candidates:
+            try:
+                result = subprocess.run([candidate, "-NoProfile", "-Command", "exit 0"],
+                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                        timeout=10)
+                if result.returncode == 0:
+                    return candidate
+            except Exception:
+                continue
+        return "powershell.exe"
+
+    def ocr(
+        self,
+        *,
+        region: ScreenRect | tuple[int, int, int, int] | None = None,
+        window: Window | str | None = None,
+        language: str | None = None,
+        scale: int | None = None,
+        full_screen: bool = False,
+    ) -> list[OcrLine]:
+        script = Path(__file__).with_name("powershell") / "ocr.ps1"
+        shot = self.screenshot(window=window, region=region, full_screen=full_screen)
+        with tempfile.TemporaryDirectory(prefix="nxoperator-ocr-") as temp:
+            image = Path(temp) / "shot.png"
+            image.write_bytes((shot.path.read_bytes() if shot.path is not None else
+                               encode_png(shot.width, shot.height, shot.rgb)))
+            command = [
+                self.powershell, "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", str(script), "-Path", str(image),
+                "-Language", language or self.ocr_language,
+                "-Scale", str(scale if scale is not None else self.ocr_scale),
+            ]
+            result = subprocess.run(command, capture_output=True, text=True,
+                                    encoding="utf-8", errors="replace", timeout=90)
+            if result.returncode != 0:
+                raise RuntimeError("OCR failed: " + (result.stderr or result.stdout).strip())
+            text = result.stdout.strip()
+            if not text:
+                return []
+            try:
+                payload = json.loads(text)
+            except json.JSONDecodeError:
+                start, end = text.find("{"), text.rfind("}")
+                if start < 0 or end < 0:
+                    raise RuntimeError("OCR returned no JSON: " + text[:300])
+                payload = json.loads(text[start:end + 1])
+        lines = []
+        for item in payload.get("lines", []):
+            lines.append(OcrLine(
+                text=str(item.get("text", "")),
+                x=int(item.get("x", 0)) + shot.rect.x,
+                y=int(item.get("y", 0)) + shot.rect.y,
+                width=int(item.get("width", 0)),
+                height=int(item.get("height", 0)),
+            ))
+        return lines
+
+    def click_text(self, needle: str, *, exact: bool = False, index: int = 0,
+                   region: ScreenRect | tuple[int, int, int, int] | None = None,
+                   timeout: float = 0.0, full_screen: bool = False) -> OcrLine:
+        """Find a visible label through OCR and click its box.
+
+        Matching ignores whitespace because CJK lines are often returned with
+        spaces between characters.
+        """
+        wanted = needle if exact else re.sub(r"\s+", "", needle).lower()
+        deadline = time.time() + max(0.0, timeout)
+        while True:
+            lines = self.ocr(region=region, full_screen=full_screen)
+            matches = []
+            for line in lines:
+                text = line.text if exact else re.sub(r"\s+", "", line.text).lower()
+                if (text == wanted) if exact else (wanted in text):
+                    matches.append(line)
+            if len(matches) > index:
+                found = matches[index]
+                self.click(*found.center)
+                return found
+            if time.time() >= deadline:
+                raise LookupError(f"text not found on screen: {needle!r}")
+            time.sleep(0.25)
+
+    # --------------------------------------------------------------- NX helpers
+    def _search_popups(self, main: Window) -> list[Window]:
+        candidates = []
+        for win in windows():
+            if win.pid != main.pid or win.handle == main.handle:
+                continue
+            if win.rect.width < 120 or win.rect.width > 900:
+                continue
+            if win.rect.height < 40 or win.rect.height > 900:
+                continue
+            if win.rect.y > main.rect.y + main.rect.height // 2:
+                continue
+            candidates.append(win)
+        candidates.sort(key=lambda w: -w.rect.y)
+        return candidates
+
+    def _open_command_search(self, main: Window) -> list[Window]:
+        _input.chord("ctrl+space")
+        time.sleep(0.25)
+        popups = self._search_popups(main)
+        if popups:
+            return popups
+        # Some NX states keep keyboard focus on the graphics window and swallow the
+        # shortcut. The search field itself is a reliable UI target, so click it.
+        try:
+            strip = ScreenRect(main.rect.x, main.rect.y, main.rect.width, 76)
+            lines = self.ocr(region=strip)
+            for line in lines:
+                if "search" in line.text.lower():
+                    self.click(*line.center)
+                    time.sleep(0.35)
+                    popups = self._search_popups(main)
+                    if popups:
+                        return popups
+        except Exception:
+            pass
+        self.click(main.rect.x + int(main.rect.width * 0.85), main.rect.y + 25)
+        time.sleep(0.35)
+        return self._search_popups(main)
+
+    def invoke_search_command(self, name: str, *, result_index: int = 0,
+                              settle: float = 0.55, popup_pid: int | None = None) -> Window | None:
+        """Use NX's Ctrl+Space command search and choose a result.
+
+        The result list is a separate top-level popup. The first command row is
+        located from the popup's own rectangle, not from hard-coded screen
+        coordinates.
+        """
+        main = self.focus()
+        self._open_command_search(main)
+        # The search field is an NX edit control; Ctrl+A is not a reliable
+        # select-all there. Clear it with line selection keys instead.
+        _input.chord("home")
+        _input.chord("shift+end")
+        _input.chord("delete")
+        _input.type_text(name)
+        time.sleep(settle)
+        candidates = self._search_popups(main)
+        if not candidates:
+            raise RuntimeError("NX command-search popup did not appear")
+        popup = candidates[0]
+        offset_x, offset_y = self.search_result_offset
+        self._action_log.append(f"search command {name!r}")
+        self.click(popup.rect.x + offset_x, popup.rect.y + offset_y + result_index * 32)
+        return popup
+
+    # ------------------------------------------------------------------- recorder
+    def record(self, label: str, note: str = "", *, slug: str | None = None,
+               full_screen: bool = True, region: ScreenRect | tuple[int, int, int, int] | None = None,
+               wait: float = 0.0) -> Shot:
+        """Capture the current screen and append a step to the timeline."""
+        if wait:
+            time.sleep(wait)
+        self._step += 1
+        if self.record_dir is not None:
+            name = slug or _slug(label)
+            image_path = self.record_dir / f"{self._step:02d}-{name}.png"
+        else:
+            image_path = None
+        shot = self.screenshot(image_path, region=region, full_screen=full_screen)
+        if self.timeline_path is not None:
+            try:
+                title = self.target.title
+            except Exception:
+                title = ""
+            self.timeline.steps.append({
+                "n": self._step,
+                "label": label,
+                "note": note,
+                "image": image_path.name if image_path is not None else None,
+                "window": title,
+                "taken_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            })
+            self.save_timeline()
+        self._action_log.clear()
+        return shot
+
+    def save_timeline(self) -> None:
+        if self.timeline_path is None:
+            return
+        self.timeline_path.parent.mkdir(parents=True, exist_ok=True)
+        self.timeline_path.write_text(json.dumps(self.timeline.to_dict(), ensure_ascii=False, indent=2),
+                                      encoding="utf-8")
+
+
+def render_markdown(timeline_path: str | Path, output_path: str | Path,
+                    *, title: str | None = None) -> Path:
+    """Turn a recorded timeline into a Markdown document with its screenshots."""
+    timeline_path = Path(timeline_path)
+    data = json.loads(timeline_path.read_text(encoding="utf-8"))
+    base = timeline_path.parent
+    document = [f"# {title or data.get('title') or 'UI operation record'}", ""]
+    if data.get("started"):
+        document += [f"Recorded: {data['started']}", ""]
+    for step in data.get("steps", []):
+        document.append(f"## {step['n']}. {step['label']}")
+        document.append("")
+        if step.get("note"):
+            document += [step["note"], ""]
+        image = step.get("image")
+        if image:
+            relative = Path(image)
+            document += [f"![{step['label']}]({relative.as_posix()})", ""]
+    output = Path(output_path)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text("\n".join(document).rstrip() + "\n", encoding="utf-8")
+    return output

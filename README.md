@@ -1,0 +1,136 @@
+# NXOperator
+
+`NXOperator` is a small Python library that drives **Siemens NX / Designcenter through its user interface**: it finds windows, captures the screen, reads labels with the Windows OCR engine, and sends real mouse and keyboard input.
+
+It deliberately does **not** import an NX SDK and has no NXOpen / journal / batch path. Everything it does can be watched on screen, which makes it useful for reproducible UI walkthroughs, screenshots for documentation, and conservative desktop automation where a CAD API is not allowed.
+
+Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
+
+![Final model built through the NX UI](docs/steps/10-final-model.png)
+
+## What it gives you
+
+- **Window layer** — enumerate visible windows, focus a target, resolve dialogs by title, report rectangles and process names.
+- **Pointer** — move, click, double-click, right-click, drag (with intermediate waypoints) and wheel scroll.
+- **Keyboard** — chords (`ctrl+s`, `alt+f4`), named keys, repeatable keys and Unicode text. Virtual-key events include the scan code; several apps (NX included) ignore VK-only synthetic input.
+- **Screen** — GDI screen capture to PNG with no Pillow dependency.
+- **OCR locator** — `find` text on screen and click its line box. Uses the OCR that ships with Windows through PowerShell + WinRT; coordinates are mapped back to screen pixels.
+- **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup.
+- **Recorder** — `record(label, note)` writes a numbered screenshot and a JSON timeline; `render_markdown` turns the timeline into a step-by-step document with images.
+- **CLI** — one-shot actions for quick inspection: `nxoperator windows`, `nxoperator shot`, `nxoperator click`, `nxoperator key`, `nxoperator search`, `nxoperator ocr`.
+
+## Install
+
+Python 3.9+ on Windows is required (3.12 is tested). The package itself has no third-party dependencies.
+
+```powershell
+py -m pip install -e .
+nxoperator doctor
+```
+
+Without installing, run it with `python -m nxoperator ...` from the repository root.
+
+## Quick start
+
+```python
+from nxoperator import NXOperator
+
+op = NXOperator("Designcenter", record_dir="docs/steps", title="NX bearing housing")
+op.focus()
+
+op.click_text("Sketch")                    # OCR finds the ribbon label and clicks it
+op.record("进入草图", "Create Sketch 对话框出现，选择 XY 平面")
+op.click(1180, 650)                        # click the datum plane in the viewport
+op.click(590, 631)                         # OK
+
+op.invoke_search_command("Cylinder")       # real Ctrl+Space command search
+op.record("圆柱对话框", "设置直径、高度与布尔操作")
+```
+
+Every recorded step produces a line in `timeline.json`, for example:
+
+```json
+{
+  "n": 3,
+  "label": "圆柱对话框",
+  "note": "设置直径 72、高度 56、布尔合并",
+  "image": "03-圆柱对话框.png",
+  "window": "Designcenter Modeling"
+}
+```
+
+Render it to Markdown:
+
+```python
+from nxoperator import render_markdown
+render_markdown("docs/steps/timeline.json", "docs/steps/walkthrough.md",
+                title="NX 建模操作记录")
+```
+
+or `nxoperator render docs/steps/timeline.json docs/steps/walkthrough.md`.
+
+## CLI examples
+
+```powershell
+nxoperator windows
+nxoperator --window Designcenter shot --out tmp/nx.png
+nxoperator --window Designcenter key "ctrl+s"
+nxoperator --window Designcenter click 543 805
+nxoperator --window Designcenter search "Cylinder"
+nxoperator --window Designcenter ocr --contains "Sketch"
+```
+
+## UI-only rules
+
+1. **No NXOpen, no journals, no import of a CAD API.** The operator only sees pixels and sends input. The shell path for this project was reviewed to keep `run_journal` / `NXOpen` out of the deliverable and the evidence.
+2. **Use the real dialog.** Values are typed into the visible fields. Boolean modes are chosen from the dropdown; axis/point selectors are chosen in the UI.
+3. **Screenshots are part of the record.** A step that is not visible is not claimed.
+4. **Never hide a failed interaction.** `focus()` returns a verified foreground window; missing OCR text, missing popups and failed interactions raise instead of continuing silently.
+5. **The human owns the modelling decision.** NXOperator clicks and types; it does not decide dimensions, dimensions/constraints, or whether a result is mechanically sound.
+
+## Practical notes learned on Designcenter 2606
+
+- **Send scan codes.** NX did not react to modifier chords until `MapVirtualKeyW(vk, 0)` was added to the `KEYBDINPUT` event. `chord("ctrl+s")`, `ctrl+f` (fit) and the Ctrl+Space search then worked.
+- **NX edit fields do not honour Ctrl+A reliably.** Clear a field with `Home`, `Shift+End`, `Delete`; then type. Click the middle of the numeric input rather than the unit arrow on the right.
+- **Double-clicking a numeric value selects it.** That is a quick way to replace `50` with `72` without a select-all chord.
+- **Use Up/Down in a combo box.** Clicking a dropdown row can hit the neighbouring row by a few pixels; `click(); chord("up" / "down"); chord("enter")` is more reliable.
+- **The command search has state.** Clear its previous text before typing a new command. `invoke_search_command()` does this with line-selection keys.
+- **Dialogs are sometimes embedded panels, not top-level windows.** NX's Cylinder and Extrude dialogs appear inside the main window. Look at the screenshot after opening a command instead of only waiting for a new HWND.
+- **Point selection defaults to Inferred Point.** If a primitive needs an explicit X/Y/Z, switch the point dialog's method to a coordinate method before typing numbers; otherwise NX may keep using the inferred origin. For coaxial features, selecting the datum origin is exactly what this walkthrough uses.
+- **Larger NX dialogs and tooltips can extend outside a cropped window screenshot.** Record with full-screen capture (`record(full_screen=True)`, the default) when the documentation should show the whole operation.
+- **Windows OCR is a locator, not a data source.** It reliably finds ribbon labels and dialog titles but can merge adjacent ribbon labels into one line. Prefer coordinates from a screenshot for icon clicks and OCR only for isolated labels or explicit verification.
+- **DPI matters.** Call DPI awareness once at startup (done by the package) so OCR pixels, capture pixels and pointer coordinates are all physical pixels.
+
+## Layout
+
+```text
+nxoperator/
+  _win32.py       ctypes structures and Win32 prototypes
+  window.py       window enumeration, focus, rectangles
+  input.py        mouse / keyboard / clipboard
+  capture.py      GDI screenshot
+  png.py          dependency-free PNG encoder
+  operator.py     NXOperator public API, OCR, recorder
+  cli.py          command line entry point
+  powershell/
+    ocr.ps1       Windows OCR (WinRT)
+docs/
+  nx-bearing-housing.md   step-by-step NX UI walkthrough with images
+  steps/                  recorded screenshots
+tests/
+```
+
+## A real walkthrough is included
+
+[docs/nx-bearing-housing.md](docs/nx-bearing-housing.md) contains the complete, screenshot-backed UI sequence used to build a flanged bearing housing in NX: new part, sketch and dimensions, extrude, boss cylinder, flange, upper step and final through bore. The matches are also implemented in the companion project `ai-cad` under `data/docs/bearing-arm.json`.
+
+## Limits
+
+- Windows only. Window capture, input, DPI and OCR are Win32/WinRT facilities.
+- UI coordinates assume the documented desktop/window size; `ocr` and the window/command-search helpers help, but this is not a layout-independent UI automation framework.
+- OCR quality varies with font size and language pack.
+- The operator does not repair geometry or substitute for NX's modelling decisions.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
