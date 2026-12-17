@@ -132,6 +132,8 @@ tests/
 
 [docs/nx-brake-rotor.md](docs/nx-brake-rotor.md) is the second full walkthrough, a vented automotive brake rotor with a hat, an internal cavity, a central hub, ten vent holes and five bolt holes in two circular patterns. It records all 11 final features, the corrected Ø200 cavity, the Start-offset bolt-hole extrude that is copied by the pattern, and the AICad parity volume. The companion AICad document is `data/docs/brake-rotor.json`.
 
+[docs/nx-flange-housing.md](docs/nx-flange-housing.md) is the third full walkthrough, a flanged bearing housing with a side lifting lug, an Ø80 through bore, an Ø100×20 bearing-seat counterbore, eight Ø18 bolt holes on R100 and a 16×6 keyway — 15 final features. It exercises a numerical **Rectangle** sketch (two WCS corners, no mouse-drawn geometry), a symmetric **Extrude** (Start −6 / End 6), a **Block** subtract and the Part Navigator's sketch-editing/remap flow. The companion AICad document is `data/docs/flange-housing-ui.json` and the parity evidence is `ai-cad/docs/evidence/nx-aicad-flange-housing.md`.
+
 ## Limits
 
 - Windows only. Window capture, input, DPI and OCR are Win32/WinRT facilities.
