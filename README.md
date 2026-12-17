@@ -121,8 +121,12 @@ nxoperator/
 docs/
   nx-bearing-housing.md   step-by-step NX UI walkthrough with images
   nx-brake-rotor.md       vented brake rotor, 11-feature UI walkthrough
+  nx-flange-housing.md    flanged bearing housing with lifting lug, 15 features
+  nx-bearing-cap.md       ribbed bearing end cap, 16-feature UI walkthrough
   steps/                  recorded screenshots
   steps-brake-rotor/      brake-rotor screenshots
+  steps-flange-housing/   flange-housing screenshots
+  steps-bearing-cap/      bearing-cap screenshots
 tests/
 ```
 
@@ -134,6 +138,8 @@ tests/
 
 [docs/nx-flange-housing.md](docs/nx-flange-housing.md) is the third full walkthrough, a flanged bearing housing with a side lifting lug, an Ø80 through bore, an Ø100×20 bearing-seat counterbore, eight Ø18 bolt holes on R100 and a 16×6 keyway — 15 final features. It exercises a numerical **Rectangle** sketch (two WCS corners, no mouse-drawn geometry), a symmetric **Extrude** (Start −6 / End 6), a **Block** subtract and the Part Navigator's sketch-editing/remap flow. The companion AICad document is `data/docs/flange-housing-ui.json` and the parity evidence is `ai-cad/docs/evidence/nx-aicad-flange-housing.md`.
 
+[docs/nx-bearing-cap.md](docs/nx-bearing-cap.md) is the fourth full walkthrough, a ribbed bearing end cap: an Ø200×16 flange, an Ø160 spigot, an Ø110 boss, two radial ribs built with **Block** Unite, an Ø62 through bore with an Ø80×18 counterbore, eight Ø10 bolt holes on R90 and an Ø10 oil hole — 16 final features. It records the Block `Select Body (1)` step needed for Unite and the NX 2606 Hole point flow (an embedded Sketch Point task whose point sketch is absorbed into the Hole). The companion AICad document is `data/docs/bearing-cap-ui.json` and the parity evidence is `ai-cad/docs/evidence/nx-aicad-bearing-cap.md`.
+
 ## Limits
 
 - Windows only. Window capture, input, DPI and OCR are Win32/WinRT facilities.
@@ -141,6 +147,7 @@ tests/
 - OCR quality varies with font size and language pack.
 - The operator does not repair geometry or substitute for NX's modelling decisions.
 - In a primitive dialog, setting Boolean=Unite/Subtract/Intersect makes NX 2606 auto-select the only existing body in `Select Body (1)`. Do not click the viewport to "select the body" while `Specify Vector` or `Specify Point` is still the active prompt: that click redefines the axis/point instead. This was the cause of the eight misplaced bolt holes in ai-cad issue #181; verify the result in Top view after a hole pattern.
+- **Block** is different: after Boolean=Unite the `Select Body` list can stay empty. Click the body button on the `Select Body` row (when the active prompt is Origin/Specify Point, a viewport click redefines the point instead) until `Select Body (1)` appears, then confirm. A Block created with Unite and no target becomes a separate body and can be hidden inside the base solid.
 
 ## License
 
