@@ -48,6 +48,55 @@ class RecorderTests(unittest.TestCase):
 
 
 @unittest.skipUnless(os.name == "nt", "Win32 only")
+class OcrLabelTests(unittest.TestCase):
+    def test_label_normalisation(self) -> None:
+        from nxoperator import NXOperator
+
+        self.assertEqual(NXOperator._ocr_key("Boolea n"), "boolean")
+        self.assertEqual(NXOperator._ocr_key("Diameter"), "diameter")
+
+    def test_find_ocr_line_and_number_field(self) -> None:
+        from nxoperator import NXOperator, OcrLine
+
+        class Fake(NXOperator):
+            def __init__(self, lines):
+                super().__init__()
+                self.lines = lines
+                self.events = []
+
+            def ocr(self, **kwargs):
+                return list(self.lines)
+
+            def double_click(self, x, y):
+                self.events.append(("double", x, y))
+
+            def type_text(self, text):
+                self.events.append(("type", text))
+
+            def chord(self, keys, *, settle=0.05):
+                self.events.append(("chord", keys))
+
+            def wait(self, seconds):
+                self.events.append(("wait", round(seconds, 2)))
+
+        lines = [
+            OcrLine("Axis, Diameter, a nd Height", 444, 285, 154, 14),
+            OcrLine("Diameter", 420, 460, 52, 10),
+            OcrLine("Boolea n", 420, 555, 47, 10),
+        ]
+        op = Fake(lines)
+        self.assertEqual(op.find_ocr_line("Boolean").text, "Boolea n")
+        self.assertEqual(op.find_ocr_line("diameter").center, (446, 465))
+        label = op.set_number_field("Diameter", 72)
+        self.assertEqual(label.text, "Diameter")
+        self.assertEqual(op.events[0], ("double", 617, 465))
+        self.assertIn(("type", "72"), op.events)
+        self.assertIn(("chord", "enter"), op.events)
+        with self.assertRaises(LookupError):
+            op.find_ocr_line("Radius")
+
+
+@unittest.skipUnless(os.name == "nt", "Win32 only")
 class InputTests(unittest.TestCase):
     def test_chord_tokens(self) -> None:
         from nxoperator.input import _resolve_key

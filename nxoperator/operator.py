@@ -352,6 +352,71 @@ class NXOperator:
                 raise LookupError(f"text not found on screen: {needle!r}")
             time.sleep(0.25)
 
+    @staticmethod
+    def _ocr_key(text: str) -> str:
+        """Normalise OCR output for label comparison.
+
+        Windows OCR often breaks one word into several fragments
+        (``Boolea n``, ``Earameters``).  Removing all whitespace and folding
+        case makes a dialog label usable as a stable handle without retyping
+        pixel coordinates for every window position.
+        """
+        return re.sub(r"\s+", "", text).strip().lower()
+
+    def find_ocr_line(self, needle: str, *, exact: bool = False, index: int = 0,
+                      window: Window | str | None = None,
+                      region: ScreenRect | tuple[int, int, int, int] | None = None,
+                      full_screen: bool = False, timeout: float = 0.0) -> OcrLine:
+        """Return the OCR line matching a label, with absolute screen coordinates.
+
+        Unlike :meth:`click_text` this is a lookup only, and it compares the
+        whitespace-insensitive form of *both* sides, so an OCR label such as
+        ``Diameter`` still matches when Windows inserts a space inside it.
+        ``timeout`` is in seconds; zero means a single pass.
+        """
+        wanted = self._ocr_key(needle)
+        deadline = time.time() + max(0.0, timeout)
+        while True:
+            lines = self.ocr(window=window, region=region, full_screen=full_screen)
+            matches: list[tuple[OcrLine, bool, int]] = []
+            for line in lines:
+                seen = self._ocr_key(line.text)
+                if (seen == wanted) if exact else (wanted in seen):
+                    matches.append((line, seen == wanted, len(seen)))
+            # A substring such as "Diameter" can also occur in a header like
+            # "Axis, Diameter, and Height".  Prefer an exact label, then the
+            # shortest candidate, before falling back to OCR reading order.
+            matches.sort(key=lambda item: (0 if item[1] else 1, item[2], item[0].y, item[0].x))
+            if len(matches) > index:
+                return matches[index][0]
+            if time.time() >= deadline:
+                raise LookupError(f"OCR line not found: {needle!r}")
+            time.sleep(0.25)
+
+    def set_number_field(self, label: str, value: float | int | str, *, index: int = 0,
+                         window: Window | str | None = None,
+                         region: ScreenRect | tuple[int, int, int, int] | None = None,
+                         full_screen: bool = False, timeout: float = 0.0,
+                         x_offset: int = 197, exact: bool = False) -> OcrLine:
+        """Fill a numeric field identified by its OCR label.
+
+        The field is assumed to start about 197 px to the right of the label
+        (the NX 2606 dialog layout), hence ``x_offset``.  Double-clicking the
+        value selects it; NX edit fields are unreliable with Ctrl+A.  The
+        return value is the label line, whose coordinates can be used to
+        locate sibling controls in the same dialog without hard-coding the
+        dialog's position.
+        """
+        line = self.find_ocr_line(label, exact=exact, index=index, window=window,
+                                  region=region, full_screen=full_screen, timeout=timeout)
+        self.double_click(line.x + x_offset, line.y + max(4, line.height // 2))
+        self.wait(0.12)
+        self.type_text(str(value))
+        self.wait(0.08)
+        self.chord("enter")
+        self.wait(0.2)
+        return line
+
     # --------------------------------------------------------------- NX helpers
     def set_wcs_point(self, x: float, y: float, z: float, *,
                       window: Window | str | None = None, timeout: float = 2.0) -> Window:

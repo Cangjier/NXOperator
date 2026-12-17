@@ -81,6 +81,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # A window title can contain glyphs the console code page cannot encode
+    # (we hit this with a zero-width space in NX); never let printing crash
+    # the command itself.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except (AttributeError, ValueError):
+                pass
     parser = build_parser()
     args = parser.parse_args(argv)
 

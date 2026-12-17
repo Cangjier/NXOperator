@@ -16,6 +16,7 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 - **Screen** — GDI screen capture to PNG with no Pillow dependency.
 - **OCR locator** — `find` text on screen and click its line box. Uses the OCR that ships with Windows through PowerShell + WinRT; coordinates are mapped back to screen pixels.
 - **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup. `set_wcs_point(x, y, z)` switches an NX **Point** dialog to Cursor Location, fills WCS XC/YC/ZC and confirms it.
+- **Label-addressed fields** — `find_ocr_line("Boolean")` returns the OCR line and its screen coordinates after removing whitespace from both sides (Windows OCR splits labels into `Boolea n`), preferring an exact label over a header that merely contains it; `set_number_field("Diameter", 220)` locates the label and fills the value field to its right. Dialogs can move or grow between steps without editing hard-coded coordinates.
 - **Recorder** — `record(label, note)` writes a numbered screenshot and a JSON timeline; `render_markdown` turns the timeline into a step-by-step document with images.
 - **CLI** — one-shot actions for quick inspection: `nxoperator windows`, `nxoperator shot`, `nxoperator click`, `nxoperator key`, `nxoperator search`, `nxoperator ocr`.
 
@@ -97,6 +98,8 @@ nxoperator --window Designcenter ocr --contains "Sketch"
 - **The command search has state.** Clear its previous text before typing a new command. `invoke_search_command()` does this with line-selection keys.
 - **A Cylinder starts at Specify Point along +Z.** It is not "extruded up from the bottom face". NX opens new primitives with the point method **Inferred Point**, which follows the cursor/origin even if XC/YC/ZC are typed; switch the method to **Cursor Location** before entering explicit WCS coordinates. Use `op.set_wcs_point(0, 0, 16)` for a boss that must start on a 16 mm plate. The first version of the included walkthrough missed exactly this and made a Z=0..56 boss instead of Z=16..72.
 - **Dialogs are sometimes embedded panels, not top-level windows.** NX's Cylinder and Extrude dialogs appear inside the main window. Look at the screenshot after opening a command instead of only waiting for a new HWND.
+- **Dialog height changes while you fill it.** The Boolean and Settings sections can expand after a selection, moving OK. Compute the dialog rectangle again just before pressing OK instead of reusing the rectangle captured when the dialog opened.
+- **OCR labels are not words.** Windows OCR returns `Boolea n`, `Earameters`, or leader glyphs mixed with `Diameter`. Use `find_ocr_line` / `set_number_field` (whitespace-insensitive, substring by default) instead of an exact match on the raw OCR line.
 - **Point selection defaults to Inferred Point.** If a primitive needs an explicit X/Y/Z, switch the point dialog's method to a coordinate method before typing numbers; otherwise NX may keep using the inferred origin. For coaxial features, selecting the datum origin is exactly what this walkthrough uses.
 - **Larger NX dialogs and tooltips can extend outside a cropped window screenshot.** Record with full-screen capture (`record(full_screen=True)`, the default) when the documentation should show the whole operation.
 - **Windows OCR is a locator, not a data source.** It reliably finds ribbon labels and dialog titles but can merge adjacent ribbon labels into one line. Prefer coordinates from a screenshot for icon clicks and OCR only for isolated labels or explicit verification.
@@ -117,13 +120,17 @@ nxoperator/
     ocr.ps1       Windows OCR (WinRT)
 docs/
   nx-bearing-housing.md   step-by-step NX UI walkthrough with images
+  nx-brake-rotor.md       vented brake rotor, 11-feature UI walkthrough
   steps/                  recorded screenshots
+  steps-brake-rotor/      brake-rotor screenshots
 tests/
 ```
 
 ## A real walkthrough is included
 
 [docs/nx-bearing-housing.md](docs/nx-bearing-housing.md) contains the complete, screenshot-backed UI sequence used to build a flanged bearing housing in NX: new part, sketch and dimensions, extrude, boss cylinder, flange, upper step and final through bore. The matches are also implemented in the companion project `ai-cad` under `data/docs/bearing-arm.json`.
+
+[docs/nx-brake-rotor.md](docs/nx-brake-rotor.md) is the second full walkthrough, a vented automotive brake rotor with a hat, an internal cavity, a central hub, ten vent holes and five bolt holes in two circular patterns. It records all 11 final features, the corrected Ø200 cavity, the Start-offset bolt-hole extrude that is copied by the pattern, and the AICad parity volume. The companion AICad document is `data/docs/brake-rotor.json`.
 
 ## Limits
 
