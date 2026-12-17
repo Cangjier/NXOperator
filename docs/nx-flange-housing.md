@@ -113,6 +113,18 @@ Specify Point 为 WCS **(100cosθ, 100sinθ, 0)**，Boolean=**Subtract**。8 个
 (100,0)、(70.710678,70.710678)、(0,100)、(−70.710678,70.710678)、(−100,0)、
 (−70.710678,−70.710678)、(0,−100)、(70.710678,−70.710678)。
 
+Boolean 选成 Subtract 后 NX 2606 会自动把唯一实体放进 `Select Body (1)`；这时**不要再点击视口**
+去“补选”目标体——`Specify Vector` / `Specify Point` 提示仍可能处于激活状态，那一下点击会被 NX
+当成重新指定轴向或点，孔就会跑到别的方向上去（这正是 issue #181 里“特征树 15 条全绿、8 个孔只
+落 1 个”的原因）。8 个孔完成后立刻切到 **Top** 视图核对 R100 上是否有 8 个孔（Ctrl+Alt+T 是
+Top 视图快捷键，Ctrl+Alt+F 是 Front）；修正后的核对图是
+`19-top-view-check.png`（可见 R100 上 8 个孔和 +Y 方向键槽）。Front 视图 `20-front-view.png`
+用于核对吊耳与沉孔/通孔轮廓。
+
+![Top 视图核对 8 个螺栓孔](steps-flange-housing/19-top-view-check.png)
+
+![Front 视图核对吊耳与孔](steps-flange-housing/20-front-view.png)
+
 ![螺栓孔圆柱](steps-flange-housing/14-bolt-hole-cylinder.png)
 
 ![8 个螺栓孔](steps-flange-housing/15-eight-bolt-holes.png)
@@ -171,3 +183,28 @@ AICad 的 B-rep 重算体积为 **1434092.023125766 mm³**，与解析体积
 - **编辑已有草图的副作用**：草图改完后 NX 会弹 `Edit Sketch` 询问是否重新映射依赖截面，
   选择 No 让它自动更新；随后视口会进入 `Work in Progress`，等它消失再保存。
 - **`Box` 不是基本体**：命令搜索 `Box` 会命中 `3D Box Selection`，基本体要用 `Block`。
+
+## 复核修正（issue #181）
+
+上一版交付的 `ai-cad/data/nx/flange_housing_ui.prt` 特征树是 15 条全绿，但复核发现 8 个 Ø18
+螺栓孔只有约 315° 的一个真正切开了法兰。重新打开 .prt 检查后确认原因是 **Specify Vector
+被视口点击改掉**：创建 Cylinder 时先把 Diameter/Height 和 Specify Point 填好，再选
+Boolean=Subtract；NX 已经自动把唯一实体放进 `Select Body (1)`，但走查脚本随后又点击了一遍
+视口想“选目标体”。此时 `Specify Vector` 行仍是活动提示，点击落在实体表面上，NX 把该面的
+推断向量当成了圆柱轴向，于是 7 个孔没有沿 +Z 切穿法兰。特征仍然创建成功、树上仍是绿色对勾，
+所以仅看特征树发现不了问题。
+
+修正分两步：
+
+1. `nxoperator/operator.py` 的 `set_wcs_point()` 不再用固定像素点开 Point 下拉菜单的第二行
+   （实测第二行是 `Inferred Point`），而是对弹出的方法列表做 OCR，找到并点击
+   `Cursor Location` 那一行，再确认对话框标题/方法文本已经切换；XC/YC/ZC 按 Cursor Location
+   的字段行输入（本次另用截图回读确认了 XC/YC/ZC 为 (−8,38,0)）。
+2. 走查辅助脚本在 Boolean 选完后不再点击视口（NX 2606 会自动选中唯一实体）；需要时可先
+   用 OCR 确认 `Select Body (1)`，但绝不在 `Specify Vector` / `Specify Point` 行仍活动时用
+   视口点击去“补选”。8 个孔完成后用 Top 视图核对数量，再继续键槽和保存。
+
+用修正后的流程重新从空白 part 建了 15 条特征：Top 视图 `19-top-view-check.png` 里 R100 上
+8 个孔全部可见，+Y 键槽、+X 吊耳、Ø80 通孔和 Ø100×20 沉孔都在；`18-final-model.png` 与两份
+对比图已用新 part 重拍。AICad 侧的界面搭建文档与校验数值（体积 1434092.023125766 mm³、15/15
+特征、1 个水密体）保持不变。

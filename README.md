@@ -15,7 +15,7 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 - **Keyboard** — chords (`ctrl+s`, `alt+f4`), named keys, repeatable keys and Unicode text. Virtual-key events include the scan code; several apps (NX included) ignore VK-only synthetic input.
 - **Screen** — GDI screen capture to PNG with no Pillow dependency.
 - **OCR locator** — `find` text on screen and click its line box. Uses the OCR that ships with Windows through PowerShell + WinRT; coordinates are mapped back to screen pixels.
-- **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup. `set_wcs_point(x, y, z)` switches an NX **Point** dialog to Cursor Location, fills WCS XC/YC/ZC and confirms it.
+- **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup. `set_wcs_point(x, y, z)` switches an NX **Point** dialog to Cursor Location by OCR-selecting that row from the method popup (a fixed second row hits *Inferred Point* and the typed coordinates are silently ignored), fills WCS XC/YC/ZC and confirms it.
 - **Label-addressed fields** — `find_ocr_line("Boolean")` returns the OCR line and its screen coordinates after removing whitespace from both sides (Windows OCR splits labels into `Boolea n`), preferring an exact label over a header that merely contains it; `set_number_field("Diameter", 220)` locates the label and fills the value field to its right. Dialogs can move or grow between steps without editing hard-coded coordinates.
 - **Recorder** — `record(label, note)` writes a numbered screenshot and a JSON timeline; `render_markdown` turns the timeline into a step-by-step document with images.
 - **CLI** — one-shot actions for quick inspection: `nxoperator windows`, `nxoperator shot`, `nxoperator click`, `nxoperator key`, `nxoperator search`, `nxoperator ocr`.
@@ -140,6 +140,7 @@ tests/
 - UI coordinates assume the documented desktop/window size; `ocr` and the window/command-search helpers help, but this is not a layout-independent UI automation framework.
 - OCR quality varies with font size and language pack.
 - The operator does not repair geometry or substitute for NX's modelling decisions.
+- In a primitive dialog, setting Boolean=Unite/Subtract/Intersect makes NX 2606 auto-select the only existing body in `Select Body (1)`. Do not click the viewport to "select the body" while `Specify Vector` or `Specify Point` is still the active prompt: that click redefines the axis/point instead. This was the cause of the eight misplaced bolt holes in ai-cad issue #181; verify the result in Top view after a hole pattern.
 
 ## License
 

@@ -441,15 +441,38 @@ class NXOperator:
             win = find_window(str(window), exact=True, timeout=timeout)
         if not win.focus():
             raise RuntimeError("Point dialog did not come to the foreground")
-        # Verified Designcenter 2606 layout: the method dropdown sits at the
-        # top-right of the Point window.  Its second row is Cursor Location.
-        self.click(win.rect.x + win.rect.width - 18, win.rect.y + 43)
-        self.wait(0.25)
-        self.click(win.rect.x + 110, win.rect.y + 72)
-        self.wait(0.25)
+        # The method dropdown sits at the top-right of the Point window.  The
+        # popup can be scrolled to the current method, so its row positions are
+        # not stable: OCR the popup and click the row that actually says
+        # "Cursor Location".  (Clicking a fixed second row used to hit
+        # "Inferred Point"; NX then silently ignored the typed coordinates.)
+        def compact(text: str) -> str:
+            return "".join(text.split()).lower()
+
+        def is_cursor_location(text: str) -> bool:
+            c = compact(text)
+            return "ursor" in c and "locat" in c
+
+        texts = [compact(line.text) for line in self.ocr(region=(
+            win.rect.x, win.rect.y, win.rect.width, win.rect.height))]
+        if not any(is_cursor_location(t) for t in texts):
+            self.click(win.rect.x + win.rect.width - 18, win.rect.y + 43)
+            self.wait(0.7)
+            popup = self.ocr(region=(win.rect.x, win.rect.y + 45, 320, 420))
+            hit = next((line for line in popup if is_cursor_location(line.text)), None)
+            if hit is None:
+                raise LookupError(
+                    "Cursor Location not found in Point method popup: "
+                    + str([line.text for line in popup]))
+            self.click(*hit.center)
+            self.wait(0.8)
+            texts = [compact(line.text) for line in self.ocr(region=(
+                win.rect.x, win.rect.y, win.rect.width, win.rect.height))]
+            if not any(is_cursor_location(t) for t in texts):
+                raise RuntimeError("Point dialog did not switch to Cursor Location")
         # XC / YC / ZC rows after switching to Cursor Location.
-        for offset_y, value in ((220, x), (243, y), (264, z)):
-            self.double_click(win.rect.x + 220, win.rect.y + offset_y)
+        for offset_y, value in ((217, x), (245, y), (271, z)):
+            self.double_click(win.rect.x + 238, win.rect.y + offset_y)
             self.wait(0.1)
             self.type_text(str(value))
             self.wait(0.08)
