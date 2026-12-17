@@ -89,8 +89,6 @@ Limits 的 Start Distance=**−6**、End Distance=**6**，Boolean=**Unite**。
 
 ![吊耳拉伸](steps-flange-housing/08-lug-extrude.png)
 
-![吊耳实体](steps-flange-housing/09-lug-solid.png)
-
 ### 6. 通孔：Ø80 × 90，Subtract
 
 第三个同轴圆柱 Diameter=**80**、Height=**90**，起点 WCS 原点，Boolean=**Subtract**。
