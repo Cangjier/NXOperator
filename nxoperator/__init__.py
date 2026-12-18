@@ -5,6 +5,7 @@ keyboard only. It never imports an NX SDK.
 """
 
 from .capture import Shot
+from .measure import Image, col_runs, find_color_box, read_png, row_runs
 from .operator import NXOperator, OcrLine, Timeline, render_markdown
 from .window import (
     Window,
@@ -23,11 +24,16 @@ __all__ = [
     "Shot",
     "Timeline",
     "Window",
+    "Image",
     "client_rect",
+    "col_runs",
     "find_window",
+    "find_color_box",
     "focus_window",
     "foreground_window",
+    "read_png",
     "render_markdown",
+    "row_runs",
     "wait_for_window",
     "window_rect",
     "windows",

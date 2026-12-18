@@ -24,6 +24,33 @@ class PngTests(unittest.TestCase):
             encode_png(2, 2, b"\x00")
 
 
+class MeasureTests(unittest.TestCase):
+    def test_decode_and_runs(self) -> None:
+        from nxoperator.measure import find_color_box, read_png, row_runs
+
+        # 3x2: first row red, second row green.
+        rgb = bytes([255, 0, 0] * 3 + [0, 255, 0] * 3)
+        image = read_png(encode_png(3, 2, rgb))
+        self.assertEqual((image.width, image.height), (3, 2))
+        self.assertEqual(image.pixel(2, 0), (255, 0, 0))
+        self.assertEqual(row_runs(image), [
+            (0, 0, (255, 0, 0)),
+            (1, 1, (0, 255, 0)),
+        ])
+        self.assertEqual(find_color_box(image, (0, 255, 0)), (0, 1, 2, 1))
+        self.assertIsNone(find_color_box(image, (0, 0, 255)))
+
+    def test_run_lengths_merge_identical_rows(self) -> None:
+        from nxoperator.measure import read_png, row_runs
+
+        rgb = bytes([10, 20, 30] * 2 + [200, 200, 200] * 2)
+        image = read_png(encode_png(2, 2, rgb))
+        self.assertEqual(row_runs(image), [
+            (0, 0, (10, 20, 30)),
+            (1, 1, (200, 200, 200)),
+        ])
+
+
 class RecorderTests(unittest.TestCase):
     def test_render_markdown_from_timeline(self) -> None:
         from nxoperator import render_markdown

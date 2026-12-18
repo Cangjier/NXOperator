@@ -77,6 +77,14 @@ def build_parser() -> argparse.ArgumentParser:
     render.add_argument("out")
     render.add_argument("--title")
 
+    measure = sub.add_parser("measure", help="measure a captured PNG: colour runs or a colour bounding box")
+    measure.add_argument("image")
+    measure.add_argument("--region", type=_rect, help="screen rectangle x,y,w,h")
+    measure.add_argument("--axis", choices=["rows", "cols"], default="rows",
+                         help="runs of dominant colour along y (rows) or x (cols)")
+    measure.add_argument("--color", help="r,g,b: print the bounding box of this colour")
+    measure.add_argument("--tolerance", type=int, default=8)
+
     return parser
 
 
@@ -116,6 +124,26 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "render":
         target = render_markdown(args.timeline, args.out, title=args.title)
         print(target)
+        return 0
+
+    if args.command == "measure":
+        from .measure import col_runs, find_color_box, read_png, row_runs
+
+        image = read_png(args.image)
+        region = (args.region.x, args.region.y, args.region.width, args.region.height) if args.region else None
+        if args.color:
+            color = tuple(int(part) for part in args.color.split(","))
+            if len(color) != 3:
+                raise SystemExit("--color needs r,g,b")
+            box = find_color_box(image, color, tolerance=args.tolerance, region=region)
+            if box is None:
+                print("not found")
+                return 1
+            print(f"{box[0]},{box[1]}..{box[2]},{box[3]}  {box[2] - box[0] + 1}x{box[3] - box[1] + 1}")
+            return 0
+        runs = row_runs(image, region=region) if args.axis == "rows" else col_runs(image, region=region)
+        for start, end, color in runs:
+            print(f"{args.axis[0]}{start}..{end}  {end - start + 1}px  ({color[0]},{color[1]},{color[2]})")
         return 0
 
     op = _operator(args)
