@@ -43,22 +43,29 @@ def click_window(op, x: int, y: int, window=None) -> None:
 def activate_application(op, label: str = "PMI", settle: float = 4.0) -> None:
     """Activate an application from the title-bar application dropdown.
 
-    NX 2606 exposes the application switcher by clicking the window title
-    (``Designcenter Modeling``); the dropdown lists Modeling, Sheet Metal,
-    Drafting, Assemblies, PMI and Explore All Applications.  The label is
-    located with OCR inside the popup; the tick box to the left of the label is
-    what actually toggles the application.
+    NX 2606 exposes the application switcher through the small chevron at the
+    right of the window title (``Designcenter Modeling``); the dropdown lists
+    Modeling, Sheet Metal, Drafting, Assemblies, PMI and Explore All
+    Applications.  The chevron is located with OCR from the title line (a fixed
+    fallback is used when OCR misses it); the label text itself is clicked
+    because that is what toggles the application in NX 2606.
     """
     win = op.target
-    click_window(op, 1136, 22, win)
+    titles = [l for l in op.ocr(full_screen=True)
+              if l.center[1] < win.rect.y + 30 and _key("designcenter") in _key(l.text)]
+    if titles:
+        arrow = (int(titles[0].center[0] + 90), int(titles[0].center[1]))
+    else:
+        arrow = (win.rect.x + 1158, win.rect.y + 21)
+    op.click(arrow[0], arrow[1])
     op.wait(1.2)
     lines = [l for l in op.ocr(full_screen=True)
-             if win.rect.x + 950 < l.center[0] < win.rect.x + 1320 and l.center[1] < win.rect.y + 320
+             if win.rect.x + 900 < l.center[0] < win.rect.x + 1400 and l.center[1] < win.rect.y + 320
              and _key(label) in _key(l.text) and "explore" not in _key(l.text)]
     if not lines:
         raise LookupError("application %r not found in the application dropdown" % label)
     line = lines[0]
-    op.click(line.center[0] - 40, line.center[1])
+    op.click(int(line.center[0]), int(line.center[1]))
     op.wait(settle)
 
 
