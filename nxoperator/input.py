@@ -130,6 +130,23 @@ def click(x: int, y: int, *, button: str = "left", count: int = 1,
             time.sleep(interval)
 
 
+def press(x: int, y: int, *, button: str = "left") -> None:
+    """Press and hold a mouse button at (x, y) without releasing it."""
+    if button not in _MOUSE_BUTTONS:
+        raise ValueError("button must be left, right or middle")
+    down, _up = _MOUSE_BUTTONS[button]
+    move_pointer(x, y)
+    user32.mouse_event(down, 0, 0, 0, 0)
+
+
+def release(*, button: str = "left") -> None:
+    """Release a mouse button pressed by :func:`press`."""
+    if button not in _MOUSE_BUTTONS:
+        raise ValueError("button must be left, right or middle")
+    _down, up = _MOUSE_BUTTONS[button]
+    user32.mouse_event(up, 0, 0, 0, 0)
+
+
 def click_client(window, x: int, y: int, **kwargs) -> None:
     rect = window.client
     click(rect.x + int(x), rect.y + int(y), **kwargs)

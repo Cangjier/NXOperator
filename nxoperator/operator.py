@@ -200,6 +200,16 @@ class NXOperator:
         self._action_log.append(f"click {x},{y} {button} x{count}")
         _input.click(x, y, button=button, count=count, gap=gap, interval=interval)
 
+    def press(self, x: int, y: int, *, button: str = "left") -> None:
+        """Move to (x, y) and hold the mouse button down without releasing."""
+        self._action_log.append(f"press {x},{y} {button}")
+        _input.press(x, y, button=button)
+
+    def release(self, *, button: str = "left") -> None:
+        """Release a mouse button held by :meth:`press`."""
+        self._action_log.append(f"release {button}")
+        _input.release(button=button)
+
     def click_client(self, x: int, y: int, *, window: Window | None = None, **kwargs) -> None:
         win = window or self.target
         if not win.focus():
