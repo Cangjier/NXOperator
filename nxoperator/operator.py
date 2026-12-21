@@ -50,6 +50,12 @@ def _slug(text: str, fallback: str = "step") -> str:
     return quiet[:60] or fallback
 
 
+def _clear_text_field(op: "NXOperator") -> None:
+    """Empty an NX edit field without Ctrl+A (which NX ignores)."""
+    for key in ("home", "shift+end", "delete"):
+        op.chord(key)
+
+
 class NXOperator:
     """Screenshot / window / pointer / keyboard operator for Windows desktop apps.
 
@@ -558,6 +564,202 @@ class NXOperator:
         self._action_log.append(f"search command {name!r}")
         self.click(popup.rect.x + offset_x, popup.rect.y + offset_y + result_index * 32)
         return popup
+
+    # ------------------------------------------------------------ sketch helpers
+    #
+    # Calibrated on Designcenter 2606 at 1832x986 (DPI 1).  The viewport
+    # coordinates are relative to the main window rectangle, so the helpers keep
+    # working when the window sits at a different screen position.  Dialog fields
+    # are located through OCR labels (Width / Height / Diameter / Distance), not
+    # hard-coded field pixels.
+
+    #: Viewport points relative to the main window's top-left corner.
+    SKETCH_CALIBRATION: dict[str, tuple[int, int] | tuple[tuple[int, int], tuple[int, int]]] = {
+        "plane_top": (1258, 618),  # Top (XY) candidate plane in the Create Sketch preview
+        "plane_ok": (569, 401),  # OK of the Create Sketch panel
+        "origin": (1084, 589),  # sketch origin used as the first Rectangle corner
+        "circle_center": (1184, 571),  # default Circle center for the walkthrough
+        "offset_select_box": ((1028, 508), (1328, 688)),  # rubber band around sketch curves
+    }
+
+    def new_part(self, name: str, folder: str | None = None, *, template: str = "Model",
+                 timeout: float = 120.0, settle: float = 8.0) -> Window:
+        """File > New from the start page or Modeling window, then wait for Modeling.
+
+        The New dialog is 913x775 on this machine: the template tab row sits at
+        +34,+98, the Name field at +200,+583, the Folder field at +300,+612 and
+        OK at +790,+749.  ``Model`` is the default template of the Model tab.
+        """
+        main = self.focus()
+        if template != "Model":
+            raise ValueError("new_part currently supports the Model template only")
+        if "Modeling" in main.title:
+            self.click(main.rect.x + 84, main.rect.y + 86)  # File
+            self.wait(0.7)
+        self.click(main.rect.x + 96, main.rect.y + 117)  # New...
+        win = self.wait_for_window("New", exact=True, timeout=12)
+        win.focus()
+        self.wait(0.4)
+        self.click(win.rect.x + 34, win.rect.y + 98)  # Model tab
+        self.wait(0.5)
+        self.click(win.rect.x + 200, win.rect.y + 583)  # Name
+        _clear_text_field(self)
+        self.type_text(name)
+        self.wait(0.2)
+        if folder is not None:
+            self.click(win.rect.x + 300, win.rect.y + 612)  # Folder
+            _clear_text_field(self)
+            self.type_text(folder)
+            self.wait(0.2)
+        self.click(win.rect.x + 790, win.rect.y + 749)  # OK
+        modeling = None
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            modeling = next((w for w in windows() if "Designcenter Modeling" in w.title), None)
+            if modeling is not None:
+                break
+            time.sleep(0.5)
+        if modeling is None:
+            raise RuntimeError("new_part: Designcenter Modeling window did not appear")
+        modeling.focus()
+        self.wait(settle)
+        return modeling
+
+    def create_sketch(self, *, plane: str = "Top", settle: float = 3.5) -> Window:
+        """Start a Sketch on a principal plane of the active part.
+
+        Uses Ctrl+Space search for ``Sketch``; the Create Sketch panel lists the
+        principal planes in the viewport.  ``Top``/``Front``/``Right`` pick the
+        plane cell by its calibrated viewport position and confirm with OK.
+        The call fails loudly if no window titled ``Designcenter Sketch``
+        appears, so a missed plane click is never mistaken for success.
+        """
+        if plane != "Top":
+            raise ValueError("create_sketch currently calibrates the Top (XY) plane only")
+        main = self.focus()
+        self.invoke_search_command("Sketch")
+        self.wait(2.0)
+        dx, dy = self.SKETCH_CALIBRATION["plane_top"]  # type: ignore[misc]
+        self.click(main.rect.x + dx, main.rect.y + dy)
+        self.wait(0.8)
+        dx, dy = self.SKETCH_CALIBRATION["plane_ok"]  # type: ignore[misc]
+        self.click(main.rect.x + dx, main.rect.y + dy)
+        deadline = time.time() + 8.0
+        while time.time() < deadline:
+            sketch_window = next((w for w in windows() if "Designcenter Sketch" in w.title), None)
+            if sketch_window is not None:
+                sketch_window.focus()
+                self.wait(settle)
+                return sketch_window
+            time.sleep(0.4)
+        raise RuntimeError("create_sketch: Designcenter Sketch window did not appear "
+                           "(plane selection missed?)")
+
+    def close_panel(self, *, title: str = "Close", timeout: float = 2.0) -> None:
+        """Click the Close button of the docked command panel (Rectangle/Circle)."""
+        main = self.focus()
+        region = (main.rect.x + 360, main.rect.y + 40, 520, 520)
+        line = self.find_ocr_line(title, exact=True, region=region, timeout=timeout)
+        self.click(*line.center)
+        self.wait(0.4)
+
+    def sketch_rectangle(self, width: float | int, height: float | int, *,
+                         at_origin: bool = True) -> None:
+        """Draw a sketch Rectangle from the origin with typed Width/Height.
+
+        NX 2606's Rectangle panel defaults to 32x32; after the first corner is
+        placed the Size fields drive the preview.  Enter accepts the second
+        corner with the typed sizes.
+        """
+        if not at_origin:
+            raise ValueError("sketch_rectangle currently places the first corner at the sketch origin")
+        main = self.focus()
+        self.invoke_search_command("Rectangle")
+        self.wait(1.5)
+        dx, dy = self.SKETCH_CALIBRATION["origin"]  # type: ignore[misc]
+        self.click(main.rect.x + dx, main.rect.y + dy)
+        self.wait(0.7)
+        self.set_number_field("Width", width)
+        self.wait(0.4)
+        self.set_number_field("Height", height)
+        self.wait(0.4)
+        self.chord("enter")
+        self.wait(0.5)
+        self.close_panel()
+
+    def sketch_circle(self, diameter: float | int, *,
+                      center: tuple[int, int] | None = None) -> None:
+        """Draw a sketch Circle: click the center, type Diameter, Enter, close."""
+        main = self.focus()
+        self.invoke_search_command("Circle")
+        self.wait(1.5)
+        if center is None:
+            dx, dy = self.SKETCH_CALIBRATION["circle_center"]  # type: ignore[misc]
+            center = (main.rect.x + dx, main.rect.y + dy)
+        self.click(*center)
+        self.wait(0.7)
+        self.set_number_field("Diameter", diameter)
+        self.wait(0.4)
+        self.chord("enter")
+        self.wait(0.6)
+        self.close_panel()
+
+    def sketch_offset_curves(self, distance: float | int, *,
+                             select_box: tuple[int, int, int, int] | None = None,
+                             settle: float = 2.0) -> None:
+        """Offset Curve: rubber-band select the sketch curves, set Distance, OK.
+
+        Reproduces the NX 2606 flow captured for the AI-CAD parity report:
+        Ctrl+Space ``Offset Curve`` → drag-select the connected rectangle and
+        circle (Connected Curves gives 5 objects) → ``Distance`` → OK.  The
+        defaults (Create Dimension checked, Symmetric Offset off, Number of
+        Copies 1, Cap Options Extension Cap) are left untouched.
+        """
+        main = self.focus()
+        self.invoke_search_command("Offset Curve")
+        self.wait(settle)
+        if select_box is None:
+            (x0, y0), (x1, y1) = self.SKETCH_CALIBRATION["offset_select_box"]  # type: ignore[misc]
+            x0 += main.rect.x
+            x1 += main.rect.x
+            y0 += main.rect.y
+            y1 += main.rect.y
+        else:
+            x0, y0, x1, y1 = select_box
+        self.drag(x0, y0, x1, y1, duration=0.5)
+        self.wait(1.2)
+        self.set_number_field("Distance", distance)
+        self.wait(0.8)
+        ok = self.find_ocr_line("OK", exact=True, timeout=3.0)
+        self.click(*ok.center)
+        self.wait(1.2)
+
+    def exit_without_saving(self, *, timeout: float = 12.0) -> None:
+        """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
+
+        In the sketch environment NX first shows an ``Exit`` dialog with
+        ``Yes`` / ``No - Exit`` / ``Cancel``; the No - Exit button sits at
+        +212,+155 of that dialog on this machine.
+        """
+        self.focus()
+        self.chord("alt+f4")
+        deadline = time.time() + 6.0
+        exit_window = None
+        while time.time() < deadline:
+            exit_window = next((w for w in windows() if w.title == "Exit" and w.process == "ugraf.exe"), None)
+            if exit_window is not None:
+                break
+            time.sleep(0.3)
+        if exit_window is not None:
+            exit_window.focus()
+            self.click(exit_window.rect.x + 212, exit_window.rect.y + 155)
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if not any(w.process == "ugraf.exe" for w in windows()):
+                return
+            time.sleep(0.4)
+        if exit_window is not None and any(w.process == "ugraf.exe" for w in windows()):
+            raise RuntimeError("exit_without_saving: NX is still running after No - Exit")
 
     # ------------------------------------------------------------------- recorder
     def record(self, label: str, note: str = "", *, slug: str | None = None,
