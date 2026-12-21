@@ -730,7 +730,8 @@ class NXOperator:
         self.wait(1.2)
         self.set_number_field("Distance", distance)
         self.wait(0.8)
-        ok = self.find_ocr_line("OK", exact=True, timeout=3.0)
+        # NX renders the default button as "< OK >"; match the substring, not the whole line.
+        ok = self.find_ocr_line("OK", timeout=3.0)
         self.click(*ok.center)
         self.wait(1.2)
 
