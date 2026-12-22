@@ -20,6 +20,9 @@ classifiers = [
 [project.urls]
 Homepage = "https://github.com/Cangjier/NXOperator"
 
+[project.optional-dependencies]
+rapid = ["rapidocr>=3.10.1", "onnxruntime>=1.20"]
+
 [project.scripts]
 nxoperator = "nxoperator.cli:main"
 

@@ -30,10 +30,23 @@ class OcrLine:
     y: int
     width: int
     height: int
+    score: float | None = None
 
     @property
     def center(self) -> tuple[int, int]:
         return self.x + self.width // 2, self.y + self.height // 2
+
+    def to_dict(self) -> dict:
+        data: dict = {
+            "text": self.text,
+            "x": self.x,
+            "y": self.y,
+            "width": self.width,
+            "height": self.height,
+        }
+        if self.score is not None:
+            data["score"] = self.score
+        return data
 
 
 @dataclass
@@ -83,6 +96,7 @@ class NXOperator:
         title: str = "UI operation record",
         ocr_language: str = "zh-Hans-CN",
         ocr_scale: int = 2,
+        ocr_engine: str = "auto",
         powershell: str | None = None,
         search_result_offset: tuple[int, int] = (70, 62),
     ) -> None:
@@ -96,6 +110,18 @@ class NXOperator:
         self.timeline = Timeline(title=title, started=time.strftime("%Y-%m-%d %H:%M:%S"))
         self.ocr_language = ocr_language
         self.ocr_scale = ocr_scale
+        requested_engine = str(ocr_engine or "auto").strip().lower()
+        if requested_engine in ("windows", "winrt", "powershell"):
+            self.ocr_engine = "windows"
+        elif requested_engine in ("rapid", "rapidocr"):
+            self.ocr_engine = "rapid"
+        elif requested_engine == "auto":
+            self.ocr_engine = "auto"
+        else:
+            raise ValueError(
+                "ocr_engine must be 'auto', 'rapid' or 'windows'"
+            )
+        self.last_ocr_backend = ""
         self.powershell = powershell or self._find_powershell()
         self.search_result_offset = search_result_offset
         self._step = 0
@@ -316,6 +342,21 @@ class NXOperator:
                 continue
         return "powershell.exe"
 
+    def _resolve_ocr_engine(self) -> str:
+        if self.ocr_engine == "windows":
+            return "windows"
+        from . import ocr_rapid
+
+        if ocr_rapid.available():
+            return "rapid"
+        if self.ocr_engine == "rapid":
+            raise RuntimeError(
+                "RapidOCR was requested (ocr_engine='rapid') but the Python "
+                "RapidOCR backend is not available. Install it with "
+                "`pip install rapidocr onnxruntime` or `pip install -e .[rapid]`."
+            )
+        return "windows"
+
     def ocr(
         self,
         *,
@@ -325,8 +366,40 @@ class NXOperator:
         scale: int | None = None,
         full_screen: bool = False,
     ) -> list[OcrLine]:
-        script = Path(__file__).with_name("powershell") / "ocr.ps1"
+        """Recognise text in a screenshot and return screen-pixel line boxes.
+
+        With ``ocr_engine='auto'`` (the default), RapidOCR is used when the
+        Python package and ONNX Runtime are installed, and NXOperator otherwise
+        falls back to Windows OCR.  RapidOCR handles its own preprocessing and
+        uses its bundled Chinese/English model; ``language`` and ``scale`` are
+        therefore only applied to the Windows fallback.
+        """
+        engine = self._resolve_ocr_engine()
         shot = self.screenshot(window=window, region=region, full_screen=full_screen)
+        if engine == "rapid":
+            from .ocr_rapid import recognize
+
+            with tempfile.TemporaryDirectory(prefix="nxoperator-ocr-") as temp:
+                image = Path(temp) / "shot.png"
+                image.write_bytes(
+                    shot.path.read_bytes() if shot.path is not None
+                    else encode_png(shot.width, shot.height, shot.rgb)
+                )
+                detected = recognize(image)
+            self.last_ocr_backend = "rapid"
+            return [
+                OcrLine(
+                    text=str(item.get("text", "")),
+                    x=int(item.get("x", 0)) + shot.rect.x,
+                    y=int(item.get("y", 0)) + shot.rect.y,
+                    width=int(item.get("width", 0)),
+                    height=int(item.get("height", 0)),
+                    score=float(item["score"]) if item.get("score") is not None else None,
+                )
+                for item in detected
+            ]
+        self.last_ocr_backend = "windows"
+        script = Path(__file__).with_name("powershell") / "ocr.ps1"
         with tempfile.TemporaryDirectory(prefix="nxoperator-ocr-") as temp:
             image = Path(temp) / "shot.png"
             image.write_bytes((shot.path.read_bytes() if shot.path is not None else
