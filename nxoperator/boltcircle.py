@@ -98,7 +98,18 @@ def _ensure_pmi_ribbon(op, settle: float = 1.5) -> None:
 
 def open_bolt_circle(op, settle: float = 2.0, application: str = "PMI"):
     """Activate the PMI application and open the Bolt Circle Centerline command."""
-    activate_application(op, application, settle=4.0)
+    # If the PMI ribbon is already visible the application dropdown does not necessarily list PMI
+    # (it is an add-on toggle), so only switch when the Supplemental Geometry group is missing.
+    try:
+        ribbon = op.ocr(region=(0, 30, 800, 30))
+        on_pmi_tab = any(line.text.strip() == "PMI" for line in ribbon)
+    except Exception:
+        on_pmi_tab = False
+    if not on_pmi_tab:
+        try:
+            activate_application(op, application, settle=4.0)
+        except LookupError:
+            pass
     _ensure_pmi_ribbon(op)
     click_window(op, *BOLT_CIRCLE_RIBBON)
     op.wait(settle)
@@ -128,6 +139,16 @@ def toggle_full_circle(op, settle: float = 0.5) -> None:
     """Click the ``Full Circle`` checkbox (toggles the state)."""
     click_window(op, *BOLT_CIRCLE_FULL_CIRCLE)
     op.wait(settle)
+
+
+def _full_circle_checked(op) -> bool:
+    """Read the Full Circle checkbox pixel (NX 2606 checked = light teal tick, unchecked = dialog grey)."""
+    win = _win(op)
+    try:
+        r, g, b = op.pixel(win.rect.x + 394, win.rect.y + 158)
+    except Exception:
+        return True
+    return not (abs(r - 243) <= 8 and abs(g - 243) <= 8 and abs(b - 240) <= 8)
 
 
 def select_bolt_circle_objects(
@@ -184,9 +205,16 @@ def add_bolt_circle(
     if _key(kind) != _key(BOLT_CIRCLE_TYPE_CENTER) and len(points) < 3:
         raise ValueError("Through 3 or More Points needs at least three objects")
     open_bolt_circle(op)
-    if _key(kind) == _key(BOLT_CIRCLE_TYPE_CENTER):
+    # Type and Full Circle persist across NX command invocations, so normalise both explicitly.
+    want_center = _key(kind) == _key(BOLT_CIRCLE_TYPE_CENTER)
+    current = _key(dialog_text(op))
+    if want_center and _key(BOLT_CIRCLE_TYPE_CENTER) not in current:
         set_bolt_circle_type(op, BOLT_CIRCLE_TYPE_CENTER)
-    if not full_circle:
+    if not want_center and _key(BOLT_CIRCLE_TYPE_THROUGH) not in current:
+        set_bolt_circle_type(op, BOLT_CIRCLE_TYPE_THROUGH)
+    if full_circle and not _full_circle_checked(op):
+        toggle_full_circle(op)
+    if not full_circle and _full_circle_checked(op):
         toggle_full_circle(op)
     count = select_bolt_circle_objects(op, points, settle=settle)
     confirm_bolt_circle(op)
