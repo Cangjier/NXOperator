@@ -19,6 +19,7 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 - **Quick actions** — `switch_app("Modeling")` / `switch_app("Assemblies")` switches the NX application, `click_action("PMI", "Linear")` opens a recorded ribbon command, and `list_actions()` returns the catalogue. The catalogue in `nxoperator/actions.py` records the tab/button coordinates and the application shortcuts observed in NX 2606 screenshots; unrecorded commands fall back to OCR.
 - **Shortcut book** — `op.shortcuts` is a callable object containing the recorded NX shortcuts. `op.shortcuts.list()` queries them, `op.shortcuts("Modeling")` sends `Ctrl+M`, and explicit chords such as `op.shortcuts("ctrl+space")` also work.
 - **Interface capture** — `capture_interface(path, title=..., region=...)` saves a PNG of a named interface (for example the NX `Linear Dimension` dialog or an embedded ribbon region). It uses the same Win32 GDI screen-capture path as `screenshot`; `region` is relative to the captured window.
+- **Command search results** — `op.search("Dimension")` opens NX's real Ctrl+Space search and returns the visible `SearchResult` rows (name, category, screen box, confidence); `op.click_search_result("Linear Dimension")` selects one. NX's search popup is owner-drawn, so the Win32 popup window is located through window enumeration and its rows are read with OCR.
 - **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup. `set_wcs_point(x, y, z)` switches an NX **Point** dialog to Cursor Location by OCR-selecting that row from the method popup (a fixed second row hits *Inferred Point* and the typed coordinates are silently ignored), fills WCS XC/YC/ZC and confirms it.
 - **PMI helpers** — `nxoperator.pmi` wraps the NX 2606 PMI application switch, command search, arc-center pick and exit-without-saving; `nxoperator.centermark` wraps the validated **PMI Center Mark** UI sequence (open command, `Create Multiple Center Marks`, select circular edge / arc, click the center position, `< OK >`, expand a dialog group). See [`docs/nx-center-mark.md`](docs/nx-center-mark.md). `nxoperator.boltcircle` wraps the validated **PMI Bolt Circle Centerline** UI sequence (open command, Type `Through 3 or More Points` / `Center Point`, `Full Circle`, select circular edges, `< OK >`). See [`docs/nx-bolt-circle.md`](docs/nx-bolt-circle.md). `nxoperator.centerline` wraps the validated **PMI Centerline** UI sequence (open command from the Supplemental Geometry icon stack, select one or more cylindrical / conical faces, optional title-bar Reset, `< OK >`). See [`docs/nx-centerline.md`](docs/nx-centerline.md).
 - **Sketch helpers** — `new_part(name, folder)` creates a Model part; `create_sketch("Top")` enters a sketch on the XY plane; `sketch_rectangle(width, height)` / `sketch_circle(diameter)` draw from typed Width/Height/Diameter fields; `sketch_offset_curves(distance)` runs NX 2606's **Offset Curve** (rubber-band select → Distance → OK); `close_panel()` and `exit_without_saving()` finish the session. See [`docs/nx-sketch-offset.md`](docs/nx-sketch-offset.md) for the full sketch/offset walkthrough and screenshots.
@@ -140,6 +141,26 @@ op.capture_interface("tmp/ribbon.png", title="Designcenter Modeling",
                      region=(0, 30, 1500, 180))
 ```
 
+## Searching NX commands
+
+```python
+results = op.search("Dimension")
+for result in results:
+    print(result.index, result.category or "-", result.name)
+
+op.click_search_result("Linear Dimension")   # click by name or index
+# or: op.search("Dimension", select="Linear Dimension")
+op.chord("escape")                          # close the popup if it is still open
+```
+
+`search()` returns the rows under NX's `Suggested Commands` and
+`Other Commands` headings; the headings themselves are not returned as
+selectable results. It leaves the search popup open so a result can be
+clicked. NX 2606's search popup uses no child HWNDs: `EnumChildWindows`
+returns none and Windows UI Automation exposes no descendants. The popup
+window is still identified through Win32 window enumeration, but its result
+rows are read with OCR (RapidOCR when installed).
+
 ## CLI examples
 
 ```powershell
@@ -149,6 +170,7 @@ nxoperator --window Designcenter key "ctrl+s"
 nxoperator --window Designcenter click 543 805
 nxoperator --window Designcenter search "Cylinder"
 nxoperator --window Designcenter ocr --contains "Sketch"
+nxoperator search "Dimension" --list
 nxoperator measure tmp/extrude.png --axis rows --region 393,239,333,680
 ```
 

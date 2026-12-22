@@ -62,6 +62,38 @@ class OcrLine:
 
 
 @dataclass
+class SearchResult:
+    """One selectable row in the NX Ctrl+Space search results popup."""
+
+    index: int
+    name: str
+    category: str
+    x: int
+    y: int
+    width: int
+    height: int
+    score: float | None = None
+    source: str = "ocr"
+
+    @property
+    def center(self) -> tuple[int, int]:
+        return self.x + self.width // 2, self.y + self.height // 2
+
+    def to_dict(self) -> dict:
+        return {
+            "index": self.index,
+            "name": self.name,
+            "category": self.category,
+            "x": self.x,
+            "y": self.y,
+            "width": self.width,
+            "height": self.height,
+            "score": self.score,
+            "source": self.source,
+        }
+
+
+@dataclass
 class Timeline:
     title: str
     started: str
@@ -137,6 +169,8 @@ class NXOperator:
         self.powershell = powershell or self._find_powershell()
         self.search_result_offset = search_result_offset
         self.shortcuts = ShortcutBook(self)
+        self._last_search_results: list[SearchResult] = []
+        self._last_search_popup: Window | None = None
         self._step = 0
         self._action_log: list[str] = []
 
@@ -903,6 +937,124 @@ class NXOperator:
         self.click(main.rect.x + int(main.rect.width * 0.85), main.rect.y + 25)
         time.sleep(0.35)
         return self._search_popups(main)
+
+    def _parse_search_results(self, lines: Iterable[OcrLine]) -> list[SearchResult]:
+        results: list[SearchResult] = []
+        category = ""
+        for line in sorted(lines, key=lambda item: (item.center[1], item.center[0])):
+            text = line.text.strip()
+            if text == "":
+                continue
+            key = self._ocr_key(text)
+            if key.startswith("viewallresults") or key.startswith("noresults"):
+                continue
+            # NX 2606 groups command results under "Suggested Commands" and
+            # "Other Commands".  The category row is not selectable.
+            if key.endswith("commands"):
+                category = text
+                continue
+            results.append(SearchResult(
+                index=len(results),
+                name=text,
+                category=category,
+                x=line.x,
+                y=line.y,
+                width=line.width,
+                height=line.height,
+                score=line.score,
+            ))
+        return results
+
+    def search(
+        self,
+        query: str,
+        *,
+        settle: float = 0.9,
+        timeout: float = 4.0,
+        select: SearchResult | int | str | None = None,
+    ) -> list[SearchResult]:
+        """Search NX commands through the real Ctrl+Space popup.
+
+        The NX 2606 search-results popup is owner-drawn: Win32
+        ``EnumChildWindows`` returns no child HWNDs and UI Automation exposes
+        no descendants.  The popup window is found through Win32 window
+        enumeration, and its visible rows are read with OCR.  The popup is
+        left open so :meth:`click_search_result` (or ``select=``) can choose a
+        row; use Escape to dismiss it.
+        """
+        main = self.focus()
+        self._open_command_search(main)
+        self.chord("home")
+        self.chord("shift+end")
+        self.chord("delete")
+        self.type_text(query)
+        self.wait(settle)
+        deadline = time.time() + max(0.0, timeout)
+        popup: Window | None = None
+        results: list[SearchResult] = []
+        while True:
+            popups = self._search_popups(main)
+            if popups:
+                candidate = max(popups, key=lambda item: item.rect.width * item.rect.height)
+                lines = self.ocr(region=candidate.rect)
+                results = self._parse_search_results(lines)
+                popup = candidate
+                # A "View all results" row means the popup has rendered even
+                # when no direct command row exists.
+                if results or any(
+                    self._ocr_key(line.text).startswith("viewallresults")
+                    for line in lines
+                ):
+                    break
+            if time.time() >= deadline:
+                break
+            self.wait(0.25)
+        self._last_search_popup = popup
+        self._last_search_results = results
+        if select is not None:
+            if not results:
+                raise LookupError(f"NX command search returned no results for {query!r}")
+            self.click_search_result(select)
+        return results
+
+    def click_search_result(
+        self,
+        result: SearchResult | int | str,
+        *,
+        settle: float = 0.8,
+    ) -> SearchResult:
+        """Click one row from the most recent :meth:`search` popup."""
+        if isinstance(result, SearchResult):
+            target = result
+        elif isinstance(result, int):
+            try:
+                target = self._last_search_results[result]
+            except IndexError as exc:
+                raise IndexError(
+                    f"search result index {result} out of range "
+                    f"({len(self._last_search_results)} rows)"
+                ) from exc
+        else:
+            key = self._ocr_key(result)
+            target = next(
+                (item for item in self._last_search_results
+                 if self._ocr_key(item.name) == key),
+                None,
+            )
+            if target is None:
+                target = next(
+                    (item for item in self._last_search_results
+                     if key in self._ocr_key(item.name)),
+                    None,
+                )
+            if target is None:
+                names = ", ".join(item.name for item in self._last_search_results)
+                raise LookupError(
+                    f"search result not found: {result!r}; available: {names}"
+                )
+        self.click(*target.center)
+        self.wait(settle)
+        return target
 
     def invoke_search_command(self, name: str, *, result_index: int = 0,
                               settle: float = 0.55, popup_pid: int | None = None) -> Window | None:
