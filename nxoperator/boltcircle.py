@@ -18,6 +18,7 @@ pure UI automation and never imports an NX SDK.
 from __future__ import annotations
 
 import re
+import time
 from typing import Iterable, Sequence
 
 from .pmi import _key, activate_application, change_dialog_type, click_window
@@ -151,25 +152,48 @@ def _full_circle_checked(op) -> bool:
     return not (abs(r - 243) <= 8 and abs(g - 243) <= 8 and abs(b - 240) <= 8)
 
 
+def _ready_by_mark(op) -> bool:
+    """The Select Object mark turns from red ✱ to green ✓ once enough objects are selected."""
+    win = _win(op)
+    try:
+        # Measured on NX 2606: the first green check pixel sits at window-relative (386, 129).
+        r, g, b = op.pixel(win.rect.x + 386, win.rect.y + 129)
+        return g > r + 40 and g > b + 60 and g > 150
+    except Exception:
+        pass
+    return False
+
+
 def select_bolt_circle_objects(
     op,
     points: Iterable[Sequence[int]],
     expected: int | None = None,
     settle: float = 1.0,
 ) -> int:
-    """Click circular edges / arcs in the graphics window and verify Select Object (N)."""
-    count = 0
-    for index, point in enumerate(points):
+    """Click circular edges / arcs and verify that the dialog reaches a valid selection state.
+
+    The ``Select Object (N)`` OCR reading is unreliable on this small blue text (it also misreads 1
+    as 0), so the authoritative check is the enabled ``< OK >`` button after all clicks.  Returns the
+    number of clicked objects.
+    """
+    point_list = list(points)
+    for point in point_list:
         op.click(int(point[0]), int(point[1]))
         op.wait(settle)
-        count = _selected_count(op)
-        want = expected if expected is not None else index + 1
-        if count < want:
-            raise LookupError(
-                "Bolt Circle Centerline Select Object count did not reach %d after clicking %s (got %d)"
-                % (want, tuple(point), count)
-            )
-    return count
+    want = expected if expected is not None else len(point_list)
+    if hasattr(op, "pixel"):
+        deadline = time.time() + 30.0
+        while time.time() < deadline:
+            if _ready_by_mark(op):
+                return len(point_list)
+            op.wait(0.4)
+    text = dialog_text(op)
+    if "<ok>" in _key(text) or _selected_count(op) >= want:
+        return len(point_list)
+    raise LookupError(
+        "Bolt Circle Centerline did not become ready after clicking %d objects (Select Object OCR: %d)"
+        % (len(point_list), _selected_count(op))
+    )
 
 
 def confirm_bolt_circle(op, settle: float = 1.0) -> None:

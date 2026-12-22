@@ -49,3 +49,14 @@ them and verifies the `Select Object (N)` count through OCR.
 `tests/test_boltcircle.py` drives the helpers against a state machine that
 mimics the title menu, ribbon icon, Type list, checkbox and OK button - no NX
 instance is needed.
+
+## Live notes (NX 2606, 2026-12-22)
+
+- `add_bolt_circle(op, [(744,598), (834,367), (832,830)])` was run live on
+  `bearing_cap_ui.prt` and returned 3, creating the R90 full bolt circle and
+  the three radial/tangential centre crosses.
+- The Type and Full Circle values persist across NX command invocations, so
+  `add_bolt_circle` normalises both before picking.
+- The small `Select Object (N)` OCR misreads 1 as 0 and lags, so readiness is
+  verified from the green check-mark pixel (`_ready_by_mark`) and the enabled
+  `< OK >` text rather than trusting the count digits.
