@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -205,6 +206,24 @@ class NXOperator:
               gap: float = 0.055, interval: float = 0.09) -> None:
         self._action_log.append(f"click {x},{y} {button} x{count}")
         _input.click(x, y, button=button, count=count, gap=gap, interval=interval)
+
+    def modified_click(self, x: int, y: int, modifiers: Iterable[str] = ("shift",),
+                       *, button: str = "left") -> None:
+        """Click with modifier keys held down for the whole press/release.
+
+        NX needs this for additive selection: a plain click replaces the
+        selection, a click with Shift or Ctrl held adds/removes the object.
+        The modifiers are sent as real key-down events, not as a chord, so
+        they remain pressed around the mouse event.
+        """
+        keys = list(modifiers)
+        for key in keys:
+            _input.key_down(key)
+        try:
+            self.click(x, y, button=button)
+        finally:
+            for key in reversed(keys):
+                _input.key_up(key)
 
     def press(self, x: int, y: int, *, button: str = "left") -> None:
         """Move to (x, y) and hold the mouse button down without releasing."""
@@ -584,24 +603,32 @@ class NXOperator:
 
     def new_part(self, name: str, folder: str | None = None, *, template: str = "Model",
                  timeout: float = 120.0, settle: float = 8.0) -> Window:
-        """File > New from the start page or Modeling window, then wait for Modeling.
+        """Create a new Model part through the New dialog.
 
-        The New dialog is 913x775 on this machine: the template tab row sits at
-        +34,+98, the Name field at +200,+583, the Folder field at +300,+612 and
-        OK at +790,+749.  ``Model`` is the default template of the Model tab.
+        ``Ctrl+N`` is the one shortcut that works both from the NX start page
+        and from a Designcenter Modeling window (the older File-menu path was
+        wrong on the start page).  The New dialog is 913x775 on this machine:
+        the Model template tab row sits at +34,+98, the Model tile at +80,+243,
+        the Name field at +200,+583, the Folder field at +300,+612 and OK at
+        +790,+749.  The OK click first tries OCR so a small layout change does
+        not silently miss the button.
         """
         main = self.focus()
         if template != "Model":
             raise ValueError("new_part currently supports the Model template only")
-        if "Modeling" in main.title:
-            self.click(main.rect.x + 84, main.rect.y + 86)  # File
-            self.wait(0.7)
-        self.click(main.rect.x + 96, main.rect.y + 117)  # New...
-        win = self.wait_for_window("New", exact=True, timeout=12)
+        self.wait(0.3)
+        self.chord("ctrl+n")
+        # NX 2606 can take >15 s on a cold start to bring up the New dialog
+        # after Ctrl+N; the window is still coming up while the start page is
+        # being initialised.  Give it enough time instead of retrying Ctrl+N
+        # (a retry can race the dialog and open a second one).
+        win = self.wait_for_window("New", exact=True, timeout=45)
         win.focus()
         self.wait(0.4)
         self.click(win.rect.x + 34, win.rect.y + 98)  # Model tab
         self.wait(0.5)
+        self.click(win.rect.x + 80, win.rect.y + 243)  # Model template tile
+        self.wait(0.4)
         self.click(win.rect.x + 200, win.rect.y + 583)  # Name
         _clear_text_field(self)
         self.type_text(name)
@@ -611,7 +638,11 @@ class NXOperator:
             _clear_text_field(self)
             self.type_text(folder)
             self.wait(0.2)
-        self.click(win.rect.x + 790, win.rect.y + 749)  # OK
+        try:
+            ok = self.find_ocr_line("OK", exact=True, window=win, timeout=2.0)
+            self.click(*ok.center)
+        except LookupError:
+            self.click(win.rect.x + 790, win.rect.y + 749)
         modeling = None
         deadline = time.time() + timeout
         while time.time() < deadline:
@@ -624,6 +655,58 @@ class NXOperator:
         modeling.focus()
         self.wait(settle)
         return modeling
+
+    def launch_designcenter(self, *, timeout: float = 180.0,
+                            shortcut: str | Path | None = None) -> Window:
+        """Launch Designcenter/NX when it is not already running and wait for readiness.
+
+        The start page is the window titled ``Designcenter``; once a part is
+        open the same window is titled ``Designcenter Modeling``.  If any
+        ``ugraf.exe`` already exists this method only waits (NX start-up is
+        slow and a second launch competes for the single NX session).
+        """
+        if not any(w.process == "ugraf.exe" for w in windows()):
+            candidates: list[Path] = []
+            if shortcut is not None:
+                candidates.append(Path(shortcut))
+            program_data = Path(os.environ.get("ProgramData", r"C:\ProgramData"))
+            candidates.append(program_data / "Microsoft" / "Windows" / "Start Menu" /
+                              "Programs" / "Siemens Designcenter" / "Designcenter.lnk")
+            picked = next((item for item in candidates if item.exists()), None)
+            if picked is None:
+                raise FileNotFoundError(
+                    "Designcenter shortcut not found; pass shortcut=<Designcenter.lnk or ugraf.exe>"
+                )
+            os.startfile(str(picked))
+        deadline = time.time() + max(0.0, timeout)
+        while time.time() < deadline:
+            ready = next(
+                (w for w in windows()
+                 if w.process == "ugraf.exe"
+                 and (w.title == "Designcenter" or "Designcenter Modeling" in w.title)),
+                None,
+            )
+            if ready is not None:
+                ready.focus()
+                self.wait(0.5)
+                return ready
+            time.sleep(0.5)
+        raise RuntimeError(
+            "launch_designcenter: Designcenter did not show its start page or Modeling window "
+            f"within {timeout:.0f}s"
+        )
+
+    def quick_start(self, name: str, folder: str | None = None, *,
+                    launch_timeout: float = 180.0, timeout: float = 120.0,
+                    settle: float = 8.0, shortcut: str | Path | None = None) -> Window:
+        """Quick start: launch NX, wait for it, create a new Model part named ``name``.
+
+        The call ends with NX left open on the new empty Model part; it does
+        not save or close NX.  This is intended as the first line of a UI
+        walkthrough script.
+        """
+        self.launch_designcenter(timeout=launch_timeout, shortcut=shortcut)
+        return self.new_part(name, folder, timeout=timeout, settle=settle)
 
     def create_sketch(self, *, plane: str = "Top", settle: float = 3.5) -> Window:
         """Start a Sketch on a principal plane of the active part.
@@ -735,6 +818,66 @@ class NXOperator:
         self.click(*ok.center)
         self.wait(1.2)
 
+    def sketch_circles_by_clicks(self, pairs: Iterable[tuple[tuple[int, int], tuple[int, int]]],
+                                 *, settle: float = 0.8) -> None:
+        """Draw sketch circles with two mouse clicks each: centre, then rim.
+
+        ``pairs`` is an iterable of ``((cx, cy), (rx, ry))`` in absolute screen
+        pixels.  The size is only what the clicks produce; drive it afterwards
+        with Rapid Dimension when an exact diameter is required.  The Circle
+        panel stays open between the pairs and is closed at the end.
+        """
+        self.focus()
+        self.invoke_search_command("Circle")
+        self.wait(1.5)
+        for center, rim in pairs:
+            self.click(*center)
+            self.wait(settle)
+            self.click(*rim)
+            self.wait(settle)
+        self.close_panel()
+
+    def sketch_finish(self, *, timeout: float = 20.0) -> Window:
+        """Finish the active sketch and wait for the Modeling window.
+
+        Uses Ctrl+Space command search for ``Finish Sketch``; fails loudly when
+        the Modeling window does not appear.
+        """
+        self.focus()
+        self.invoke_search_command("Finish Sketch")
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            win = next((w for w in windows() if "Designcenter Modeling" in w.title), None)
+            if win is not None:
+                win.focus()
+                self.wait(1.2)
+                return win
+            time.sleep(0.4)
+        raise RuntimeError("sketch_finish: Designcenter Modeling window did not appear")
+
+    def extrude_distance(self, distance: float | int, *, end_index: int = 1,
+                         settle: float = 2.0) -> None:
+        """Extrude with an End Distance and click ``OK``.
+
+        The Extrude dialog lists ``Distance`` twice (Start, End); the End field
+        is the second one on this machine (``end_index=1``).  The section is
+        left to NX's automatic selection of the sketch curves.
+        """
+        self.focus()
+        self.invoke_search_command("Extrude")
+        self.wait(settle)
+        self.set_number_field("Distance", distance, index=end_index)
+        self.wait(0.8)
+        ok = self.find_ocr_line("OK", timeout=3.0)
+        self.click(*ok.center)
+        self.wait(settle)
+
+    def save(self, *, settle: float = 2.0) -> None:
+        """Save the active part (Ctrl+S)."""
+        self.focus()
+        self.chord("ctrl+s")
+        self.wait(settle)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
@@ -753,7 +896,18 @@ class NXOperator:
             time.sleep(0.3)
         if exit_window is not None:
             exit_window.focus()
-            self.click(exit_window.rect.x + 212, exit_window.rect.y + 155)
+            self.wait(0.2)
+            try:
+                no_exit = self.find_ocr_line("No - Exit", window=exit_window, timeout=1.5)
+                self.click(*no_exit.center)
+            except LookupError:
+                # The No button is the middle button on the bottom row of the
+                # 469x150 NX 2606 Exit dialog; this fallback keeps the helper
+                # usable when OCR is unavailable.
+                self.click(
+                    exit_window.rect.x + int(exit_window.rect.width * 0.5),
+                    exit_window.rect.y + int(exit_window.rect.height * 0.8),
+                )
         deadline = time.time() + timeout
         while time.time() < deadline:
             if not any(w.process == "ugraf.exe" for w in windows()):

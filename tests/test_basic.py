@@ -74,6 +74,35 @@ class RecorderTests(unittest.TestCase):
             self.assertIn("## 2. 草图", text)
 
 
+class QuickStartTests(unittest.TestCase):
+    def test_quick_start_launches_then_creates_named_part(self) -> None:
+        from nxoperator import NXOperator
+
+        class Fake(NXOperator):
+            def __init__(self) -> None:
+                super().__init__("Designcenter")
+                self.calls: list[tuple] = []
+
+            def launch_designcenter(self, *, timeout: float = 180.0, shortcut=None):
+                self.calls.append(("launch", timeout, shortcut))
+                return object()
+
+            def new_part(self, name: str, folder: str | None = None, *,
+                         template: str = "Model", timeout: float = 120.0,
+                         settle: float = 8.0):
+                self.calls.append(("new_part", name, folder, timeout, settle))
+                return "modeling-window"
+
+        op = Fake()
+        result = op.quick_start(
+            "origin_feature", r"C:\ProgramData", launch_timeout=7,
+            timeout=9, settle=1, shortcut=r"C:\Start\Designcenter.lnk",
+        )
+        self.assertEqual(result, "modeling-window")
+        self.assertEqual(op.calls[0], ("launch", 7, r"C:\Start\Designcenter.lnk"))
+        self.assertEqual(op.calls[1], ("new_part", "origin_feature", r"C:\ProgramData", 9, 1))
+
+
 @unittest.skipUnless(os.name == "nt", "Win32 only")
 class OcrLabelTests(unittest.TestCase):
     def test_label_normalisation(self) -> None:

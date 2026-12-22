@@ -11,6 +11,7 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 ## What it gives you
 
 - **Window layer** — enumerate visible windows, focus a target, resolve dialogs by title, report rectangles and process names.
+- **Quick start** — `quick_start(name)` launches Designcenter/NX when it is not already running, waits for the start page, opens File → New, selects the Model template, types the part name, confirms and returns the `Designcenter Modeling` window. `launch_designcenter()` is available separately when only the launch/wait step is needed.
 - **Pointer** — move, click, double-click, right-click, drag (with intermediate waypoints) and wheel scroll.
 - **Keyboard** — chords (`ctrl+s`, `alt+f4`), named keys, repeatable keys and Unicode text. Virtual-key events include the scan code; several apps (NX included) ignore VK-only synthetic input.
 - **Screen** — GDI screen capture to PNG with no Pillow dependency.

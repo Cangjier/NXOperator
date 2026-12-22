@@ -225,6 +225,22 @@ def chord_tokens(keys: str) -> list[str]:
     return [part.strip() for part in keys.split("+")]
 
 
+def key_down(name: str) -> None:
+    """Press and hold one key (used to wrap a click with a modifier)."""
+    vk, needs_shift = _resolve_key(name)
+    if needs_shift:
+        _send(_key_input(0x10, False))
+    _send(_key_input(vk, False))
+
+
+def key_up(name: str) -> None:
+    """Release a key previously held with :func:`key_down`."""
+    vk, needs_shift = _resolve_key(name)
+    _send(_key_input(vk, True))
+    if needs_shift:
+        _send(_key_input(0x10, True))
+
+
 def type_text(text: str, *, per_char: float = 0.008) -> None:
     """Type arbitrary Unicode text as keyboard events.
 
