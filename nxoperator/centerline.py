@@ -56,11 +56,23 @@ def _dialog_window(op, timeout: float = 2.0):
 
 def dialog_lines(op, top: int = 820):
     """OCR lines that belong to the Centerline dialog (left docked panel)."""
-    win = _win(op)
+    # The docked panel is its own top-level window ("Centerline") and NX may place or remember it
+    # anywhere on screen; prefer its real rectangle, falling back to the standard left-docked area.
+    try:
+        win = _dialog_window(op, timeout=0.2)
+        x0 = win.rect.x - 5
+        x1 = win.rect.x + win.rect.width + 20
+        y0 = win.rect.y
+        y1 = win.rect.y + max(top, win.rect.height)
+    except LookupError:
+        win = _win(op)
+        x0 = win.rect.x + 360
+        x1 = win.rect.x + 700
+        y0 = win.rect.y
+        y1 = win.rect.y + top
     return [
         line for line in op.ocr(full_screen=True)
-        if win.rect.x + 360 < line.center[0] < win.rect.x + 700
-        and win.rect.y <= line.center[1] < win.rect.y + top
+        if x0 < line.center[0] < x1 and y0 <= line.center[1] < y1
     ]
 
 

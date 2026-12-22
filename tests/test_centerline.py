@@ -57,12 +57,15 @@ class _FakeOp:
             lines.append(_Line("PMI", rx + 690, ry + 47))
             lines.append(_Line("Supplemental Geom...", rx + 750, ry + 147))
         if self.state in ("dialog", "picked"):
+            # The docked panel is its own top-level window and may sit anywhere on screen.
+            dx = self.dialog.rect.x
+            dy = self.dialog.rect.y
             lines += [
-                _Line("Face", rx + 407, ry + 41),
-                _Line("Select Object (%d)" % self.picked, rx + 445, ry + 75),
-                _Line("Associated Objects", rx + 449, ry + 115),
-                _Line("Settings", rx + 419, ry + 143),
-                _Line("< OK >" if self.picked > 0 else "OK", self.dialog.rect.x + 126, self.dialog.rect.y + 401),
+                _Line("Face", dx + 45, dy + 41),
+                _Line("Select Object (%d)" % self.picked, dx + 83, dy + 75),
+                _Line("Associated Objects", dx + 87, dy + 115),
+                _Line("Settings", dx + 57, dy + 143),
+                _Line("< OK >" if self.picked > 0 else "OK", dx + 126, dy + 401),
             ]
         lines.append(_Line("Designcenter Modeling", rx + 1068, ry + 21))
         return lines
@@ -146,4 +149,18 @@ def test_confirm_uses_ok_line_found_by_ocr():
     open_centerline(op)
     select_centerline_faces(op, [(700, 500)])
     confirm_centerline(op)
+    assert op.state == "done"
+
+
+def test_dialog_lines_follow_a_moved_dock_panel():
+    # NX remembers the docked panel position; the helper must read it from the dialog window rect.
+    op = _FakeOp()
+    op.state = "dialog"
+    op.dialog.rect.x = 39
+    text = dialog_text(op)
+    assert "Select Object (0)" in text
+    assert "Designcenter" not in text
+    count = select_centerline_faces(op, [(700, 500)], settle=0.0)
+    assert count == 1
+    confirm_centerline(op, settle=0.0)
     assert op.state == "done"

@@ -41,6 +41,17 @@ count (falling back to the enabled `< OK >` button when OCR misreads the small b
 `confirm_centerline` clicks the OK line found by OCR and dismisses the dialog with an
 empty viewport click when NX keeps it open for another pick.
 
+## Notes from the NX 2606 live validation
+
+- The docked `Centerline` panel is its own top-level window. NX may open it at a different screen
+  position than the left edge (observed at x=39 after a restart) or remember a moved position, so
+  `dialog_lines` reads the panel's real window rectangle instead of a fixed screen offset.
+- Switching to a saved model view (Part Navigator → Model Views → Front / Top / Isometric) shows
+  `Restore data was reset by this operation` in the status bar and the newly created centerlines are
+  hidden by the saved view's PMI display state; the default work view (no view switch) shows them.
+  Capture result evidence in the default view before switching views, or re-create the centerline in
+  the target view.
+
 ## Offline tests
 
 `tests/test_centerline.py` drives the helpers against a state machine that mimics the
