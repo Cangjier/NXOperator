@@ -65,8 +65,10 @@ def build_parser() -> argparse.ArgumentParser:
     search = sub.add_parser("search", help="run an NX command through Ctrl+Space search")
     search.add_argument("name")
     search.add_argument("--settle", type=float, default=0.55)
+    search.add_argument("--list", action="store_true",
+                        help="print the OCR-read result list instead of invoking the first command")
 
-    ocr = sub.add_parser("ocr", help="read visible labels with Windows OCR")
+    ocr = sub.add_parser("ocr", help="read visible labels with RapidOCR or the Windows OCR fallback")
     ocr.add_argument("--rect", type=_rect)
     ocr.add_argument("--full", action="store_true")
     ocr.add_argument("--contains", help="only print lines containing this text")
@@ -119,6 +121,8 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as error:
             print("unavailable:", error)
         print("powershell", NXOperator._find_powershell())
+        from . import ocr_rapid
+        print("ocr     ", "rapidocr" if ocr_rapid.available() else "windows (RapidOCR not installed)")
         return 0
 
     if args.command == "render":
@@ -190,6 +194,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "search":
+        if args.list:
+            results = op.search(args.name)
+            for result in results:
+                print(f"{result.index}\t{result.category or '-'}\t{result.name}")
+            op.chord("escape")
+            return 0
         popup = op.invoke_search_command(args.name, settle=args.settle)
         print("command search popup:", popup)
         return 0

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -15,6 +16,18 @@ from typing import Callable, Iterable
 from . import capture as _capture
 from . import input as _input
 from ._win32 import ScreenRect, enable_dpi_awareness
+from .actions import (
+    APP_MENU_ANCHOR,
+    APP_MENU_EXPECTED_ORIGIN,
+    APP_MENU_EXPECTED_SIZE,
+    APP_MENU_ITEMS,
+    ShortcutBook,
+    UiAction,
+    filter_actions,
+    find_action,
+    find_app,
+    find_shortcut,
+)
 from .capture import Shot
 from .png import encode_png
 from .window import Window, find_window, foreground_window, wait_for_window, windows
@@ -29,10 +42,55 @@ class OcrLine:
     y: int
     width: int
     height: int
+    score: float | None = None
 
     @property
     def center(self) -> tuple[int, int]:
         return self.x + self.width // 2, self.y + self.height // 2
+
+    def to_dict(self) -> dict:
+        data: dict = {
+            "text": self.text,
+            "x": self.x,
+            "y": self.y,
+            "width": self.width,
+            "height": self.height,
+        }
+        if self.score is not None:
+            data["score"] = self.score
+        return data
+
+
+@dataclass
+class SearchResult:
+    """One selectable row in the NX Ctrl+Space search results popup."""
+
+    index: int
+    name: str
+    category: str
+    x: int
+    y: int
+    width: int
+    height: int
+    score: float | None = None
+    source: str = "ocr"
+
+    @property
+    def center(self) -> tuple[int, int]:
+        return self.x + self.width // 2, self.y + self.height // 2
+
+    def to_dict(self) -> dict:
+        return {
+            "index": self.index,
+            "name": self.name,
+            "category": self.category,
+            "x": self.x,
+            "y": self.y,
+            "width": self.width,
+            "height": self.height,
+            "score": self.score,
+            "source": self.source,
+        }
 
 
 @dataclass
@@ -82,6 +140,7 @@ class NXOperator:
         title: str = "UI operation record",
         ocr_language: str = "zh-Hans-CN",
         ocr_scale: int = 2,
+        ocr_engine: str = "auto",
         powershell: str | None = None,
         search_result_offset: tuple[int, int] = (70, 62),
     ) -> None:
@@ -95,8 +154,23 @@ class NXOperator:
         self.timeline = Timeline(title=title, started=time.strftime("%Y-%m-%d %H:%M:%S"))
         self.ocr_language = ocr_language
         self.ocr_scale = ocr_scale
+        requested_engine = str(ocr_engine or "auto").strip().lower()
+        if requested_engine in ("windows", "winrt", "powershell"):
+            self.ocr_engine = "windows"
+        elif requested_engine in ("rapid", "rapidocr"):
+            self.ocr_engine = "rapid"
+        elif requested_engine == "auto":
+            self.ocr_engine = "auto"
+        else:
+            raise ValueError(
+                "ocr_engine must be 'auto', 'rapid' or 'windows'"
+            )
+        self.last_ocr_backend = ""
         self.powershell = powershell or self._find_powershell()
         self.search_result_offset = search_result_offset
+        self.shortcuts = ShortcutBook(self)
+        self._last_search_results: list[SearchResult] = []
+        self._last_search_popup: Window | None = None
         self._step = 0
         self._action_log: list[str] = []
 
@@ -192,6 +266,266 @@ class NXOperator:
     def screenshot_full(self, path: str | Path | None = None) -> Shot:
         return _capture.capture(None, path)
 
+    def capture_interface(
+        self,
+        path: str | Path | None = None,
+        *,
+        title: str | None = None,
+        window: Window | str | None = None,
+        region: ScreenRect | tuple[int, int, int, int] | None = None,
+        exact: bool = False,
+    ) -> Shot:
+        """Capture a named NX interface/window to PNG.
+
+        ``title`` finds a top-level window by title; ``window`` accepts an
+        already resolved :class:`Window` or a title.  If neither is given the
+        operator's current target is used.  ``region`` is an optional crop in
+        *window-relative* pixels, useful for an embedded panel or a ribbon
+        area.  The pixels come from the same Win32 GDI screen capture as
+        :meth:`screenshot`.
+        """
+        if window is not None:
+            win = self.find_window(window, exact=exact) if isinstance(window, str) else window
+        elif title is not None:
+            win = self.find_window(title, exact=exact)
+        else:
+            win = self.target
+        if region is None:
+            return self.screenshot(path=path, window=win)
+        if isinstance(region, ScreenRect):
+            x, y, width, height = region.x, region.y, region.width, region.height
+        else:
+            x, y, width, height = region
+        crop = ScreenRect(
+            win.rect.x + int(x),
+            win.rect.y + int(y),
+            int(width),
+            int(height),
+        )
+        return self.screenshot(path=path, region=crop)
+
+    # --------------------------------------------------------- quick actions
+    def list_actions(
+        self,
+        tab: str | None = None,
+        *,
+        app: str | None = None,
+        query: str | None = None,
+    ) -> list[UiAction]:
+        """Return the ribbon actions recorded from NX screenshots."""
+        return filter_actions(tab=tab, app=app, query=query)
+
+    def _click_ribbon_tab(self, tab: str, *, settle: float = 0.5) -> None:
+        win = self.target
+        lines = self.ocr(window=win)
+        tab_key = self._ocr_key(tab)
+        top = win.rect.y + 30
+        bottom = win.rect.y + 90
+        candidates = [
+            line for line in lines
+            if top <= line.center[1] <= bottom and self._ocr_key(line.text) == tab_key
+        ]
+        if not candidates:
+            candidates = [
+                line for line in lines
+                if top <= line.center[1] <= bottom and tab_key in self._ocr_key(line.text)
+            ]
+        if not candidates:
+            raise LookupError(f"NX ribbon tab not found: {tab!r}")
+        self.click(*candidates[0].center)
+        self.wait(settle)
+
+    def _ribbon_action_point(self, name: str, win: Window) -> tuple[int, int]:
+        lines = self.ocr(window=win)
+        name_key = self._ocr_key(name)
+        top = win.rect.y + 70
+        bottom = win.rect.y + 205
+        candidates = [line for line in lines if top <= line.center[1] <= bottom]
+        exact = [line for line in candidates if self._ocr_key(line.text) == name_key]
+        if exact:
+            return exact[0].center
+        loose = [line for line in candidates if name_key in self._ocr_key(line.text)]
+        if not loose:
+            raise LookupError(
+                f"ribbon action not found: {name!r}; use list_actions() to inspect "
+                "the recorded actions"
+            )
+        # A merged OCR line such as "Rapid Linear Radial" still lets us click
+        # the requested word by interpolating inside the recognised text box.
+        line = loose[0]
+        text_key = self._ocr_key(line.text)
+        start = text_key.find(name_key)
+        ratio = (start + len(name_key) / 2) / max(1, len(text_key)) if start >= 0 else 0.5
+        return line.x + int(round(line.width * ratio)), line.y + line.height // 2
+
+    def click_action(
+        self,
+        tab: str,
+        name: str,
+        *,
+        app: str | None = None,
+        prefer_shortcut: bool = False,
+        settle: float = 0.8,
+    ) -> UiAction | None:
+        """Open a ribbon tab and click a recorded (or OCR-found) action.
+
+        ``app`` optionally switches the NX application first (for example
+        ``app="PMI"``).  Recorded coordinate entries are preferred; when the
+        action is not recorded it is located with OCR.  The function returns
+        the matched record, or a synthetic one for an OCR-only click.
+        """
+        if app is not None:
+            self.switch_app(app)
+        record = find_action(tab, name)
+        if prefer_shortcut and record is not None and record.shortcut:
+            self.shortcuts.press(record.shortcut)
+            self.wait(settle)
+            return record
+        win = self.focus()
+        self._click_ribbon_tab(tab)
+        if record is not None:
+            self.click(win.rect.x + record.x, win.rect.y + record.y)
+            self.wait(settle)
+            return record
+        point = self._ribbon_action_point(name, win)
+        self.click(*point)
+        self.wait(settle)
+        return UiAction(
+            app or "",
+            tab,
+            name,
+            point[0] - win.rect.x,
+            point[1] - win.rect.y,
+            source="OCR fallback",
+        )
+
+    def _find_app_menu_popup(self, win: Window) -> Window | None:
+        expected_x = win.rect.x + APP_MENU_EXPECTED_ORIGIN[0]
+        expected_y = win.rect.y + APP_MENU_EXPECTED_ORIGIN[1]
+        candidates = []
+        for candidate in self.windows():
+            if candidate.process != "ugraf.exe" or candidate.title != "":
+                continue
+            if not (180 <= candidate.rect.width <= 280 and 180 <= candidate.rect.height <= 300):
+                continue
+            if abs(candidate.rect.x - expected_x) > 30 or abs(candidate.rect.y - expected_y) > 30:
+                continue
+            candidates.append(candidate)
+        if not candidates:
+            return None
+        return min(
+            candidates,
+            key=lambda item: (
+                abs(item.rect.width - APP_MENU_EXPECTED_SIZE[0])
+                + abs(item.rect.height - APP_MENU_EXPECTED_SIZE[1])
+                + abs(item.rect.x - expected_x)
+                + abs(item.rect.y - expected_y)
+            ),
+        )
+
+    def _open_app_menu(self) -> Window:
+        win = self.focus()
+        popup = self._find_app_menu_popup(win)
+        if popup is not None:
+            return popup
+        self.click(
+            win.rect.x + APP_MENU_ANCHOR[0],
+            win.rect.y + APP_MENU_ANCHOR[1],
+        )
+        # The title-bar dropdown can take a moment to repaint after an
+        # application switch.  A short timeout here used to report failure
+        # while the menu was still queued behind the switch.
+        deadline = time.time() + 6.0
+        while time.time() < deadline:
+            self.wait(0.15)
+            popup = self._find_app_menu_popup(win)
+            if popup is not None:
+                self.wait(0.15)
+                return popup
+        raise RuntimeError("NX application dropdown did not open")
+
+    @staticmethod
+    def _dark_pixels(shot: Shot, x: int, y: int, *, radius: int = 4, threshold: int = 420) -> int:
+        count = 0
+        for py in range(y - radius, y + radius + 1):
+            for px in range(x - radius, x + radius + 1):
+                if not (0 <= px < shot.width and 0 <= py < shot.height):
+                    continue
+                red, green, blue = shot.pixel(px, py)
+                if red + green + blue < threshold:
+                    count += 1
+        return count
+
+    def _app_menu_addon_states(self, popup: Window) -> dict[str, bool]:
+        shot = self.screenshot_full()
+        states: dict[str, bool] = {}
+        for item in APP_MENU_ITEMS:
+            if item.kind != "addon":
+                continue
+            sx = popup.rect.x + item.x - shot.rect.x
+            sy = popup.rect.y + item.y - shot.rect.y
+            states[item.name] = self._dark_pixels(shot, sx, sy) >= 4
+        return states
+
+    def _click_app_menu_item(self, popup: Window, item_name: str, *, settle: float = 0.2) -> None:
+        item = next((entry for entry in APP_MENU_ITEMS if entry.name == item_name), None)
+        if item is None:
+            raise LookupError(f"application menu item not recorded: {item_name!r}")
+        self.click(popup.rect.x + item.x, popup.rect.y + item.y)
+        self.wait(settle)
+
+    def _close_app_menu(self) -> None:
+        self.chord("escape")
+        self.wait(0.2)
+
+    def switch_app(
+        self,
+        app: str,
+        *,
+        keep_addons: bool = False,
+        settle: float = 3.0,
+    ) -> str:
+        """Switch the NX application mode.
+
+        Supported names include ``Modeling``, ``Sheet Metal``, ``Drafting``,
+        ``Assemblies`` and ``PMI``.  Base applications use their recorded
+        keyboard shortcut.  Assemblies/PMI are title-bar add-on checkboxes;
+        their state is read from a screenshot before clicking.
+
+        By default this is a clean switch: other add-ons are unchecked.
+        Pass ``keep_addons=True`` to leave them as they are.
+        """
+        item = find_app(app)
+        if item is None:
+            raise ValueError(f"unknown NX application: {app!r}")
+        self.focus()
+        if item.kind == "base":
+            if not keep_addons:
+                popup = self._open_app_menu()
+                states = self._app_menu_addon_states(popup)
+                for addon in APP_MENU_ITEMS:
+                    if addon.kind == "addon" and states.get(addon.name):
+                        self._click_app_menu_item(popup, addon.name)
+                self._close_app_menu()
+            if find_shortcut(item.name) is None:
+                raise RuntimeError(f"no recorded shortcut for application {item.name!r}")
+            self.shortcuts.press(item.name)
+        else:
+            # Add-ons are available on the Modeling base.
+            self.shortcuts.press("Modeling")
+            self.wait(2.0)
+            popup = self._open_app_menu()
+            states = self._app_menu_addon_states(popup)
+            if not keep_addons:
+                for addon in APP_MENU_ITEMS:
+                    if addon.kind == "addon" and addon.name != item.name and states.get(addon.name):
+                        self._click_app_menu_item(popup, addon.name)
+            if not states.get(item.name):
+                self._click_app_menu_item(popup, item.name)
+            self._close_app_menu()
+        self.wait(settle)
+        return item.name
+
     def pixel(self, x: int, y: int, *, full_screen: bool = True) -> tuple[int, int, int]:
         shot = _capture.capture(None) if full_screen else self.screenshot()
         return shot.pixel(x - shot.rect.x, y - shot.rect.y) if full_screen else shot.pixel(x, y)
@@ -205,6 +539,24 @@ class NXOperator:
               gap: float = 0.055, interval: float = 0.09) -> None:
         self._action_log.append(f"click {x},{y} {button} x{count}")
         _input.click(x, y, button=button, count=count, gap=gap, interval=interval)
+
+    def modified_click(self, x: int, y: int, modifiers: Iterable[str] = ("shift",),
+                       *, button: str = "left") -> None:
+        """Click with modifier keys held down for the whole press/release.
+
+        NX needs this for additive selection: a plain click replaces the
+        selection, a click with Shift or Ctrl held adds/removes the object.
+        The modifiers are sent as real key-down events, not as a chord, so
+        they remain pressed around the mouse event.
+        """
+        keys = list(modifiers)
+        for key in keys:
+            _input.key_down(key)
+        try:
+            self.click(x, y, button=button)
+        finally:
+            for key in reversed(keys):
+                _input.key_up(key)
 
     def press(self, x: int, y: int, *, button: str = "left") -> None:
         """Move to (x, y) and hold the mouse button down without releasing."""
@@ -297,6 +649,21 @@ class NXOperator:
                 continue
         return "powershell.exe"
 
+    def _resolve_ocr_engine(self) -> str:
+        if self.ocr_engine == "windows":
+            return "windows"
+        from . import ocr_rapid
+
+        if ocr_rapid.available():
+            return "rapid"
+        if self.ocr_engine == "rapid":
+            raise RuntimeError(
+                "RapidOCR was requested (ocr_engine='rapid') but the Python "
+                "RapidOCR backend is not available. Install it with "
+                "`pip install rapidocr onnxruntime` or `pip install -e .[rapid]`."
+            )
+        return "windows"
+
     def ocr(
         self,
         *,
@@ -306,8 +673,40 @@ class NXOperator:
         scale: int | None = None,
         full_screen: bool = False,
     ) -> list[OcrLine]:
-        script = Path(__file__).with_name("powershell") / "ocr.ps1"
+        """Recognise text in a screenshot and return screen-pixel line boxes.
+
+        With ``ocr_engine='auto'`` (the default), RapidOCR is used when the
+        Python package and ONNX Runtime are installed, and NXOperator otherwise
+        falls back to Windows OCR.  RapidOCR handles its own preprocessing and
+        uses its bundled Chinese/English model; ``language`` and ``scale`` are
+        therefore only applied to the Windows fallback.
+        """
+        engine = self._resolve_ocr_engine()
         shot = self.screenshot(window=window, region=region, full_screen=full_screen)
+        if engine == "rapid":
+            from .ocr_rapid import recognize
+
+            with tempfile.TemporaryDirectory(prefix="nxoperator-ocr-") as temp:
+                image = Path(temp) / "shot.png"
+                image.write_bytes(
+                    shot.path.read_bytes() if shot.path is not None
+                    else encode_png(shot.width, shot.height, shot.rgb)
+                )
+                detected = recognize(image)
+            self.last_ocr_backend = "rapid"
+            return [
+                OcrLine(
+                    text=str(item.get("text", "")),
+                    x=int(item.get("x", 0)) + shot.rect.x,
+                    y=int(item.get("y", 0)) + shot.rect.y,
+                    width=int(item.get("width", 0)),
+                    height=int(item.get("height", 0)),
+                    score=float(item["score"]) if item.get("score") is not None else None,
+                )
+                for item in detected
+            ]
+        self.last_ocr_backend = "windows"
+        script = Path(__file__).with_name("powershell") / "ocr.ps1"
         with tempfile.TemporaryDirectory(prefix="nxoperator-ocr-") as temp:
             image = Path(temp) / "shot.png"
             image.write_bytes((shot.path.read_bytes() if shot.path is not None else
@@ -539,6 +938,124 @@ class NXOperator:
         time.sleep(0.35)
         return self._search_popups(main)
 
+    def _parse_search_results(self, lines: Iterable[OcrLine]) -> list[SearchResult]:
+        results: list[SearchResult] = []
+        category = ""
+        for line in sorted(lines, key=lambda item: (item.center[1], item.center[0])):
+            text = line.text.strip()
+            if text == "":
+                continue
+            key = self._ocr_key(text)
+            if key.startswith("viewallresults") or key.startswith("noresults"):
+                continue
+            # NX 2606 groups command results under "Suggested Commands" and
+            # "Other Commands".  The category row is not selectable.
+            if key.endswith("commands"):
+                category = text
+                continue
+            results.append(SearchResult(
+                index=len(results),
+                name=text,
+                category=category,
+                x=line.x,
+                y=line.y,
+                width=line.width,
+                height=line.height,
+                score=line.score,
+            ))
+        return results
+
+    def search(
+        self,
+        query: str,
+        *,
+        settle: float = 0.9,
+        timeout: float = 4.0,
+        select: SearchResult | int | str | None = None,
+    ) -> list[SearchResult]:
+        """Search NX commands through the real Ctrl+Space popup.
+
+        The NX 2606 search-results popup is owner-drawn: Win32
+        ``EnumChildWindows`` returns no child HWNDs and UI Automation exposes
+        no descendants.  The popup window is found through Win32 window
+        enumeration, and its visible rows are read with OCR.  The popup is
+        left open so :meth:`click_search_result` (or ``select=``) can choose a
+        row; use Escape to dismiss it.
+        """
+        main = self.focus()
+        self._open_command_search(main)
+        self.chord("home")
+        self.chord("shift+end")
+        self.chord("delete")
+        self.type_text(query)
+        self.wait(settle)
+        deadline = time.time() + max(0.0, timeout)
+        popup: Window | None = None
+        results: list[SearchResult] = []
+        while True:
+            popups = self._search_popups(main)
+            if popups:
+                candidate = max(popups, key=lambda item: item.rect.width * item.rect.height)
+                lines = self.ocr(region=candidate.rect)
+                results = self._parse_search_results(lines)
+                popup = candidate
+                # A "View all results" row means the popup has rendered even
+                # when no direct command row exists.
+                if results or any(
+                    self._ocr_key(line.text).startswith("viewallresults")
+                    for line in lines
+                ):
+                    break
+            if time.time() >= deadline:
+                break
+            self.wait(0.25)
+        self._last_search_popup = popup
+        self._last_search_results = results
+        if select is not None:
+            if not results:
+                raise LookupError(f"NX command search returned no results for {query!r}")
+            self.click_search_result(select)
+        return results
+
+    def click_search_result(
+        self,
+        result: SearchResult | int | str,
+        *,
+        settle: float = 0.8,
+    ) -> SearchResult:
+        """Click one row from the most recent :meth:`search` popup."""
+        if isinstance(result, SearchResult):
+            target = result
+        elif isinstance(result, int):
+            try:
+                target = self._last_search_results[result]
+            except IndexError as exc:
+                raise IndexError(
+                    f"search result index {result} out of range "
+                    f"({len(self._last_search_results)} rows)"
+                ) from exc
+        else:
+            key = self._ocr_key(result)
+            target = next(
+                (item for item in self._last_search_results
+                 if self._ocr_key(item.name) == key),
+                None,
+            )
+            if target is None:
+                target = next(
+                    (item for item in self._last_search_results
+                     if key in self._ocr_key(item.name)),
+                    None,
+                )
+            if target is None:
+                names = ", ".join(item.name for item in self._last_search_results)
+                raise LookupError(
+                    f"search result not found: {result!r}; available: {names}"
+                )
+        self.click(*target.center)
+        self.wait(settle)
+        return target
+
     def invoke_search_command(self, name: str, *, result_index: int = 0,
                               settle: float = 0.55, popup_pid: int | None = None) -> Window | None:
         """Use NX's Ctrl+Space command search and choose a result.
@@ -584,24 +1101,32 @@ class NXOperator:
 
     def new_part(self, name: str, folder: str | None = None, *, template: str = "Model",
                  timeout: float = 120.0, settle: float = 8.0) -> Window:
-        """File > New from the start page or Modeling window, then wait for Modeling.
+        """Create a new Model part through the New dialog.
 
-        The New dialog is 913x775 on this machine: the template tab row sits at
-        +34,+98, the Name field at +200,+583, the Folder field at +300,+612 and
-        OK at +790,+749.  ``Model`` is the default template of the Model tab.
+        ``Ctrl+N`` is the one shortcut that works both from the NX start page
+        and from a Designcenter Modeling window (the older File-menu path was
+        wrong on the start page).  The New dialog is 913x775 on this machine:
+        the Model template tab row sits at +34,+98, the Model tile at +80,+243,
+        the Name field at +200,+583, the Folder field at +300,+612 and OK at
+        +790,+749.  The OK click first tries OCR so a small layout change does
+        not silently miss the button.
         """
         main = self.focus()
         if template != "Model":
             raise ValueError("new_part currently supports the Model template only")
-        if "Modeling" in main.title:
-            self.click(main.rect.x + 84, main.rect.y + 86)  # File
-            self.wait(0.7)
-        self.click(main.rect.x + 96, main.rect.y + 117)  # New...
-        win = self.wait_for_window("New", exact=True, timeout=12)
+        self.wait(0.3)
+        self.chord("ctrl+n")
+        # NX 2606 can take >15 s on a cold start to bring up the New dialog
+        # after Ctrl+N; the window is still coming up while the start page is
+        # being initialised.  Give it enough time instead of retrying Ctrl+N
+        # (a retry can race the dialog and open a second one).
+        win = self.wait_for_window("New", exact=True, timeout=45)
         win.focus()
         self.wait(0.4)
         self.click(win.rect.x + 34, win.rect.y + 98)  # Model tab
         self.wait(0.5)
+        self.click(win.rect.x + 80, win.rect.y + 243)  # Model template tile
+        self.wait(0.4)
         self.click(win.rect.x + 200, win.rect.y + 583)  # Name
         _clear_text_field(self)
         self.type_text(name)
@@ -611,7 +1136,11 @@ class NXOperator:
             _clear_text_field(self)
             self.type_text(folder)
             self.wait(0.2)
-        self.click(win.rect.x + 790, win.rect.y + 749)  # OK
+        try:
+            ok = self.find_ocr_line("OK", exact=True, window=win, timeout=2.0)
+            self.click(*ok.center)
+        except LookupError:
+            self.click(win.rect.x + 790, win.rect.y + 749)
         modeling = None
         deadline = time.time() + timeout
         while time.time() < deadline:
@@ -624,6 +1153,58 @@ class NXOperator:
         modeling.focus()
         self.wait(settle)
         return modeling
+
+    def launch_designcenter(self, *, timeout: float = 180.0,
+                            shortcut: str | Path | None = None) -> Window:
+        """Launch Designcenter/NX when it is not already running and wait for readiness.
+
+        The start page is the window titled ``Designcenter``; once a part is
+        open the same window is titled ``Designcenter Modeling``.  If any
+        ``ugraf.exe`` already exists this method only waits (NX start-up is
+        slow and a second launch competes for the single NX session).
+        """
+        if not any(w.process == "ugraf.exe" for w in windows()):
+            candidates: list[Path] = []
+            if shortcut is not None:
+                candidates.append(Path(shortcut))
+            program_data = Path(os.environ.get("ProgramData", r"C:\ProgramData"))
+            candidates.append(program_data / "Microsoft" / "Windows" / "Start Menu" /
+                              "Programs" / "Siemens Designcenter" / "Designcenter.lnk")
+            picked = next((item for item in candidates if item.exists()), None)
+            if picked is None:
+                raise FileNotFoundError(
+                    "Designcenter shortcut not found; pass shortcut=<Designcenter.lnk or ugraf.exe>"
+                )
+            os.startfile(str(picked))
+        deadline = time.time() + max(0.0, timeout)
+        while time.time() < deadline:
+            ready = next(
+                (w for w in windows()
+                 if w.process == "ugraf.exe"
+                 and (w.title == "Designcenter" or "Designcenter Modeling" in w.title)),
+                None,
+            )
+            if ready is not None:
+                ready.focus()
+                self.wait(0.5)
+                return ready
+            time.sleep(0.5)
+        raise RuntimeError(
+            "launch_designcenter: Designcenter did not show its start page or Modeling window "
+            f"within {timeout:.0f}s"
+        )
+
+    def quick_start(self, name: str, folder: str | None = None, *,
+                    launch_timeout: float = 180.0, timeout: float = 120.0,
+                    settle: float = 8.0, shortcut: str | Path | None = None) -> Window:
+        """Quick start: launch NX, wait for it, create a new Model part named ``name``.
+
+        The call ends with NX left open on the new empty Model part; it does
+        not save or close NX.  This is intended as the first line of a UI
+        walkthrough script.
+        """
+        self.launch_designcenter(timeout=launch_timeout, shortcut=shortcut)
+        return self.new_part(name, folder, timeout=timeout, settle=settle)
 
     def create_sketch(self, *, plane: str = "Top", settle: float = 3.5) -> Window:
         """Start a Sketch on a principal plane of the active part.
@@ -735,6 +1316,66 @@ class NXOperator:
         self.click(*ok.center)
         self.wait(1.2)
 
+    def sketch_circles_by_clicks(self, pairs: Iterable[tuple[tuple[int, int], tuple[int, int]]],
+                                 *, settle: float = 0.8) -> None:
+        """Draw sketch circles with two mouse clicks each: centre, then rim.
+
+        ``pairs`` is an iterable of ``((cx, cy), (rx, ry))`` in absolute screen
+        pixels.  The size is only what the clicks produce; drive it afterwards
+        with Rapid Dimension when an exact diameter is required.  The Circle
+        panel stays open between the pairs and is closed at the end.
+        """
+        self.focus()
+        self.invoke_search_command("Circle")
+        self.wait(1.5)
+        for center, rim in pairs:
+            self.click(*center)
+            self.wait(settle)
+            self.click(*rim)
+            self.wait(settle)
+        self.close_panel()
+
+    def sketch_finish(self, *, timeout: float = 20.0) -> Window:
+        """Finish the active sketch and wait for the Modeling window.
+
+        Uses Ctrl+Space command search for ``Finish Sketch``; fails loudly when
+        the Modeling window does not appear.
+        """
+        self.focus()
+        self.invoke_search_command("Finish Sketch")
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            win = next((w for w in windows() if "Designcenter Modeling" in w.title), None)
+            if win is not None:
+                win.focus()
+                self.wait(1.2)
+                return win
+            time.sleep(0.4)
+        raise RuntimeError("sketch_finish: Designcenter Modeling window did not appear")
+
+    def extrude_distance(self, distance: float | int, *, end_index: int = 1,
+                         settle: float = 2.0) -> None:
+        """Extrude with an End Distance and click ``OK``.
+
+        The Extrude dialog lists ``Distance`` twice (Start, End); the End field
+        is the second one on this machine (``end_index=1``).  The section is
+        left to NX's automatic selection of the sketch curves.
+        """
+        self.focus()
+        self.invoke_search_command("Extrude")
+        self.wait(settle)
+        self.set_number_field("Distance", distance, index=end_index)
+        self.wait(0.8)
+        ok = self.find_ocr_line("OK", timeout=3.0)
+        self.click(*ok.center)
+        self.wait(settle)
+
+    def save(self, *, settle: float = 2.0) -> None:
+        """Save the active part (Ctrl+S)."""
+        self.focus()
+        self.chord("ctrl+s")
+        self.wait(settle)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
@@ -753,7 +1394,18 @@ class NXOperator:
             time.sleep(0.3)
         if exit_window is not None:
             exit_window.focus()
-            self.click(exit_window.rect.x + 212, exit_window.rect.y + 155)
+            self.wait(0.2)
+            try:
+                no_exit = self.find_ocr_line("No - Exit", window=exit_window, timeout=1.5)
+                self.click(*no_exit.center)
+            except LookupError:
+                # The No button is the middle button on the bottom row of the
+                # 469x150 NX 2606 Exit dialog; this fallback keeps the helper
+                # usable when OCR is unavailable.
+                self.click(
+                    exit_window.rect.x + int(exit_window.rect.width * 0.5),
+                    exit_window.rect.y + int(exit_window.rect.height * 0.8),
+                )
         deadline = time.time() + timeout
         while time.time() < deadline:
             if not any(w.process == "ugraf.exe" for w in windows()):

@@ -1,6 +1,6 @@
 # NXOperator
 
-`NXOperator` is a small Python library that drives **Siemens NX / Designcenter through its user interface**: it finds windows, captures the screen, reads labels with the Windows OCR engine, and sends real mouse and keyboard input.
+`NXOperator` is a small Python library that drives **Siemens NX / Designcenter through its user interface**: it finds windows, captures the screen, reads labels with OCR, and sends real mouse and keyboard input.
 
 It deliberately does **not** import an NX SDK and has no NXOpen / journal / batch path. Everything it does can be watched on screen, which makes it useful for reproducible UI walkthroughs, screenshots for documentation, and conservative desktop automation where a CAD API is not allowed.
 
@@ -11,10 +11,15 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 ## What it gives you
 
 - **Window layer** — enumerate visible windows, focus a target, resolve dialogs by title, report rectangles and process names.
+- **Quick start** — `quick_start(name)` launches Designcenter/NX when it is not already running, waits for the start page, opens File → New, selects the Model template, types the part name, confirms and returns the `Designcenter Modeling` window. `launch_designcenter()` is available separately when only the launch/wait step is needed.
 - **Pointer** — move, click, double-click, right-click, drag (with intermediate waypoints) and wheel scroll.
 - **Keyboard** — chords (`ctrl+s`, `alt+f4`), named keys, repeatable keys and Unicode text. Virtual-key events include the scan code; several apps (NX included) ignore VK-only synthetic input.
 - **Screen** — GDI screen capture to PNG with no Pillow dependency.
-- **OCR locator** — `find` text on screen and click its line box. Uses the OCR that ships with Windows through PowerShell + WinRT; coordinates are mapped back to screen pixels.
+- **OCR locator** — `find` text on screen and click its line box. The default `ocr_engine="auto"` prefers **RapidOCR** (Python + ONNX Runtime), which returns per-region boxes, text and confidence through its JSON result. If RapidOCR is not installed, NXOperator falls back to the OCR that ships with Windows through PowerShell + WinRT. `ocr_engine="rapid"` forces RapidOCR; `ocr_engine="windows"` forces the fallback. Coordinates are mapped back to screen pixels; RapidOCR lines carry an optional `score`.
+- **Quick actions** — `switch_app("Modeling")` / `switch_app("Assemblies")` switches the NX application, `click_action("PMI", "Linear")` opens a recorded ribbon command, and `list_actions()` returns the catalogue. The catalogue in `nxoperator/actions.py` records the tab/button coordinates and the application shortcuts observed in NX 2606 screenshots; unrecorded commands fall back to OCR.
+- **Shortcut book** — `op.shortcuts` is a callable object containing the recorded NX shortcuts. `op.shortcuts.list()` queries them, `op.shortcuts("Modeling")` sends `Ctrl+M`, and explicit chords such as `op.shortcuts("ctrl+space")` also work.
+- **Interface capture** — `capture_interface(path, title=..., region=...)` saves a PNG of a named interface (for example the NX `Linear Dimension` dialog or an embedded ribbon region). It uses the same Win32 GDI screen-capture path as `screenshot`; `region` is relative to the captured window.
+- **Command search results** — `op.search("Dimension")` opens NX's real Ctrl+Space search and returns the visible `SearchResult` rows (name, category, screen box, confidence); `op.click_search_result("Linear Dimension")` selects one. NX's search popup is owner-drawn, so the Win32 popup window is located through window enumeration and its rows are read with OCR.
 - **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup. `set_wcs_point(x, y, z)` switches an NX **Point** dialog to Cursor Location by OCR-selecting that row from the method popup (a fixed second row hits *Inferred Point* and the typed coordinates are silently ignored), fills WCS XC/YC/ZC and confirms it.
 - **PMI helpers** — `nxoperator.pmi` wraps the NX 2606 PMI application switch, command search, arc-center pick and exit-without-saving; `nxoperator.centermark` wraps the validated **PMI Center Mark** UI sequence (open command, `Create Multiple Center Marks`, select circular edge / arc, click the center position, `< OK >`, expand a dialog group). See [`docs/nx-center-mark.md`](docs/nx-center-mark.md). `nxoperator.boltcircle` wraps the validated **PMI Bolt Circle Centerline** UI sequence (open command, Type `Through 3 or More Points` / `Center Point`, `Full Circle`, select circular edges, `< OK >`). See [`docs/nx-bolt-circle.md`](docs/nx-bolt-circle.md). `nxoperator.centerline` wraps the validated **PMI Centerline** UI sequence (open command from the Supplemental Geometry icon stack, select one or more cylindrical / conical faces, optional title-bar Reset, `< OK >`). See [`docs/nx-centerline.md`](docs/nx-centerline.md).
 - **Sketch helpers** — `new_part(name, folder)` creates a Model part; `create_sketch("Top")` enters a sketch on the XY plane; `sketch_rectangle(width, height)` / `sketch_circle(diameter)` draw from typed Width/Height/Diameter fields; `sketch_offset_curves(distance)` runs NX 2606's **Offset Curve** (rubber-band select → Distance → OK); `close_panel()` and `exit_without_saving()` finish the session. See [`docs/nx-sketch-offset.md`](docs/nx-sketch-offset.md) for the full sketch/offset walkthrough and screenshots.
@@ -26,11 +31,17 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 
 ## Install
 
-Python 3.9+ on Windows is required (3.12 is tested). The package itself has no third-party dependencies.
+Python 3.9+ on Windows is required (3.12 is tested). The core package has no mandatory third-party dependencies. RapidOCR is an optional, recommended OCR backend:
 
 ```powershell
-py -m pip install -e .
+py -m pip install -e ".[rapid]"
 nxoperator doctor
+```
+
+`rapid` installs `rapidocr` and its ONNX Runtime engine (`onnxruntime`). Without that extra, the Windows OCR fallback is used. The RapidOCR wheel in this environment bundles its default PP-OCRv6 models; use a proxy if your network needs one:
+
+```powershell
+py -m pip install rapidocr onnxruntime --proxy http://127.0.0.1:8080
 ```
 
 Without installing, run it with `python -m nxoperator ...` from the repository root.
@@ -74,6 +85,82 @@ render_markdown("docs/steps/timeline.json", "docs/steps/walkthrough.md",
 
 or `nxoperator render docs/steps/timeline.json docs/steps/walkthrough.md`.
 
+## Quick actions, shortcuts and interface capture
+
+The recorded action/shortcut data comes from the NX 2606 UI screenshots in
+this repository's NX workflow. Coordinates are window-relative for the
+1832x1026 Designcenter layout; `list_actions()` is the quick way to see what is
+already known.
+
+```python
+from nxoperator import NXOperator
+
+op = NXOperator("Designcenter Modeling")
+
+op.list_actions()                 # recorded ribbon actions
+op.list_actions("PMI")            # only the PMI tab
+op.list_actions(query="Linear")   # free-text filter
+
+op.list_actions()[1].to_dict()    # source, note, coordinates
+
+op.switch_app("Modeling")         # clean Modeling mode (add-ons off)
+op.switch_app("Assemblies")       # Modeling base + Assemblies add-on
+op.switch_app("PMI")              # Modeling base + PMI add-on
+op.switch_app("Assemblies", keep_addons=True)
+
+op.click_action("PMI", "Linear")  # switch to PMI first if needed
+op.click_action("PMI", "Linear", app="PMI")  # switch_app then click
+```
+
+`switch_app` is exclusive by default: switching to Modeling turns the
+Assemblies/PMI add-ons off, and switching to one add-on turns the other off.
+Use `keep_addons=True` to leave the other add-ons untouched. Base applications
+use the recorded shortcuts (`Ctrl+M`, `Ctrl+Shift+M`, `Ctrl+Shift+D`); the
+Assemblies and PMI checkboxes are read from a screenshot before they are
+clicked.
+
+Recorded shortcuts can be listed and invoked from the shortcut object:
+
+```python
+op.shortcuts.list()
+op.shortcuts.list(scope="Application")
+op.shortcuts.get("Modeling").chord     # "ctrl+m"
+op.shortcuts("Modeling")               # sends Ctrl+M
+op.shortcuts("Ctrl+Space")             # sends the Search shortcut
+```
+
+The visible NX 2606 shortcuts recorded here are Modeling (`Ctrl+M`), Sheet
+Metal (`Ctrl+Shift+M`), Drafting (`Ctrl+Shift+D`) and the title-bar Search
+(`Ctrl+Space`). Shortcuts that were not observed on the UI are not invented.
+
+Capture an interface by its window title, or crop a window-relative region:
+
+```python
+op.capture_interface("tmp/linear-dialog.png", title="Linear Dimension")
+op.capture_interface("tmp/ribbon.png", title="Designcenter Modeling",
+                     region=(0, 30, 1500, 180))
+```
+
+## Searching NX commands
+
+```python
+results = op.search("Dimension")
+for result in results:
+    print(result.index, result.category or "-", result.name)
+
+op.click_search_result("Linear Dimension")   # click by name or index
+# or: op.search("Dimension", select="Linear Dimension")
+op.chord("escape")                          # close the popup if it is still open
+```
+
+`search()` returns the rows under NX's `Suggested Commands` and
+`Other Commands` headings; the headings themselves are not returned as
+selectable results. It leaves the search popup open so a result can be
+clicked. NX 2606's search popup uses no child HWNDs: `EnumChildWindows`
+returns none and Windows UI Automation exposes no descendants. The popup
+window is still identified through Win32 window enumeration, but its result
+rows are read with OCR (RapidOCR when installed).
+
 ## CLI examples
 
 ```powershell
@@ -83,6 +170,7 @@ nxoperator --window Designcenter key "ctrl+s"
 nxoperator --window Designcenter click 543 805
 nxoperator --window Designcenter search "Cylinder"
 nxoperator --window Designcenter ocr --contains "Sketch"
+nxoperator search "Dimension" --list
 nxoperator measure tmp/extrude.png --axis rows --region 393,239,333,680
 ```
 
@@ -104,10 +192,10 @@ nxoperator measure tmp/extrude.png --axis rows --region 393,239,333,680
 - **A Cylinder starts at Specify Point along +Z.** It is not "extruded up from the bottom face". NX opens new primitives with the point method **Inferred Point**, which follows the cursor/origin even if XC/YC/ZC are typed; switch the method to **Cursor Location** before entering explicit WCS coordinates. Use `op.set_wcs_point(0, 0, 16)` for a boss that must start on a 16 mm plate. The first version of the included walkthrough missed exactly this and made a Z=0..56 boss instead of Z=16..72.
 - **Dialogs are sometimes embedded panels, not top-level windows.** NX's Cylinder and Extrude dialogs appear inside the main window. Look at the screenshot after opening a command instead of only waiting for a new HWND.
 - **Dialog height changes while you fill it.** The Boolean and Settings sections can expand after a selection, moving OK. Compute the dialog rectangle again just before pressing OK instead of reusing the rectangle captured when the dialog opened.
-- **OCR labels are not words.** Windows OCR returns `Boolea n`, `Earameters`, or leader glyphs mixed with `Diameter`. Use `find_ocr_line` / `set_number_field` (whitespace-insensitive, substring by default) instead of an exact match on the raw OCR line.
+- **OCR labels are not words.** Windows OCR returns `Boolea n`, `Earameters`, or leader glyphs mixed with `Diameter`. RapidOCR usually splits ribbon labels more cleanly (for example the NX 2606 PMI tabs are separate boxes), but still merges some neighbours such as `Rapid` / `Linear Radial`. Use `find_ocr_line` / `set_number_field` (whitespace-insensitive, substring by default) instead of an exact match on a raw OCR line. `OcrLine.score` is available for confidence filtering with the RapidOCR backend.
 - **Point selection defaults to Inferred Point.** If a primitive needs an explicit X/Y/Z, switch the point dialog's method to a coordinate method before typing numbers; otherwise NX may keep using the inferred origin. For coaxial features, selecting the datum origin is exactly what this walkthrough uses.
 - **Larger NX dialogs and tooltips can extend outside a cropped window screenshot.** Record with full-screen capture (`record(full_screen=True)`, the default) when the documentation should show the whole operation.
-- **Windows OCR is a locator, not a data source.** It reliably finds ribbon labels and dialog titles but can merge adjacent ribbon labels into one line. Prefer coordinates from a screenshot for icon clicks and OCR only for isolated labels or explicit verification.
+- **OCR is a locator, not a data source.** Windows OCR can merge adjacent ribbon labels into one line; RapidOCR is better but can still merge neighbours. Prefer coordinates from a screenshot for icon clicks and OCR for isolated labels or explicit verification.
 - **DPI matters.** Call DPI awareness once at startup (done by the package) so OCR pixels, capture pixels and pointer coordinates are all physical pixels.
 
 ## Layout
@@ -120,6 +208,8 @@ nxoperator/
   capture.py      GDI screenshot
   png.py          dependency-free PNG encoder
   operator.py     NXOperator public API, OCR, recorder
+  ocr_rapid.py    RapidOCR (Python/ONNX Runtime) backend, optional
+  actions.py      recorded ribbon actions, application modes and shortcuts
   cli.py          command line entry point
   powershell/
     ocr.ps1       Windows OCR (WinRT)
@@ -147,9 +237,9 @@ tests/
 
 ## Limits
 
-- Windows only. Window capture, input, DPI and OCR are Win32/WinRT facilities.
+- Windows only. Window capture, input and DPI are Win32 facilities; the default OCR is RapidOCR (optional, Python) and Windows OCR is the fallback.
 - UI coordinates assume the documented desktop/window size; `ocr` and the window/command-search helpers help, but this is not a layout-independent UI automation framework.
-- OCR quality varies with font size and language pack.
+- OCR quality varies with font size and language pack. RapidOCR uses its bundled Chinese/English PP-OCRv6 models; `language` and `scale` arguments apply to the Windows fallback.
 - The operator does not repair geometry or substitute for NX's modelling decisions.
 - In a primitive dialog, setting Boolean=Unite/Subtract/Intersect makes NX 2606 auto-select the only existing body in `Select Body (1)`. Do not click the viewport to "select the body" while `Specify Vector` or `Specify Point` is still the active prompt: that click redefines the axis/point instead. This was the cause of the eight misplaced bolt holes in ai-cad issue #181; verify the result in Top view after a hole pattern.
 - **Block** is different: after Boolean=Unite the `Select Body` list can stay empty. Click the body button on the `Select Body` row (when the active prompt is Origin/Specify Point, a viewport click redefines the point instead) until `Select Body (1)` appears, then confirm. A Block created with Unite and no target becomes a separate body and can be hidden inside the base solid.
