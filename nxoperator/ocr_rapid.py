@@ -50,7 +50,7 @@ def _engine():
         logging.getLogger("RapidOCR").setLevel(logging.WARNING)
         from rapidocr import RapidOCR
 
-        _ENGINE = RapidOCR()
+        _ENGINE = RapidOCR(params={"Global.log_level": "warning"})
         return _ENGINE
     except Exception as exc:  # pragma: no cover - depends on optional install
         _LOAD_ERROR = f"{type(exc).__name__}: {exc}"

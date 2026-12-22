@@ -16,6 +16,9 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 - **Keyboard** — chords (`ctrl+s`, `alt+f4`), named keys, repeatable keys and Unicode text. Virtual-key events include the scan code; several apps (NX included) ignore VK-only synthetic input.
 - **Screen** — GDI screen capture to PNG with no Pillow dependency.
 - **OCR locator** — `find` text on screen and click its line box. The default `ocr_engine="auto"` prefers **RapidOCR** (Python + ONNX Runtime), which returns per-region boxes, text and confidence through its JSON result. If RapidOCR is not installed, NXOperator falls back to the OCR that ships with Windows through PowerShell + WinRT. `ocr_engine="rapid"` forces RapidOCR; `ocr_engine="windows"` forces the fallback. Coordinates are mapped back to screen pixels; RapidOCR lines carry an optional `score`.
+- **Quick actions** — `switch_app("Modeling")` / `switch_app("Assemblies")` switches the NX application, `click_action("PMI", "Linear")` opens a recorded ribbon command, and `list_actions()` returns the catalogue. The catalogue in `nxoperator/actions.py` records the tab/button coordinates and the application shortcuts observed in NX 2606 screenshots; unrecorded commands fall back to OCR.
+- **Shortcut book** — `op.shortcuts` is a callable object containing the recorded NX shortcuts. `op.shortcuts.list()` queries them, `op.shortcuts("Modeling")` sends `Ctrl+M`, and explicit chords such as `op.shortcuts("ctrl+space")` also work.
+- **Interface capture** — `capture_interface(path, title=..., region=...)` saves a PNG of a named interface (for example the NX `Linear Dimension` dialog or an embedded ribbon region). It uses the same Win32 GDI screen-capture path as `screenshot`; `region` is relative to the captured window.
 - **NX helpers** — `invoke_search_command("Cylinder")` uses the real Ctrl+Space command search, clears stale search text and picks a result from the search popup. `set_wcs_point(x, y, z)` switches an NX **Point** dialog to Cursor Location by OCR-selecting that row from the method popup (a fixed second row hits *Inferred Point* and the typed coordinates are silently ignored), fills WCS XC/YC/ZC and confirms it.
 - **PMI helpers** — `nxoperator.pmi` wraps the NX 2606 PMI application switch, command search, arc-center pick and exit-without-saving; `nxoperator.centermark` wraps the validated **PMI Center Mark** UI sequence (open command, `Create Multiple Center Marks`, select circular edge / arc, click the center position, `< OK >`, expand a dialog group). See [`docs/nx-center-mark.md`](docs/nx-center-mark.md). `nxoperator.boltcircle` wraps the validated **PMI Bolt Circle Centerline** UI sequence (open command, Type `Through 3 or More Points` / `Center Point`, `Full Circle`, select circular edges, `< OK >`). See [`docs/nx-bolt-circle.md`](docs/nx-bolt-circle.md). `nxoperator.centerline` wraps the validated **PMI Centerline** UI sequence (open command from the Supplemental Geometry icon stack, select one or more cylindrical / conical faces, optional title-bar Reset, `< OK >`). See [`docs/nx-centerline.md`](docs/nx-centerline.md).
 - **Sketch helpers** — `new_part(name, folder)` creates a Model part; `create_sketch("Top")` enters a sketch on the XY plane; `sketch_rectangle(width, height)` / `sketch_circle(diameter)` draw from typed Width/Height/Diameter fields; `sketch_offset_curves(distance)` runs NX 2606's **Offset Curve** (rubber-band select → Distance → OK); `close_panel()` and `exit_without_saving()` finish the session. See [`docs/nx-sketch-offset.md`](docs/nx-sketch-offset.md) for the full sketch/offset walkthrough and screenshots.
@@ -81,6 +84,62 @@ render_markdown("docs/steps/timeline.json", "docs/steps/walkthrough.md",
 
 or `nxoperator render docs/steps/timeline.json docs/steps/walkthrough.md`.
 
+## Quick actions, shortcuts and interface capture
+
+The recorded action/shortcut data comes from the NX 2606 UI screenshots in
+this repository's NX workflow. Coordinates are window-relative for the
+1832x1026 Designcenter layout; `list_actions()` is the quick way to see what is
+already known.
+
+```python
+from nxoperator import NXOperator
+
+op = NXOperator("Designcenter Modeling")
+
+op.list_actions()                 # recorded ribbon actions
+op.list_actions("PMI")            # only the PMI tab
+op.list_actions(query="Linear")   # free-text filter
+
+op.list_actions()[1].to_dict()    # source, note, coordinates
+
+op.switch_app("Modeling")         # clean Modeling mode (add-ons off)
+op.switch_app("Assemblies")       # Modeling base + Assemblies add-on
+op.switch_app("PMI")              # Modeling base + PMI add-on
+op.switch_app("Assemblies", keep_addons=True)
+
+op.click_action("PMI", "Linear")  # switch to PMI first if needed
+op.click_action("PMI", "Linear", app="PMI")  # switch_app then click
+```
+
+`switch_app` is exclusive by default: switching to Modeling turns the
+Assemblies/PMI add-ons off, and switching to one add-on turns the other off.
+Use `keep_addons=True` to leave the other add-ons untouched. Base applications
+use the recorded shortcuts (`Ctrl+M`, `Ctrl+Shift+M`, `Ctrl+Shift+D`); the
+Assemblies and PMI checkboxes are read from a screenshot before they are
+clicked.
+
+Recorded shortcuts can be listed and invoked from the shortcut object:
+
+```python
+op.shortcuts.list()
+op.shortcuts.list(scope="Application")
+op.shortcuts.get("Modeling").chord     # "ctrl+m"
+op.shortcuts("Modeling")               # sends Ctrl+M
+op.shortcuts("Ctrl+Space")             # sends the Search shortcut
+```
+
+The visible NX 2606 shortcuts recorded here are Modeling (`Ctrl+M`), Sheet
+Metal (`Ctrl+Shift+M`), Drafting (`Ctrl+Shift+D`) and the title-bar Search
+(`Ctrl+Space`). Shortcuts that were not observed on the UI are not invented.
+
+Capture an interface by its window title, or crop a window-relative region:
+
+```python
+op.capture_interface("tmp/linear-dialog.png", title="Linear Dimension")
+op.capture_interface("tmp/ribbon.png", title="Designcenter Modeling",
+                     region=(0, 30, 1500, 180))
+```
+
 ## CLI examples
 
 ```powershell
@@ -128,6 +187,7 @@ nxoperator/
   png.py          dependency-free PNG encoder
   operator.py     NXOperator public API, OCR, recorder
   ocr_rapid.py    RapidOCR (Python/ONNX Runtime) backend, optional
+  actions.py      recorded ribbon actions, application modes and shortcuts
   cli.py          command line entry point
   powershell/
     ocr.ps1       Windows OCR (WinRT)

@@ -5,6 +5,7 @@ keyboard only. It never imports an NX SDK.
 """
 
 from .capture import Shot
+from .actions import ShortcutBook, UiAction, UiShortcut
 from .measure import Image, col_runs, find_color_box, read_png, row_runs
 from .operator import NXOperator, OcrLine, Timeline, render_markdown
 from .window import (
@@ -21,8 +22,11 @@ from .window import (
 __all__ = [
     "NXOperator",
     "OcrLine",
+    "ShortcutBook",
     "Shot",
     "Timeline",
+    "UiAction",
+    "UiShortcut",
     "Window",
     "Image",
     "client_rect",

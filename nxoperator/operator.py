@@ -16,6 +16,18 @@ from typing import Callable, Iterable
 from . import capture as _capture
 from . import input as _input
 from ._win32 import ScreenRect, enable_dpi_awareness
+from .actions import (
+    APP_MENU_ANCHOR,
+    APP_MENU_EXPECTED_ORIGIN,
+    APP_MENU_EXPECTED_SIZE,
+    APP_MENU_ITEMS,
+    ShortcutBook,
+    UiAction,
+    filter_actions,
+    find_action,
+    find_app,
+    find_shortcut,
+)
 from .capture import Shot
 from .png import encode_png
 from .window import Window, find_window, foreground_window, wait_for_window, windows
@@ -124,6 +136,7 @@ class NXOperator:
         self.last_ocr_backend = ""
         self.powershell = powershell or self._find_powershell()
         self.search_result_offset = search_result_offset
+        self.shortcuts = ShortcutBook(self)
         self._step = 0
         self._action_log: list[str] = []
 
@@ -218,6 +231,266 @@ class NXOperator:
 
     def screenshot_full(self, path: str | Path | None = None) -> Shot:
         return _capture.capture(None, path)
+
+    def capture_interface(
+        self,
+        path: str | Path | None = None,
+        *,
+        title: str | None = None,
+        window: Window | str | None = None,
+        region: ScreenRect | tuple[int, int, int, int] | None = None,
+        exact: bool = False,
+    ) -> Shot:
+        """Capture a named NX interface/window to PNG.
+
+        ``title`` finds a top-level window by title; ``window`` accepts an
+        already resolved :class:`Window` or a title.  If neither is given the
+        operator's current target is used.  ``region`` is an optional crop in
+        *window-relative* pixels, useful for an embedded panel or a ribbon
+        area.  The pixels come from the same Win32 GDI screen capture as
+        :meth:`screenshot`.
+        """
+        if window is not None:
+            win = self.find_window(window, exact=exact) if isinstance(window, str) else window
+        elif title is not None:
+            win = self.find_window(title, exact=exact)
+        else:
+            win = self.target
+        if region is None:
+            return self.screenshot(path=path, window=win)
+        if isinstance(region, ScreenRect):
+            x, y, width, height = region.x, region.y, region.width, region.height
+        else:
+            x, y, width, height = region
+        crop = ScreenRect(
+            win.rect.x + int(x),
+            win.rect.y + int(y),
+            int(width),
+            int(height),
+        )
+        return self.screenshot(path=path, region=crop)
+
+    # --------------------------------------------------------- quick actions
+    def list_actions(
+        self,
+        tab: str | None = None,
+        *,
+        app: str | None = None,
+        query: str | None = None,
+    ) -> list[UiAction]:
+        """Return the ribbon actions recorded from NX screenshots."""
+        return filter_actions(tab=tab, app=app, query=query)
+
+    def _click_ribbon_tab(self, tab: str, *, settle: float = 0.5) -> None:
+        win = self.target
+        lines = self.ocr(window=win)
+        tab_key = self._ocr_key(tab)
+        top = win.rect.y + 30
+        bottom = win.rect.y + 90
+        candidates = [
+            line for line in lines
+            if top <= line.center[1] <= bottom and self._ocr_key(line.text) == tab_key
+        ]
+        if not candidates:
+            candidates = [
+                line for line in lines
+                if top <= line.center[1] <= bottom and tab_key in self._ocr_key(line.text)
+            ]
+        if not candidates:
+            raise LookupError(f"NX ribbon tab not found: {tab!r}")
+        self.click(*candidates[0].center)
+        self.wait(settle)
+
+    def _ribbon_action_point(self, name: str, win: Window) -> tuple[int, int]:
+        lines = self.ocr(window=win)
+        name_key = self._ocr_key(name)
+        top = win.rect.y + 70
+        bottom = win.rect.y + 205
+        candidates = [line for line in lines if top <= line.center[1] <= bottom]
+        exact = [line for line in candidates if self._ocr_key(line.text) == name_key]
+        if exact:
+            return exact[0].center
+        loose = [line for line in candidates if name_key in self._ocr_key(line.text)]
+        if not loose:
+            raise LookupError(
+                f"ribbon action not found: {name!r}; use list_actions() to inspect "
+                "the recorded actions"
+            )
+        # A merged OCR line such as "Rapid Linear Radial" still lets us click
+        # the requested word by interpolating inside the recognised text box.
+        line = loose[0]
+        text_key = self._ocr_key(line.text)
+        start = text_key.find(name_key)
+        ratio = (start + len(name_key) / 2) / max(1, len(text_key)) if start >= 0 else 0.5
+        return line.x + int(round(line.width * ratio)), line.y + line.height // 2
+
+    def click_action(
+        self,
+        tab: str,
+        name: str,
+        *,
+        app: str | None = None,
+        prefer_shortcut: bool = False,
+        settle: float = 0.8,
+    ) -> UiAction | None:
+        """Open a ribbon tab and click a recorded (or OCR-found) action.
+
+        ``app`` optionally switches the NX application first (for example
+        ``app="PMI"``).  Recorded coordinate entries are preferred; when the
+        action is not recorded it is located with OCR.  The function returns
+        the matched record, or a synthetic one for an OCR-only click.
+        """
+        if app is not None:
+            self.switch_app(app)
+        record = find_action(tab, name)
+        if prefer_shortcut and record is not None and record.shortcut:
+            self.shortcuts.press(record.shortcut)
+            self.wait(settle)
+            return record
+        win = self.focus()
+        self._click_ribbon_tab(tab)
+        if record is not None:
+            self.click(win.rect.x + record.x, win.rect.y + record.y)
+            self.wait(settle)
+            return record
+        point = self._ribbon_action_point(name, win)
+        self.click(*point)
+        self.wait(settle)
+        return UiAction(
+            app or "",
+            tab,
+            name,
+            point[0] - win.rect.x,
+            point[1] - win.rect.y,
+            source="OCR fallback",
+        )
+
+    def _find_app_menu_popup(self, win: Window) -> Window | None:
+        expected_x = win.rect.x + APP_MENU_EXPECTED_ORIGIN[0]
+        expected_y = win.rect.y + APP_MENU_EXPECTED_ORIGIN[1]
+        candidates = []
+        for candidate in self.windows():
+            if candidate.process != "ugraf.exe" or candidate.title != "":
+                continue
+            if not (180 <= candidate.rect.width <= 280 and 180 <= candidate.rect.height <= 300):
+                continue
+            if abs(candidate.rect.x - expected_x) > 30 or abs(candidate.rect.y - expected_y) > 30:
+                continue
+            candidates.append(candidate)
+        if not candidates:
+            return None
+        return min(
+            candidates,
+            key=lambda item: (
+                abs(item.rect.width - APP_MENU_EXPECTED_SIZE[0])
+                + abs(item.rect.height - APP_MENU_EXPECTED_SIZE[1])
+                + abs(item.rect.x - expected_x)
+                + abs(item.rect.y - expected_y)
+            ),
+        )
+
+    def _open_app_menu(self) -> Window:
+        win = self.focus()
+        popup = self._find_app_menu_popup(win)
+        if popup is not None:
+            return popup
+        self.click(
+            win.rect.x + APP_MENU_ANCHOR[0],
+            win.rect.y + APP_MENU_ANCHOR[1],
+        )
+        # The title-bar dropdown can take a moment to repaint after an
+        # application switch.  A short timeout here used to report failure
+        # while the menu was still queued behind the switch.
+        deadline = time.time() + 6.0
+        while time.time() < deadline:
+            self.wait(0.15)
+            popup = self._find_app_menu_popup(win)
+            if popup is not None:
+                self.wait(0.15)
+                return popup
+        raise RuntimeError("NX application dropdown did not open")
+
+    @staticmethod
+    def _dark_pixels(shot: Shot, x: int, y: int, *, radius: int = 4, threshold: int = 420) -> int:
+        count = 0
+        for py in range(y - radius, y + radius + 1):
+            for px in range(x - radius, x + radius + 1):
+                if not (0 <= px < shot.width and 0 <= py < shot.height):
+                    continue
+                red, green, blue = shot.pixel(px, py)
+                if red + green + blue < threshold:
+                    count += 1
+        return count
+
+    def _app_menu_addon_states(self, popup: Window) -> dict[str, bool]:
+        shot = self.screenshot_full()
+        states: dict[str, bool] = {}
+        for item in APP_MENU_ITEMS:
+            if item.kind != "addon":
+                continue
+            sx = popup.rect.x + item.x - shot.rect.x
+            sy = popup.rect.y + item.y - shot.rect.y
+            states[item.name] = self._dark_pixels(shot, sx, sy) >= 4
+        return states
+
+    def _click_app_menu_item(self, popup: Window, item_name: str, *, settle: float = 0.2) -> None:
+        item = next((entry for entry in APP_MENU_ITEMS if entry.name == item_name), None)
+        if item is None:
+            raise LookupError(f"application menu item not recorded: {item_name!r}")
+        self.click(popup.rect.x + item.x, popup.rect.y + item.y)
+        self.wait(settle)
+
+    def _close_app_menu(self) -> None:
+        self.chord("escape")
+        self.wait(0.2)
+
+    def switch_app(
+        self,
+        app: str,
+        *,
+        keep_addons: bool = False,
+        settle: float = 3.0,
+    ) -> str:
+        """Switch the NX application mode.
+
+        Supported names include ``Modeling``, ``Sheet Metal``, ``Drafting``,
+        ``Assemblies`` and ``PMI``.  Base applications use their recorded
+        keyboard shortcut.  Assemblies/PMI are title-bar add-on checkboxes;
+        their state is read from a screenshot before clicking.
+
+        By default this is a clean switch: other add-ons are unchecked.
+        Pass ``keep_addons=True`` to leave them as they are.
+        """
+        item = find_app(app)
+        if item is None:
+            raise ValueError(f"unknown NX application: {app!r}")
+        self.focus()
+        if item.kind == "base":
+            if not keep_addons:
+                popup = self._open_app_menu()
+                states = self._app_menu_addon_states(popup)
+                for addon in APP_MENU_ITEMS:
+                    if addon.kind == "addon" and states.get(addon.name):
+                        self._click_app_menu_item(popup, addon.name)
+                self._close_app_menu()
+            if find_shortcut(item.name) is None:
+                raise RuntimeError(f"no recorded shortcut for application {item.name!r}")
+            self.shortcuts.press(item.name)
+        else:
+            # Add-ons are available on the Modeling base.
+            self.shortcuts.press("Modeling")
+            self.wait(2.0)
+            popup = self._open_app_menu()
+            states = self._app_menu_addon_states(popup)
+            if not keep_addons:
+                for addon in APP_MENU_ITEMS:
+                    if addon.kind == "addon" and addon.name != item.name and states.get(addon.name):
+                        self._click_app_menu_item(popup, addon.name)
+            if not states.get(item.name):
+                self._click_app_menu_item(popup, item.name)
+            self._close_app_menu()
+        self.wait(settle)
+        return item.name
 
     def pixel(self, x: int, y: int, *, full_screen: bool = True) -> tuple[int, int, int]:
         shot = _capture.capture(None) if full_screen else self.screenshot()
