@@ -159,6 +159,20 @@ class SubtractFold(TrimFold):
 class SubtractCheck(TrimCheck):
     """A Subtract checkbox whose tick is teal (unchecked fill is pale cyan)."""
 
+    def line(self, *, lines: Sequence["OcrLine"] | None = None) -> "OcrLine":
+        if lines is not None:
+            return super().line(lines=lines)
+        for attempt in range(8):
+            try:
+                return super().line()
+            except LookupError:
+                if attempt == 7:
+                    raise
+                self.dialog.refresh()
+                self.window = self.dialog.window
+                self.op.wait(0.5)
+        raise LookupError("checkbox label not found")
+
     def _point(self) -> tuple[int, int]:
         line = self.line()
         # OCR sometimes folds the checkbox glyph into the label line, which

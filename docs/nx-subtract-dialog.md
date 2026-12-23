@@ -115,15 +115,15 @@ the title bar expands it again.
 
 ## Observed NX 2606 behaviour
 
-* **Target** accepts one body; **Tool** can collect several tool bodies.
-  Selecting both enables OK/Apply once NX finishes the selection.
+* Selecting both Target and Tool enables OK/Apply once NX finishes the
+  selection.
 * **Keep Target** / **Keep Tool**: with both off, the target becomes the
   Boolean result and the tool body is consumed.  `Keep Tool` leaves the
   original tool body in place (so it can hide the new pocket); `Keep Target`
   keeps the original target body and produces a new result body.
 * **Tolerance 0** is rejected with an Alert Dialog:
-  `Tolerance must be greater than or equal to 1e-05.`  The OK/Apply buttons
-  stay disabled until a valid value is entered.
+  `Tolerance must be greater than or equal to 1e-05.`  The alert clears once a
+  valid value is typed.
 * **Preview** off shows the unmodified bodies; on shows the Boolean preview.
   **Show Result** toggles the result display.
 * **Apply** creates the Subtract feature and leaves the dialog open; **Cancel**
