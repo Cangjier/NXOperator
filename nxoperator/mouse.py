@@ -206,7 +206,7 @@ NX_MOUSE_ACTIONS: tuple[MouseAction, ...] = (
             "打开 View Shortcut Menu（与单击空白处相同）。", THREE_D_MODULES,
             ("e-rmb-doubleclick.png",)),
     _action("rotate", "中键拖动旋转", "drag", (MIDDLE,), (),
-            "绕视图中心旋转模型/视图；每像素约 0.7°。", THREE_D_MODULES,
+            "绕视图中心旋转模型/视图。", THREE_D_MODULES,
             ("c15a-mmb-drag-rotate-mid.png", "c15b-mmb-drag-rotate.png",
              "s-mmb-rotate-mid.png", "as08-rotate-mid.png")),
     _action("pan", "Shift+中键拖动平移", "drag", (MIDDLE,), (SHIFT,),
