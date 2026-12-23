@@ -1080,19 +1080,23 @@ class TrimPlaneType(_TrimPart):
             row_top = line.y
             row_y = self._row_y(line)
             point = (rect.x + rect.width - 25, row_y)
+            y_span = 380
         else:
             row_top = rect.y + 40
             row_y = rect.y + 50
             point = (rect.x + rect.width - 20, row_y)
+            # With shortcut icons the dropdown is taller (Hide Shortcuts at
+            # the bottom) and reaches ~455 px below the top of the dialog.
+            y_span = 470
         self.op.click(*point)
         self.op.wait(0.9)
         self.op.move(900, 950)
         self.op.wait(0.35)
-        popup = self._popup_lines(row_top, y_offset=8, y_span=380,
+        popup = self._popup_lines(row_top, y_offset=8, y_span=y_span,
                                   left=rect.x - 40, right=rect.x + 250)
         if not popup:
             self.op.wait(0.4)
-            popup = self._popup_lines(row_top, y_offset=8, y_span=380,
+            popup = self._popup_lines(row_top, y_offset=8, y_span=y_span,
                                       left=rect.x - 40, right=rect.x + 250)
         if not popup:
             raise LookupError("Plane Type menu did not open")
@@ -1149,6 +1153,7 @@ class TrimPlaneDialog(_TrimPart):
         self.selection = TrimPlaneSelection(self)
         self.offset = TrimCheck(self, "Offset")
         self.distance = TrimValue(self, "Distance")
+        self._orientation = TrimFold(self, "Plane Orientation")
         self.reverse_direction = TrimRowButton(self, "Reverse Direction")
         self.footer = TrimPlaneFooter(self)
         self.dialog_options = TrimDialogOptions(self)
@@ -1250,6 +1255,15 @@ class TrimPlaneDialog(_TrimPart):
         self.window.focus()
         self.op.click(x, y)
         self.op.wait(0.6)
+
+    def orientation_expanded(self) -> bool:
+        return self._orientation.expanded()
+
+    def expand_orientation(self) -> None:
+        self._orientation.expand()
+
+    def collapse_orientation(self) -> None:
+        self._orientation.collapse()
 
     def set_offset(self, distance: float | int | str, *,
                    reverse: bool = False) -> None:
