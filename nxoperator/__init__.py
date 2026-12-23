@@ -153,6 +153,7 @@ from .shell import (
     ShellType,
 )
 from .trim import (
+    TRIM_FACE_FILTERS,
     TRIM_GEAR_ITEMS,
     TRIM_PLANE_GEAR_ITEMS,
     TRIM_PLANE_TYPES,
@@ -324,6 +325,7 @@ __all__ = [
     "ShellThickness",
     "ShellType",
     "TRIM_GEAR_ITEMS",
+    "TRIM_FACE_FILTERS",
     "TRIM_PLANE_GEAR_ITEMS",
     "TRIM_PLANE_TYPES",
     "TRIM_SELECTION_FILTERS",
