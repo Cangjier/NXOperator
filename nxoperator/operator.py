@@ -1442,6 +1442,19 @@ class NXOperator:
 
         return RevolveDialog.open(self, timeout=timeout)
 
+    def open_chamfer(self, *, timeout: float = 3.0):
+        """Return the open NX Chamfer dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.chamfer.ChamferDialog` exposes every
+        Chamfer control as an object: ``edge``, ``cross_section``,
+        ``distance``, ``length_limit``, ``settings``, ``footer`` and the
+        viewport overlays ``quick_edit`` / ``edge`` rules.  See
+        ``docs/nx-chamfer-dialog.md``.
+        """
+        from .chamfer import ChamferDialog
+
+        return ChamferDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
