@@ -1482,6 +1482,22 @@ class NXOperator:
 
         return HoleDialog.open(self, timeout=timeout)
 
+    def open_draft(self, *, timeout: float = 3.0):
+        """Return the open NX Draft dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.draft.DraftDialog` exposes every
+        Draft control as an object: ``type``, ``direction``, ``method``
+        (Stationary Face / Parting Face / Stationary and Parting Face),
+        ``stationary_face``, ``parting_face``, ``faces``, ``angle``,
+        ``draft_both_sides``, ``symmetric_angle``, ``stationary_edge``,
+        ``reverse_side``, ``variable_draft_points``, ``face_list``,
+        ``settings``, ``footer`` and ``dialog_options``.  See
+        ``docs/nx-draft-dialog.md``.
+        """
+        from .draft import DraftDialog
+
+        return DraftDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
