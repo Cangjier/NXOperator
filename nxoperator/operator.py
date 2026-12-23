@@ -1498,6 +1498,20 @@ class NXOperator:
 
         return DraftDialog.open(self, timeout=timeout)
 
+    def open_trim_body(self, *, timeout: float = 3.0):
+        """Return the open NX Trim Body dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.trim.TrimDialog` exposes every
+        Trim Body control as an object: ``target``, ``tool_option``, ``tool``
+        (Face or Plane), ``specify_plane`` (New Plane, with the secondary
+        ``TrimPlaneDialog``), ``reverse_direction``, ``settings``, ``footer``,
+        ``dialog_options`` and the viewport ``hud``.  See
+        ``docs/nx-trim-dialog.md``.
+        """
+        from .trim import TrimDialog
+
+        return TrimDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
