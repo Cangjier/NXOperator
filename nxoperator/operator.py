@@ -1467,6 +1467,21 @@ class NXOperator:
 
         return ShellDialog.open(self, timeout=timeout)
 
+    def open_hole(self, *, timeout: float = 3.0):
+        """Return the open NX Hole dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.hole.HoleDialog` exposes every Hole
+        control as an object: ``type``, ``form`` / ``hole_size``, ``standard``,
+        ``size``, ``fit``, ``screw_type``, ``screw_size``, ``diameter``,
+        ``clearance``, ``cbore``, ``csink``, ``taper``, ``thread``,
+        ``chamfer``, ``relief``, ``position``, ``direction``, ``limit``,
+        ``boolean``, ``settings``, ``hole_series``, ``footer`` and
+        ``dialog_options``.  See ``docs/nx-hole-dialog.md``.
+        """
+        from .hole import HoleDialog
+
+        return HoleDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
