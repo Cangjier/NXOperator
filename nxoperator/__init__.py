@@ -6,6 +6,23 @@ keyboard only. It never imports an NX SDK.
 
 from .capture import Shot
 from .actions import ShortcutBook, UiAction, UiShortcut
+from .chamfer import (
+    CHAMFER_CROSS_SECTIONS,
+    CHAMFER_LOCATIONS,
+    CHAMFER_OFFSET_METHODS,
+    CHAMFER_TANGENT_RULES,
+    ChamferCrossSection,
+    ChamferDialog,
+    ChamferDistance,
+    ChamferEdge,
+    ChamferFavoriteDialog,
+    ChamferFooter,
+    ChamferLengthLimit,
+    ChamferMenu,
+    ChamferQuickEdit,
+    ChamferSelectionOptions,
+    ChamferSettings,
+)
 from .extrude import (
     ExtrudeBoolean,
     ExtrudeDialog,
@@ -83,6 +100,21 @@ __all__ = [
     "ALL_MODULES",
     "THREE_D_MODULES",
     "NX_MOUSE_ACTIONS",
+    "CHAMFER_CROSS_SECTIONS",
+    "CHAMFER_LOCATIONS",
+    "CHAMFER_OFFSET_METHODS",
+    "CHAMFER_TANGENT_RULES",
+    "ChamferCrossSection",
+    "ChamferDialog",
+    "ChamferDistance",
+    "ChamferEdge",
+    "ChamferFavoriteDialog",
+    "ChamferFooter",
+    "ChamferLengthLimit",
+    "ChamferMenu",
+    "ChamferQuickEdit",
+    "ChamferSelectionOptions",
+    "ChamferSettings",
     "ExtrudeBoolean",
     "ExtrudeDialog",
     "ExtrudeDirection",
@@ -128,4 +160,4 @@ __all__ = [
     "windows",
 ]
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
