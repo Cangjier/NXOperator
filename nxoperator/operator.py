@@ -196,6 +196,23 @@ class NXOperator:
     def window(self) -> Window:
         return self.target
 
+    @property
+    def mouse(self):
+        """The viewport mouse object.
+
+        ``op.mouse`` wraps the pointer operations discovered in the NX 2606
+        viewports (selection, rubber-band select, feature edit, context menus,
+        orbit / pan / zoom and their button chords) as callable methods.  The
+        object is created lazily and cached on the operator.
+        """
+        mouse = getattr(self, "_mouse", None)
+        if mouse is None:
+            from .mouse import ViewportMouse
+
+            mouse = ViewportMouse(self)
+            self._mouse = mouse
+        return mouse
+
     def windows(self, include_hidden: bool = False) -> list[Window]:
         return windows(include_hidden=include_hidden)
 
@@ -583,13 +600,38 @@ class NXOperator:
         _input.right_click(x, y)
 
     def drag(self, x1: int, y1: int, x2: int, y2: int, *, button: str = "left",
-             steps: int = 20, duration: float = 0.35) -> None:
-        self._action_log.append(f"drag {x1},{y1} -> {x2},{y2} {button}")
-        _input.drag(x1, y1, x2, y2, button=button, steps=steps, duration=duration)
+             steps: int = 20, duration: float = 0.35,
+             modifiers: Iterable[str] = ()) -> None:
+        mods = tuple(modifiers)
+        suffix = (" +" + "+".join(mods)) if mods else ""
+        self._action_log.append(f"drag {x1},{y1} -> {x2},{y2} {button}{suffix}")
+        _input.drag(x1, y1, x2, y2, button=button, steps=steps,
+                    duration=duration, modifiers=mods)
 
-    def scroll(self, notches: int, *, at: tuple[int, int] | None = None) -> None:
-        self._action_log.append(f"scroll {notches} at {at}")
-        _input.scroll(notches, at=at)
+    def chord_drag(self, x1: int, y1: int, x2: int, y2: int, *,
+                   buttons: Iterable[str] = ("middle", "right"),
+                   steps: int = 20, duration: float = 0.35,
+                   modifiers: Iterable[str] = ()) -> None:
+        """Drag while holding several mouse buttons at once.
+
+        NX has button chords that are not expressible as a single-button
+        drag: MB2+MB3 pans the view and MB1+MB2 zooms it.  The buttons are
+        pressed in the given order and released in reverse order.
+        """
+        names = tuple(buttons)
+        mods = tuple(modifiers)
+        self._action_log.append(
+            f"chord-drag {x1},{y1} -> {x2},{y2} {'+'.join(names)}"
+        )
+        _input.chord_drag(x1, y1, x2, y2, buttons=names, steps=steps,
+                          duration=duration, modifiers=mods)
+
+    def scroll(self, notches: int, *, at: tuple[int, int] | None = None,
+               modifiers: Iterable[str] = ()) -> None:
+        mods = tuple(modifiers)
+        suffix = (" +" + "+".join(mods)) if mods else ""
+        self._action_log.append(f"scroll {notches} at {at}{suffix}")
+        _input.scroll(notches, at=at, modifiers=mods)
 
     def chord(self, keys: str | list[str], *, settle: float = 0.05) -> None:
         self._action_log.append("keys " + ("+".join(keys) if not isinstance(keys, str) else keys))
