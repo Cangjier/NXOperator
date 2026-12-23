@@ -1738,7 +1738,9 @@ class HoleDialog:
         if existing is None:
             op.focus()
             op.invoke_search_command("Hole")
-            deadline = _now() + max(timeout, 8.0)
+            # NX 2606 can take ~15 s to create the Hole command window after
+            # the search row is clicked; wait long enough before giving up.
+            deadline = _now() + max(timeout, 30.0)
             while _now() < deadline:
                 existing = next((w for w in windows()
                                  if w.process == "ugraf.exe"
