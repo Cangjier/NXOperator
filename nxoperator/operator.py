@@ -1376,6 +1376,18 @@ class NXOperator:
         self.chord("ctrl+s")
         self.wait(settle)
 
+    def open_extrude(self, *, timeout: float = 3.0):
+        """Return the open NX Extrude dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.extrude.ExtrudeDialog` exposes every
+        Extrude control as an object: ``section``, ``direction``, ``limits``
+        (``start`` / ``end``), ``boolean``, ``draft``, ``offset``,
+        ``settings`` and ``footer``.  See ``docs/nx-extrude-dialog.md``.
+        """
+        from .extrude import ExtrudeDialog
+
+        return ExtrudeDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
