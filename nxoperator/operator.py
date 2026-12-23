@@ -1512,6 +1512,21 @@ class NXOperator:
 
         return TrimDialog.open(self, timeout=timeout)
 
+    def open_subtract(self, *, timeout: float = 3.0):
+        """Return the open NX Subtract (Boolean) dialog, opening it if needed.
+
+        The returned :class:`nxoperator.subtract.SubtractDialog` exposes every
+        Subtract control as an object: ``target`` and ``tool`` selection rows
+        with the viewport ``hud`` (body filter dropdown and ``...`` options),
+        ``settings`` (Keep Target / Keep Tool / Tolerance), the ``preview``
+        checkbox, ``footer`` (Show Result / OK / Apply / Cancel) and
+        ``dialog_options`` (Subtract (Less) / Subtract (More), favorites,
+        collapse, reset, Help).  See ``docs/nx-subtract-dialog.md``.
+        """
+        from .subtract import SubtractDialog
+
+        return SubtractDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
