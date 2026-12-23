@@ -47,6 +47,7 @@ secondary **Plane** window (it can take >2 s to appear after the click):
 | `plane.offset` | `exists()`, `checked()`, `toggle()`, `enable()`, `disable()` |
 | `plane.distance` | `value()`, `set(v)` |
 | `plane.offset_enabled()`, `enable_offset()`, `set_offset(value, reverse=False)` | Offset group helpers |
+| `plane.expand_orientation()`, `collapse_orientation()`, `orientation_expanded()` | Expand the collapsible Plane Orientation group (it is collapsed after a Type change, hiding Reverse Direction) |
 | `plane.reverse_direction` | `click()` |
 | `plane.footer` / `plane` itself | `ok()`, `cancel()` |
 | `plane.dialog_options` | gear menu, Help / Close icons |
