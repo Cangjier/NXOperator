@@ -794,10 +794,19 @@ class ChamferFooter(_ChamferPart):
             if _label_key(line.text) == "preview":
                 if any(ch in line.text for ch in "☑✓\u221a"):
                     return True
-                # The OCR backend often drops the check mark; read the
-                # checkbox interior (teal check vs white when unchecked).
-                rgb = self.op.pixel(self.window.rect.x + 15, line.y + 8)
-                return sum(rgb) < 650
+                # The OCR backend often drops the check mark.  Scan the small
+                # checkbox area left of the label for the teal check glyph.
+                x0 = self.window.rect.x + 8
+                x1 = self.window.rect.x + 45
+                y0 = line.y - 4
+                y1 = line.y + line.height + 4
+                step = 2
+                for y in range(y0, y1, step):
+                    for x in range(x0, x1, step):
+                        r, g, b = self.op.pixel(x, y)
+                        if g > 80 and b > 90 and r < 120:
+                            return True
+                return False
         return False
 
     def toggle_preview(self) -> None:
