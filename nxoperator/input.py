@@ -161,29 +161,92 @@ def double_click(x: int, y: int, *, button: str = "left") -> None:
 
 
 def drag(x1: int, y1: int, x2: int, y2: int, *, button: str = "left",
-         steps: int = 20, duration: float = 0.35, hold: float = 0.04) -> None:
+         steps: int = 20, duration: float = 0.35, hold: float = 0.04,
+         modifiers: tuple[str, ...] | list[str] = ()) -> None:
     if button not in _MOUSE_BUTTONS:
         raise ValueError("button must be left, right or middle")
     down, up = _MOUSE_BUTTONS[button]
-    move_pointer(x1, y1)
-    user32.mouse_event(down, 0, 0, 0, 0)
-    time.sleep(hold)
-    steps = max(1, int(steps))
-    for index in range(1, steps + 1):
-        t = index / steps
-        user32.SetCursorPos(int(x1 + (x2 - x1) * t), int(y1 + (y2 - y1) * t))
-        time.sleep(max(duration, 0.0) / steps)
-    time.sleep(hold)
-    user32.mouse_event(up, 0, 0, 0, 0)
+    held: list[str] = []
+    for key in modifiers:
+        key_down(key)
+        held.append(key)
+    pressed = False
+    try:
+        move_pointer(x1, y1)
+        user32.mouse_event(down, 0, 0, 0, 0)
+        pressed = True
+        time.sleep(hold)
+        steps = max(1, int(steps))
+        for index in range(1, steps + 1):
+            t = index / steps
+            user32.SetCursorPos(int(x1 + (x2 - x1) * t), int(y1 + (y2 - y1) * t))
+            time.sleep(max(duration, 0.0) / steps)
+        time.sleep(hold)
+    finally:
+        if pressed:
+            user32.mouse_event(up, 0, 0, 0, 0)
+        for key in reversed(held):
+            key_up(key)
+
+
+def chord_drag(x1: int, y1: int, x2: int, y2: int, *,
+               buttons: tuple[str, ...] | list[str] = ("middle", "right"),
+               steps: int = 20, duration: float = 0.35, hold: float = 0.04,
+               modifiers: tuple[str, ...] | list[str] = ()) -> None:
+    """Drag the pointer while holding two (or more) mouse buttons.
+
+    NX uses button chords for view navigation (for example MB2+MB3 drag
+    pans and MB1+MB2 drag zooms).  Each button is pressed and released
+    separately so the application sees the chord in the intended order.
+    """
+    order = [name for name in buttons]
+    if not order:
+        raise ValueError("chord_drag needs at least one button")
+    for name in order:
+        if name not in _MOUSE_BUTTONS:
+            raise ValueError("button must be left, right or middle")
+    held_keys: list[str] = []
+    for key in modifiers:
+        key_down(key)
+        held_keys.append(key)
+    pressed: list[str] = []
+    try:
+        move_pointer(x1, y1)
+        for name in order:
+            down, _up = _MOUSE_BUTTONS[name]
+            user32.mouse_event(down, 0, 0, 0, 0)
+            pressed.append(name)
+            time.sleep(hold)
+        steps = max(1, int(steps))
+        for index in range(1, steps + 1):
+            t = index / steps
+            user32.SetCursorPos(int(x1 + (x2 - x1) * t), int(y1 + (y2 - y1) * t))
+            time.sleep(max(duration, 0.0) / steps)
+        time.sleep(hold)
+    finally:
+        for name in reversed(pressed):
+            _down, up = _MOUSE_BUTTONS[name]
+            user32.mouse_event(up, 0, 0, 0, 0)
+        for key in reversed(held_keys):
+            key_up(key)
 
 
 def scroll(notches: int, *, at: tuple[int, int] | None = None,
-           settle: float = 0.04) -> None:
-    if at is not None:
-        move_pointer(at[0], at[1])
-    user32.mouse_event(MOUSEEVENTF_WHEEL, 0, 0, int(notches) * 120, 0)
-    if settle:
-        time.sleep(settle)
+           settle: float = 0.04,
+           modifiers: tuple[str, ...] | list[str] = ()) -> None:
+    held: list[str] = []
+    for key in modifiers:
+        key_down(key)
+        held.append(key)
+    try:
+        if at is not None:
+            move_pointer(at[0], at[1])
+        user32.mouse_event(MOUSEEVENTF_WHEEL, 0, 0, int(notches) * 120, 0)
+        if settle:
+            time.sleep(settle)
+    finally:
+        for key in reversed(held):
+            key_up(key)
 
 
 def chord(keys: str | list[str] | tuple[str, ...], *, settle: float = 0.05) -> None:

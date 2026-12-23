@@ -20,6 +20,22 @@ from .extrude import (
     ExtrudeSettings,
 )
 from .measure import Image, col_runs, find_color_box, read_png, row_runs
+from .mouse import (
+    ALT,
+    ALL_MODULES,
+    CTRL,
+    LEFT,
+    MIDDLE,
+    NX_MOUSE_ACTIONS,
+    RIGHT,
+    SHIFT,
+    THREE_D_MODULES,
+    WHEEL,
+    MouseAction,
+    MouseButton,
+    MouseModifier,
+    ViewportMouse,
+)
 from .operator import NXOperator, OcrLine, SearchResult, Timeline, render_markdown
 from .revolve import (
     RevolveAxis,
@@ -53,6 +69,20 @@ __all__ = [
     "OcrLine",
     "SearchResult",
     "ShortcutBook",
+    "MouseAction",
+    "MouseButton",
+    "MouseModifier",
+    "ViewportMouse",
+    "LEFT",
+    "MIDDLE",
+    "RIGHT",
+    "WHEEL",
+    "CTRL",
+    "SHIFT",
+    "ALT",
+    "ALL_MODULES",
+    "THREE_D_MODULES",
+    "NX_MOUSE_ACTIONS",
     "ExtrudeBoolean",
     "ExtrudeDialog",
     "ExtrudeDirection",
