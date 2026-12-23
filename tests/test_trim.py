@@ -15,6 +15,7 @@ class TrimObjectTests(unittest.TestCase):
 
     def test_observed_option_lists(self) -> None:
         from nxoperator.trim import (
+            TRIM_FACE_FILTERS,
             TRIM_PLANE_TYPES,
             TRIM_SELECTION_FILTERS,
             TRIM_TOOL_OPTIONS,
@@ -32,6 +33,10 @@ class TrimObjectTests(unittest.TestCase):
                           "Tangent Sheet Bodies", "Adjacent Sheet Bodies",
                           "Connected Sheet Bodies",
                           "Sheet and Adjacent Sheet Bodies"))
+        self.assertEqual(TRIM_FACE_FILTERS,
+                         ("Single Face", "Tangent Faces", "Adjacent Faces",
+                          "Feature Faces", "Body Faces", "Region Faces",
+                          "Tangent Region Faces"))
 
     def test_label_and_menu_keys(self) -> None:
         from nxoperator.trim import _count_of, _label_key, _menu_key

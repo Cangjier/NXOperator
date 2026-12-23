@@ -32,7 +32,7 @@ trim = op.open_trim_body()       # returns the open dialog, or opens it
 | `trim.settings` | `expand()`, `collapse()`, `expanded()`, `tolerance` (`value()`, `set(v)`), `values()` |
 | `trim.footer` | `preview_enabled()`, `toggle_preview()`, `show_result()`, `ok()`, `apply()`, `cancel()` |
 | `trim.dialog_options` | `open_menu()`, `toggle_collapsed_groups()`, `save_favorite()`, `save_favorite_as()`, `collapse()`, `expand()`, `reset()`, `help()`, `close_titlebar()`, `help_titlebar()`, `reset_titlebar()` |
-| `trim.hud` | `visible()`, `current()`, `open_filter_menu()`, `set_filter(name)`, `open_options()`, `open_shortcut_menu()` |
+| `trim.hud` | `visible()`, `current()`, `open_filter_menu()`, `set_filter(name)`, `open_face_filter_menu()`, `set_face_filter(name)`, `open_options()`, `open_shortcut_menu()` |
 | `trim` itself | `mode()`, `select_target()`, `select_tool()`, `open_plane_dialog()`, `reverse()`, `ok()`, `apply()`, `cancel()`, `reset()`, `help()`, `close()`, `capture(path)` |
 
 ## Plane dialog
@@ -63,6 +63,10 @@ Observed in the NX 2606 UI:
 - **Selection HUD filter:** `Single Body`, `Feature Bodies`,
   `Bodies in Group`, `Tangent Sheet Bodies`, `Adjacent Sheet Bodies`,
   `Connected Sheet Bodies`, `Sheet and Adjacent Sheet Bodies`.
+- **Tool HUD face filter:** `Single Face`, `Tangent Faces`,
+  `Adjacent Faces`, `Feature Faces`, `Body Faces`, `Region Faces`,
+  `Tangent Region Faces` (the second `Single Body` dropdown is disabled
+  during tool selection).
 - **Gear menu:** `Dialog Options`, `Hide Collapsed Groups`,
   `Show Collapsed Groups`, `Save Favorite`, `Save Favorite As...`,
   `Collapse Dialog`, `Reset`, `Help`.

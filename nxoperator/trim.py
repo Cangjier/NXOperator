@@ -73,6 +73,7 @@ __all__ = [
     "TRIM_TOOL_OPTIONS",
     "TRIM_PLANE_TYPES",
     "TRIM_SELECTION_FILTERS",
+    "TRIM_FACE_FILTERS",
     "TRIM_GEAR_ITEMS",
     "TRIM_PLANE_GEAR_ITEMS",
 ]
@@ -107,6 +108,17 @@ TRIM_SELECTION_FILTERS = (
     "Adjacent Sheet Bodies",
     "Connected Sheet Bodies",
     "Sheet and Adjacent Sheet Bodies",
+)
+
+#: The items of the viewport face filter dropdown on the tool row.
+TRIM_FACE_FILTERS = (
+    "Single Face",
+    "Tangent Faces",
+    "Adjacent Faces",
+    "Feature Faces",
+    "Body Faces",
+    "Region Faces",
+    "Tangent Region Faces",
 )
 
 TRIM_GEAR_ITEMS = (
@@ -662,6 +674,9 @@ class TrimSelection(_TrimPart):
         self.window.focus()
         if clears:
             self.op.click(*clears[0].center)
+        elif line.text.strip().startswith(("X ", "× ", "✕ ")):
+            # The clear icon is merged into the OCR line at its left edge.
+            self.op.click(line.x + 3, self._row_y(line))
         else:
             self.op.click(self.window.rect.x + self.window.rect.width - 40,
                           self._row_y(line))
@@ -720,6 +735,8 @@ class TrimPlaneSelection(_TrimPart):
         self.window.focus()
         if clears:
             self.op.click(*clears[0].center)
+        elif line.text.strip().startswith(("X ", "× ", "✕ ")):
+            self.op.click(line.x + 3, self._row_y(line))
         else:
             self.op.click(self.window.rect.x + self.window.rect.width - 40,
                           self._row_y(line))
@@ -1339,7 +1356,8 @@ class TrimPlaneRow(_TrimPart):
 class TrimHud:
     """The viewport selection HUD shown while a selection row is active."""
 
-    FILTER_KEYS = {_label_key(name) for name in TRIM_SELECTION_FILTERS}
+    FILTER_KEYS = ({_label_key(name) for name in TRIM_SELECTION_FILTERS}
+                   | {_label_key(name) for name in TRIM_FACE_FILTERS})
 
     def __init__(self, dialog: "TrimDialog") -> None:
         self.dialog = dialog
@@ -1354,6 +1372,14 @@ class TrimHud:
         matches.sort(key=lambda item: (item.y, item.x))
         return matches[0]
 
+    def face_line(self) -> "OcrLine | None":
+        """The face filter dropdown, present while the tool row is active."""
+        keys = {_label_key(name) for name in TRIM_FACE_FILTERS}
+        full = self.op.ocr(full_screen=True)
+        matches = [item for item in full if _label_key(item.text) in keys]
+        matches.sort(key=lambda item: (item.y, item.x))
+        return matches[0] if matches else None
+
     def visible(self) -> bool:
         try:
             self.line()
@@ -1363,7 +1389,9 @@ class TrimHud:
 
     def current(self) -> str | None:
         line = self.line()
-        return _canonical(line.text, TRIM_SELECTION_FILTERS) or line.text.strip()
+        return (_canonical(line.text, TRIM_FACE_FILTERS)
+                or _canonical(line.text, TRIM_SELECTION_FILTERS)
+                or line.text.strip())
 
     def _arrow_point(self) -> tuple[int, int]:
         line = self.line()
@@ -1380,8 +1408,7 @@ class TrimHud:
         popup = [item for item in full
                  if line.x - 30 <= item.x <= line.x + 300
                  and line.y + 8 <= item.y <= line.y + 240
-                 and (_label_key(item.text) in self.FILTER_KEYS
-                      or item.text.strip())]
+                 and _label_key(item.text) in self.FILTER_KEYS]
         if not popup:
             raise LookupError("selection filter menu did not open")
         return TrimMenu(self.dialog, line.y, popup, point)
@@ -1393,16 +1420,46 @@ class TrimHud:
         self.open_filter_menu().choose(match)
         self.op.wait(0.6)
 
+    def open_face_filter_menu(self) -> TrimMenu:
+        line = self.face_line()
+        if line is None:
+            raise LookupError("face filter dropdown not visible")
+        point = (line.x + 145, self.dialog._row_y(line))
+        self.op.click(*point)
+        self.op.wait(0.9)
+        self.op.move(900, 950)
+        self.op.wait(0.3)
+        full = self.op.ocr(full_screen=True)
+        keys = {_label_key(name) for name in TRIM_FACE_FILTERS}
+        popup = [item for item in full
+                 if line.x - 30 <= item.x <= line.x + 300
+                 and line.y + 8 <= item.y <= line.y + 240
+                 and _label_key(item.text) in keys]
+        if not popup:
+            raise LookupError("face filter menu did not open")
+        return TrimMenu(self.dialog, line.y, popup, point)
+
+    def set_face_filter(self, name: str) -> None:
+        match = _canonical(name, TRIM_FACE_FILTERS)
+        if match is None:
+            raise ValueError("unknown face filter: %r" % name)
+        self.open_face_filter_menu().choose(match)
+        self.op.wait(0.6)
+
     def open_options(self) -> "TrimOptionsDialog":
         line = self.line()
-        self.op.click(line.x + 175, self.dialog._row_y(line))
+        face = self.face_line()
+        x = (face.x + 345) if face is not None else (line.x + 175)
+        self.op.click(x, self.dialog._row_y(line))
         self.op.wait(1.0)
         win = self.op.find_window("Options", exact=True, timeout=3.0)
         return TrimOptionsDialog(self, win)
 
     def open_shortcut_menu(self) -> TrimMenu:
         line = self.line()
-        point = (line.x + 212, self.dialog._row_y(line))
+        face = self.face_line()
+        x = (face.x + 375) if face is not None else (line.x + 212)
+        point = (x, self.dialog._row_y(line))
         self.op.click(*point)
         self.op.wait(0.9)
         self.op.move(900, 950)
