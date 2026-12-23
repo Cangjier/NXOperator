@@ -1527,6 +1527,21 @@ class NXOperator:
 
         return SubtractDialog.open(self, timeout=timeout)
 
+    def open_intersect(self, *, timeout: float = 3.0):
+        """Return the open NX Intersect (Boolean) dialog, opening it if needed.
+
+        The returned :class:`nxoperator.intersect.IntersectDialog` exposes every
+        Intersect control as an object: ``target`` and ``tool`` selection rows
+        with the viewport ``hud`` (body filter dropdown and ``...`` options),
+        ``settings`` (Keep Target / Keep Tool / Tolerance), the ``preview``
+        checkbox, ``footer`` (Show Result / OK / Apply / Cancel) and
+        ``dialog_options`` (Intersect (Less) / Intersect (More), favorites,
+        collapse, reset, Help).  See ``docs/nx-intersect-dialog.md``.
+        """
+        from .intersect import IntersectDialog
+
+        return IntersectDialog.open(self, timeout=timeout)
+
     def open_delete_face(self, *, timeout: float = 3.0):
         """Return the open NX Delete Face dialog, opening it if needed.
 
