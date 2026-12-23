@@ -499,6 +499,9 @@ class ExtrudeLimit(_ExtrudePart):
         """Read back the visible mode label (best effort)."""
         lines = sorted(self.lines(), key=lambda item: (item.y, item.x))
         label = self.label_line()
+        aliases = {_key(value): value for value in
+                   set(self.MODES["start"].values()) |
+                   set(self.MODES["end"].values())}
         # The mode control is the line to the right of the Start/End label.
         for line in lines:
             if line.y < label.y - 2:
@@ -507,10 +510,13 @@ class ExtrudeLimit(_ExtrudePart):
                 continue
             if line.y > label.y + 30:
                 break
-            if _key(line.text) in {_key(value) for value in
-                                   self.MODES["start"].values()} | \
-                    {_key(value) for value in self.MODES["end"].values()}:
-                return line.text.strip()
+            seen = _key(line.text)
+            if seen in aliases:
+                return aliases[seen]
+            # OCR can truncate the control text ("Offset from Sele", ...).
+            for alias, value in aliases.items():
+                if len(seen) >= 5 and (alias.startswith(seen) or seen.startswith(alias)):
+                    return value
         return None
 
     def distance_line(self) -> "OcrLine":
