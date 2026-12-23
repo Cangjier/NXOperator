@@ -1455,6 +1455,18 @@ class NXOperator:
 
         return ChamferDialog.open(self, timeout=timeout)
 
+    def open_shell(self, *, timeout: float = 3.0):
+        """Return the open NX Shell dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.shell.ShellDialog` exposes every
+        Shell control as an object: ``type``, ``face``, ``body``,
+        ``thickness``, ``alternate``, ``settings``, ``footer`` and the
+        viewport face-rule overlay.  See ``docs/nx-shell-dialog.md``.
+        """
+        from .shell import ShellDialog
+
+        return ShellDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
