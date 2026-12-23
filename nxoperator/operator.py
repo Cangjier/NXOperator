@@ -1527,6 +1527,23 @@ class NXOperator:
 
         return SubtractDialog.open(self, timeout=timeout)
 
+    def open_delete_face(self, *, timeout: float = 3.0):
+        """Return the open NX Delete Face dialog, opening it if needed.
+
+        The returned :class:`nxoperator.delete_face.DeleteFaceDialog` exposes
+        every Delete Face control as an object: the ``type_list`` (Face /
+        Blend / Hole / Blend Size), the ``face`` / ``blend_face`` /
+        ``hole_face`` selection rows with the viewport ``hud``, ``find_clone``
+        and ``found``, the ``hole_group`` and ``blend_size_group`` size
+        fields, ``cap_face`` (Cap Option, cap face, New Plane), ``settings``
+        (Heal / Delete Partial Blend / Setback / Allow Partial Delete /
+        Face-Edge Blend Preference), ``preview``, ``footer`` and
+        ``dialog_options``.  See ``docs/nx-delete-face-dialog.md``.
+        """
+        from .delete_face import DeleteFaceDialog
+
+        return DeleteFaceDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
