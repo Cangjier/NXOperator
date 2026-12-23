@@ -1388,6 +1388,18 @@ class NXOperator:
 
         return ExtrudeDialog.open(self, timeout=timeout)
 
+    def open_revolve(self, *, timeout: float = 3.0):
+        """Return the open NX Revolve dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.revolve.RevolveDialog` exposes every
+        Revolve control as an object: ``section``, ``axis`` (``vector`` /
+        ``point``), ``limits`` (``start`` / ``end``), ``boolean``, ``offset``,
+        ``settings`` and ``footer``.  See ``docs/nx-revolve-dialog.md``.
+        """
+        from .revolve import RevolveDialog
+
+        return RevolveDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
