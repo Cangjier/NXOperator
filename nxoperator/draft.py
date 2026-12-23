@@ -195,20 +195,21 @@ class DraftMenu:
 
     def _line(self, text: str, *, exact: bool, index: int) -> "OcrLine":
         wanted = _menu_key(text)
+        wanted_key = wanted.lower()
         ordered = sorted(self._lines, key=lambda item: (item.y, item.x))
         matches: list["OcrLine"] = []
         for line in ordered:
-            seen = _menu_key(line.text)
+            seen = _menu_key(line.text).lower()
             if exact:
-                if seen == wanted:
+                if seen == wanted_key:
                     matches.append(line)
             elif wanted in seen:
                 matches.append(line)
         if not matches:
             for line in ordered:
-                seen = _menu_key(line.text)
-                if len(seen) >= 5 and wanted and (
-                        wanted.startswith(seen) or seen.startswith(wanted)):
+                seen = _menu_key(line.text).lower()
+                if len(seen) >= 5 and wanted_key and (
+                        wanted_key.startswith(seen) or seen.startswith(wanted_key)):
                     matches.append(line)
         if len(matches) <= index:
             raise LookupError(
@@ -647,6 +648,14 @@ class DraftFold(_DraftPart):
     def expanded(self) -> bool:
         return False
 
+    def expand(self) -> None:
+        if not self.expanded():
+            self.click()
+
+    def collapse(self) -> None:
+        if self.expanded():
+            self.click()
+
 
 class DraftList(DraftFold):
     """The ``List`` group holding one row per draft set."""
@@ -710,14 +719,21 @@ class DraftSelection(_DraftPart):
         line = self.row()
         self.window.focus()
         self.op.click(*line.center)
-        self.op.wait(0.4)
+        self.op.wait(0.8)
 
     def select_at(self, x: int, y: int, *, settle: float = 1.0) -> int:
         # Click the row first so this picker is the active one, then pick.
+        before = self.count()
         self.activate()
         self.op.click(x, y)
-        self.op.wait(settle)
-        return self.count()
+        self.op.wait(max(settle, 1.0))
+        value = self.count()
+        for _attempt in range(8):
+            if value > before:
+                break
+            self.op.wait(0.5)
+            value = self.count()
+        return value
 
     def clear(self) -> None:
         lines = self.lines()
@@ -882,15 +898,13 @@ class DraftDirection(_DraftPart):
         self.window.focus()
         self.op.click(*point)
         self.op.wait(0.9)
-        self.op.move(900, 950)
-        self.op.wait(0.35)
         full = self.op.ocr(full_screen=True)
-        known = {_label_key(name) for name in DRAFT_QUICK_VECTORS}
         popup = [item for item in full
-                 if self.window.rect.x - 60 <= item.x <=
+                 if self.window.rect.x + self.window.rect.width - 110 <= item.x <=
                  self.window.rect.x + self.window.rect.width + 4
-                 and line.y <= item.y <= line.y + 320
-                 and _label_key(item.text) in known]
+                 and line.y - 5 <= item.y <= line.y + 330
+                 and len(item.text.strip()) >= 2
+                 and _label_key(item.text) != "specifyvector"]
         if not popup:
             raise LookupError("Draw Direction menu did not open")
         return DraftMenu(self.dialog, line.y, popup, point)
@@ -898,7 +912,26 @@ class DraftDirection(_DraftPart):
     def set_axis(self, name: str) -> None:
         aliases = {"XC-axis": "XC", "YC-axis": "YC", "ZC-axis": "ZC",
                    "-XC-axis": "-XC", "-YC-axis": "-YC", "-ZC-axis": "-ZC"}
-        self.open_menu().choose(aliases.get(name, name))
+        quick = aliases.get(name, name)
+        try:
+            menu = self.open_menu()
+            try:
+                menu.choose(quick)
+                return
+            except LookupError:
+                menu.close()
+                raise
+        except LookupError:
+            pass
+        # Fall back to the full Vector dialog when OCR cannot read the
+        # icon-only quick menu entry.
+        dialog_type = {
+            "XC": "XC-axis", "YC": "YC-axis", "ZC": "ZC-axis",
+            "-XC": "-XC-axis", "-YC": "-YC-axis", "-ZC": "-ZC-axis",
+        }.get(quick, quick)
+        vector = self.vector_dialog()
+        vector.choose_type(dialog_type)
+        vector.ok()
 
 
 class DraftVariablePoints(_DraftPart):
