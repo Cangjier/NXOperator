@@ -1776,6 +1776,23 @@ class NXOperator:
         """Alias of :meth:`open_simple_interference`."""
         return self.open_simple_interference(timeout=timeout)
 
+    def open_center_mark(self, *, timeout: float = 12.0):
+        """Return the open NX PMI Center Mark dialog, opening it if needed.
+
+        The returned :class:`nxoperator.centermark.CenterMarkDialog` exposes
+        the dialog as objects: ``location`` (Select Object row, center
+        position, Create Multiple Center Marks), ``orientation`` (Lock Plane /
+        Alternate Plane / Specify Plane), ``associated`` (Associated Objects
+        second Select Object row), ``settings`` (Legend, Dimensions — Gap /
+        Center Cross / Extension, Set Extension Individually, Display as
+        Center Point — Angle Value / Associative, Style Color / Width),
+        ``footer`` (OK / Apply / Cancel) and ``dialog_options`` (gear menu,
+        Help, Close).  See ``docs/nx-center-mark.md``.
+        """
+        from .centermark import CenterMarkDialog
+
+        return CenterMarkDialog.open(self, timeout=timeout)
+
     def open_block(self, *, timeout: float = 8.0):
         """Return the open NX Block dialog, opening it if needed.
 
