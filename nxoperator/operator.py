@@ -1442,6 +1442,18 @@ class NXOperator:
 
         return RevolveDialog.open(self, timeout=timeout)
 
+    def open_edge_blend(self, *, timeout: float = 3.0):
+        """Open the NX 2606 Edge Blend dialog and return its objects.
+
+        The returned :class:`nxoperator.edge_blend.EdgeBlendDialog` exposes
+        every control of the command: edge selection and rules, Continuity,
+        Shape (Circular / Conic), radius fields, Variable Radius, Corner
+        Setback, Stop Short of Corner, Length Limit, Overflow, Settings, the
+        footer and the title-bar options.
+        """
+        from .edge_blend import EdgeBlendDialog
+        return EdgeBlendDialog.open(self, timeout=timeout)
+
     def open_chamfer(self, *, timeout: float = 3.0):
         """Return the open NX Chamfer dialog, opening the command if needed.
 
