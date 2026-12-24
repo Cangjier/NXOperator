@@ -1659,6 +1659,25 @@ class NXOperator:
 
         return OffsetSurfaceDialog.open(self, timeout=timeout)
 
+    def open_offset_curve(self, *, timeout: float = 8.0):
+        """Return the open NX Offset 3D Curve dialog, opening it if needed.
+
+        The returned :class:`nxoperator.offset_curve.OffsetCurveDialog`
+        exposes the dialog as objects: ``curve`` (``Select Curve`` row with
+        the Curve Rule HUD, its rule menu, the chain toggles and the ``...``
+        Options window), ``direction`` (the required ``Specify Vector`` row,
+        the vector palette, the axes and the full Vector dialog),
+        ``offset`` (``Distance`` and ``Reverse Side``), ``settings``
+        (``Associative``, ``Advanced Curve Fit`` with Method / Degree /
+        Segments, ``Join Curves``, ``Distance Tolerance``), ``footer``
+        (Preview / Show Result / OK / Apply / Cancel) and ``dialog_options``
+        (gear menu, Save Favorite As, Collapse Dialog, Reset, Help, Close).
+        See ``docs/nx-offset-curve-dialog.md``.
+        """
+        from .offset_curve import OffsetCurveDialog
+
+        return OffsetCurveDialog.open(self, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
