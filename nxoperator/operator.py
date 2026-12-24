@@ -1734,6 +1734,25 @@ class NXOperator:
 
         return ThickenDialog.open(self, timeout=timeout)
 
+    def open_sew(self, *, timeout: float = 12.0):
+        """Return the open NX Sew dialog, opening it if needed.
+
+        The returned :class:`nxoperator.sew.SewDialog` exposes the dialog as
+        objects: ``type`` (Sheet / Solid plus Show Shortcuts), ``target`` /
+        ``tool`` (``Select Sheet Body (n)`` or ``Select Face (n)`` rows with
+        the ``Single Body`` rule HUD and its ``...`` Options window),
+        ``sheet_boundaries`` (Boundary Display None / Temporary / Persistent),
+        ``settings`` (Keep Target / Keep Tool / Optimize Faces / Check
+        Tangency / Body Type / Tolerance), ``common_faces`` (Search Common
+        Faces, Solid type), ``footer`` (Preview / Show Result / OK / Apply /
+        Cancel) and ``dialog_options`` (gear menu, style, favorites,
+        collapse / expand, Reset, Help, Close).  See
+        ``docs/nx-sew-dialog.md``.
+        """
+        from .sew import SewDialog
+
+        return SewDialog.open(self, timeout=timeout)
+
     def open_block(self, *, timeout: float = 8.0):
         """Return the open NX Block dialog, opening it if needed.
 
