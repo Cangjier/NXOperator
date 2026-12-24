@@ -1678,6 +1678,24 @@ class NXOperator:
 
         return OffsetCurveDialog.open(self, timeout=timeout)
 
+    def open_replace_face(self, *, timeout: float = 8.0):
+        """Return the open NX Replace Face dialog, opening it if needed.
+
+        The returned :class:`nxoperator.replace_face.ReplaceFaceDialog`
+        exposes the synchronous-modelling dialog as objects: ``original`` and
+        ``replacement`` (the two ``Select Face (n)`` rows with the viewport
+        face-rule HUD, its Options window and shortcut menu), ``reverse``
+        (Reverse Direction), ``offset`` (mm), ``settings`` (Overflow Behavior
+        and Free Edge Projection, with the ``Specify Vector`` row and its
+        palette / Vector dialog), ``preview``, ``footer`` (Show Result, OK,
+        Apply, Cancel) and ``dialog_options`` (Replace Face (Less)/(More),
+        Save Favorite, Save Favorite As..., Collapse Dialog, Reset, Help).
+        See ``docs/nx-replace-face-dialog.md``.
+        """
+        from .replace_face import ReplaceFaceDialog
+
+        return ReplaceFaceDialog.open(self, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
