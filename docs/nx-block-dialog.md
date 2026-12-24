@@ -62,8 +62,10 @@ The Point dialog returned by `blk.origin.point_dialog()` (also from
 
 ## Notes
 
-* `Block` only creates rectangular blocks; `Cylinder`, `Cone`, `Sphere` and
-  `Torus` are separate NX commands.
+* `Block` only creates rectangular blocks; `Cylinder`, `Cone` and `Sphere` are
+  separate NX Design Feature commands. NX 2606 has no Torus command in the
+  Modeling Home ribbon; Torus is only offered by the separate Implicit
+  Modeling application's Primitives group.
 * The Point dialog keeps the last-used method between invocations. `set()`
   therefore always switches to `Cursor Location` before typing coordinates.
 * `Apply` keeps the dialog open and clears the selections so another block can

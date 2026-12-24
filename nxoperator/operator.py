@@ -1830,6 +1830,24 @@ class NXOperator:
 
         return BlockDialog.open(self, timeout=timeout)
 
+    def open_cylinder(self, *, timeout: float = 8.0):
+        """Return the open NX Cylinder dialog, opening it if needed.
+
+        The returned :class:`nxoperator.cylinder.CylinderDialog` exposes the
+        dialog as objects: ``type`` (Axis, Diameter, and Height / Arc and
+        Height), ``axis`` (``Specify Vector`` with its quick palette and
+        Vector dialog, ``Specify Point`` with its quick palette and Point
+        dialog), ``arc`` (``Select Arc`` and Reverse Direction),
+        ``dimensions`` (Diameter / Height), ``boolean`` (None / Unite /
+        Subtract / Intersect and the Select Body row), ``settings``
+        (Associative Axis and Show Result), ``footer`` (Show Result, OK,
+        Apply, Cancel) and ``dialog_options`` (gear menu, Reset, Help,
+        Close).  See ``docs/nx-cylinder-dialog.md``.
+        """
+        from .cylinder import CylinderDialog
+
+        return CylinderDialog.open(self, timeout=timeout)
+
     def open_draft_analysis(self, *, timeout: float = 25.0):
         """Return the open NX Draft Analysis dialog, opening it if needed.
 
