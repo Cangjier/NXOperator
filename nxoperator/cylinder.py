@@ -208,7 +208,39 @@ def _quick_key(method: str, aliases: dict[str, str]) -> str:
 
 
 def _norm(text: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", str(text).lower())
+    return re.sub(r"[^a-z0-9\-]", "", str(text).lower())
+
+
+def _type_menu_match(wanted: str, text: str) -> bool:
+    """Match a Type row even with OCR/icon prefixes, keeping the sign.
+
+    NX prefixes icon-only glyphs that OCR reads as ``zq`` / ``xC``, and the
+    minus variants (``-ZC-axis``) must not be confused with ``ZC-axis``.
+    """
+    seen = _norm(text)
+    if not wanted or not seen.endswith(wanted):
+        return False
+    if len(seen) > len(wanted):
+        previous = seen[-len(wanted) - 1]
+        if previous == "-" and not wanted.startswith("-"):
+            return False
+    return True
+
+
+def _canonical_vector_type(text: str) -> str:
+    canonical = _canonical(text, CYLINDER_VECTOR_TYPES)
+    if canonical is not None:
+        return canonical
+    key = _norm(text)
+    if "fix" in key or key in ("dted", "ted", "ixed"):
+        return "Fixed"
+    for name in CYLINDER_VECTOR_TYPES:
+        if _type_menu_match(_norm(name), text):
+            return name
+    return {
+        "xc": "XC-axis", "yc": "YC-axis", "zc": "ZC-axis",
+        "-xc": "-XC-axis", "-yc": "-YC-axis", "-zc": "-ZC-axis",
+    }.get(key, text.strip())
 
 
 class CylinderMenu(TrimMenu):
@@ -299,13 +331,7 @@ class CylinderVectorDialog(RevolveVectorDialog):
             text = item.text.strip()
             if not text:
                 continue
-            canonical = _canonical(text, CYLINDER_VECTOR_TYPES)
-            if canonical is not None:
-                return canonical
-            key = _label_key(text)
-            if "fix" in key or key in ("dted", "ted", "ixed"):
-                return "Fixed"
-            return text
+            return _canonical_vector_type(text)
         return ""
 
     def type_value(self) -> str:
@@ -318,7 +344,7 @@ class CylinderVectorDialog(RevolveVectorDialog):
         menu = self.open_type_menu()
         wanted = _norm(canonical)
         matches = [line for line in menu._lines
-                   if wanted and wanted in _norm(line.text)]
+                   if _type_menu_match(wanted, line.text)]
         if not matches:
             menu.close()
             raise LookupError("Vector type %r not found in the Type menu" % name)
