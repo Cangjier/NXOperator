@@ -262,6 +262,37 @@ class LoftCheck(TrimCheck):
 class LoftChoice(TrimChoice):
     """A dropdown identified by its row label."""
 
+    def set_mode(self, mode: str) -> None:
+        """Choose a menu item, tolerating OCR ``GO`` for ``G0``.
+
+        The continuity menus are read as ``GO (Position)`` on some captures;
+        a failed exact match is retried against a normalized label, and the
+        menu is reopened once if the OCR pass missed an item (for example
+        ``Arc Length`` in the Alignment list).
+        """
+        name = str(mode).strip()
+        if self.values:
+            canonical = _canonical(name, self.values)
+            if canonical is None:
+                raise ValueError("unknown %s value: %r" % (self.label, mode))
+            name = canonical
+        wanted = _label_key(name).replace("o", "0").lower()
+        for attempt in range(2):
+            menu = self.open_menu()
+            for line in menu._lines:
+                text = _label_key(line.text).replace("o", "0").lower()
+                if text == wanted:
+                    self.op.click(*line.center)
+                    self.op.move(900, 950)
+                    self.op.wait(0.6)
+                    menu._open = False
+                    return
+            menu.close()
+            self.op.wait(0.4)
+        raise LookupError("Loft menu item %r not found" % mode)
+
+    set = set_mode
+
 
 class LoftValue(TrimValue):
     """A numeric field; OCR often reads ``G0`` as ``GO`` (normalized on read)."""
