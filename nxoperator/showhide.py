@@ -111,7 +111,7 @@ def _dialog_window(op, timeout: float = 0.0):
         return None
 
 
-def dialog_lines(op, top: int = 700):
+def dialog_lines(op, top: int = 700, ocr_engine: str | None = None):
     """OCR lines inside the Show and Hide dialog (or the old right-dock box)."""
     win = _dialog_window(op, 0.0)
     target = _win(op)
@@ -125,8 +125,15 @@ def dialog_lines(op, top: int = 700):
         x1 = target.rect.x + 1870
         y0 = target.rect.y
         y1 = target.rect.y + top
+    if ocr_engine is None:
+        source = op.ocr(full_screen=True)
+    else:
+        try:
+            source = op.ocr(full_screen=True, ocr_engine=ocr_engine)
+        except TypeError:  # offline fakes / older operators
+            source = op.ocr(full_screen=True)
     return [
-        line for line in op.ocr(full_screen=True)
+        line for line in source
         if x0 < line.center[0] < x1 and y0 <= line.center[1] < y1
     ]
 
@@ -333,12 +340,13 @@ class ShowHideDialog:
     def collapse_dialog(self) -> None:
         self.dialog_options.collapse()
 
-    def lines(self):
+    def lines(self, engine: str | None = None):
         self._rebind()
-        return dialog_lines(self.op, top=max(700, self.window.rect.height + 320))
+        return dialog_lines(self.op, top=max(700, self.window.rect.height + 320),
+                            ocr_engine=engine)
 
-    def _headers(self):
-        lines = self.lines()
+    def _headers(self, lines=None):
+        lines = self.lines() if lines is None else lines
         top = self.window.rect.y + 80
         show = next((line for line in lines
                      if _row_key(line.text) == "show"
@@ -360,15 +368,15 @@ class ShowHideDialog:
             return int(hide.center[0]) - 10
         return int(self.window.rect.x + 293)
 
-    def rows(self):
+    def rows(self, *, engine: str | None = None):
         """Tree rows visible in the dialog, top to bottom."""
         self._expand_if_collapsed()
         self._clear_hover()
         self.op.wait(0.15)
-        lines = self.lines()
+        lines = self.lines(engine)
         if not lines:
             return []
-        show, hide = self._headers()
+        show, hide = self._headers(lines)
         header_y = max((line.y for line in (show, hide) if line is not None),
                        default=self.window.rect.y + 30)
         close = next((line for line in lines
@@ -409,12 +417,11 @@ class ShowHideDialog:
 
     def row(self, name: str):
         wanted = _row_key(name)
-        for attempt in range(3):
-            for row in self.rows():
+        for engine in (None, "windows"):
+            for row in self.rows(engine=engine):
                 if _row_key(row.text) == wanted:
                     return row
-            if attempt < 2:
-                self.op.wait(0.3)
+            self.op.wait(0.25)
         raise LookupError("Show and Hide row %r not found; visible rows: %s"
                           % (name, ", ".join(self.names())[:300]))
 

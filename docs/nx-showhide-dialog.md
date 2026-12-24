@@ -100,6 +100,10 @@ on every call, so a left/right dock or a moved dialog still works.
   tooltips, filters the `Show` / `Hide` headers, `±` markers, `∅` icons and
   `N objects hidden/shown` status lines, and ignores tooltip duplicates
   (`Hide Solid Bodies` next to the `Solid Bodies` row).
+* RapidOCR occasionally drops a highlighted tree row (observed for
+  `Sketches` in one NX session).  `row()` retries the lookup with the Windows
+  OCR engine through the per-call `op.ocr(ocr_engine="windows")` override, so
+  the row name is still found.
 * Tree expansion uses the `+` / `−` marker OCR line immediately left of the
   row, not a hard-coded x coordinate.
 * `status()` reads the main-window bottom status line containing
@@ -110,5 +114,5 @@ on every call, so a left/right dock or a moved dialog still works.
 `tests/test_showhide.py` drives the object API against a state machine that
 reproduces the title, headers, type tree, Show/Hide columns, marker clicks,
 collapse/expand and Close.  It covers reusing an open dialog, opening from the
-View ribbon, per-type and All show/hide, PMI node expansion and a collapsed
-dialog.
+View ribbon, per-type and All show/hide, PMI node expansion, a collapsed
+dialog and the Windows OCR fallback for a row RapidOCR misses.

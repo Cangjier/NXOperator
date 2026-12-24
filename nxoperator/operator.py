@@ -714,6 +714,7 @@ class NXOperator:
         language: str | None = None,
         scale: int | None = None,
         full_screen: bool = False,
+        ocr_engine: str | None = None,
     ) -> list[OcrLine]:
         """Recognise text in a screenshot and return screen-pixel line boxes.
 
@@ -723,7 +724,9 @@ class NXOperator:
         uses its bundled Chinese/English model; ``language`` and ``scale`` are
         therefore only applied to the Windows fallback.
         """
-        engine = self._resolve_ocr_engine()
+        engine = self._resolve_ocr_engine() if ocr_engine in (None, "auto") else ocr_engine
+        if engine not in {"rapid", "windows"}:
+            raise ValueError("ocr_engine must be 'auto', 'rapid' or 'windows'")
         shot = self.screenshot(window=window, region=region, full_screen=full_screen)
         if engine == "rapid":
             from .ocr_rapid import recognize
