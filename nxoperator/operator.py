@@ -1753,6 +1753,29 @@ class NXOperator:
 
         return SewDialog.open(self, timeout=timeout)
 
+    def open_simple_interference(self, *, timeout: float = 12.0):
+        """Return the open NX Simple Interference dialog, opening it if needed.
+
+        The returned
+        :class:`nxoperator.interference.SimpleInterferenceDialog` exposes the
+        dialog as objects: ``first_body`` / ``second_body`` (the two
+        ``Select Body (n)`` rows; picking the first body advances to the
+        second), ``resulting`` (Resulting Object: Highlighted Face Pairs /
+        Interference Body), ``faces`` (Faces to Highlight: First Pair Only /
+        Cycle Through All Pairs, only offered for Highlighted Face Pairs),
+        ``footer`` (OK / Apply / Cancel), ``message()`` (the modal
+        ``There are no interfering faces.`` box) and ``dialog_options``
+        (Simple Interference (Less) / (More), favorites, Collapse Dialog,
+        Reset, Help, Close).  See ``docs/nx-simple-interference-dialog.md``.
+        """
+        from .interference import SimpleInterferenceDialog
+
+        return SimpleInterferenceDialog.open(self, timeout=timeout)
+
+    def open_interference(self, *, timeout: float = 12.0):
+        """Alias of :meth:`open_simple_interference`."""
+        return self.open_simple_interference(timeout=timeout)
+
     def open_block(self, *, timeout: float = 8.0):
         """Return the open NX Block dialog, opening it if needed.
 
