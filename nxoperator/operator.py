@@ -1542,6 +1542,24 @@ class NXOperator:
 
         return IntersectDialog.open(self, timeout=timeout)
 
+    def open_loft(self, *, timeout: float = 3.0):
+        """Return the open NX Through Curves (Loft) dialog, opening it if needed.
+
+        The returned :class:`nxoperator.loft.LoftDialog` exposes every Through
+        Curves control as an object: ``sections`` (Select Curve or Point row,
+        Specify Origin Curve, Add New Section, Section List), ``continuity``
+        (Apply to All, First/Last Section G0/G1/G2, Flow Direction),
+        ``alignment`` (Preserve Shape, Alignment), ``output`` (Patch Type,
+        Closed in V, Normal to End Sections, Construction), ``settings``
+        (Body Type, Split Output, Section Lofting, Rebuild, G0/G1/G2
+        Tolerance), ``preview``, ``footer`` (Show Result / OK / Apply /
+        Cancel) and ``dialog_options`` (Through Curves (Less)/(More),
+        favorites, collapse, Reset, Help).  See ``docs/nx-loft-dialog.md``.
+        """
+        from .loft import LoftDialog
+
+        return LoftDialog.open(self, timeout=timeout)
+
     def open_delete_face(self, *, timeout: float = 3.0):
         """Return the open NX Delete Face dialog, opening it if needed.
 
