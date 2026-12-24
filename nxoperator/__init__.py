@@ -140,6 +140,26 @@ from .offset_surface import (
     OffsetSurfaceSettings,
     OffsetSurfaceValue,
 )
+from .thicken import (
+    THICKEN_BOOLEANS,
+    THICKEN_GEAR_ITEMS,
+    THICKEN_RULES,
+    ThickenBoolean,
+    ThickenBoundarySelection,
+    ThickenCheckMate,
+    ThickenDialog,
+    ThickenDialogOptions,
+    ThickenFold,
+    ThickenFooter,
+    ThickenHud,
+    ThickenHudOptions,
+    ThickenMenu,
+    ThickenRegion,
+    ThickenSelection,
+    ThickenSelectionRule,
+    ThickenSettings,
+    ThickenThickness,
+)
 from .block import (
     BLOCK_BOOLEANS,
     BLOCK_GEAR_ITEMS,
