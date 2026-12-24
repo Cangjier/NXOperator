@@ -60,6 +60,7 @@ class _FakeOp:
         self.last_status = None
         self.collapsed = False
         self.inline_marker = True
+        self.rapid_misses_sketches = False
 
     def find_window(self, title, *, timeout=0.0, exact=False):
         if title == "Show and Hide" and self.open:
@@ -67,7 +68,8 @@ class _FakeOp:
         raise LookupError(title)
 
     # ------------------------------------------------------------------ OCR
-    def ocr(self, full_screen=True):
+    def ocr(self, full_screen=True, **kwargs):
+        engine = kwargs.get("ocr_engine")
         lines = [
             _Line("Designcenter Modeling", 1060, 12),
             _Line("View", 373, 46),
@@ -82,6 +84,9 @@ class _FakeOp:
                 _Line("[] All", x + 40, 55),
             ]
             for name, y in self.ROWS[1:]:
+                if (name == "Sketches" and self.rapid_misses_sketches
+                        and engine != "windows"):
+                    continue
                 if name == "PMI Objects":
                     if self.inline_marker:
                         marker = "-" if self.expanded else "+"
@@ -233,3 +238,11 @@ def test_collapsed_dialog_expands_and_close():
     assert "Geometry" in dialog.names()
     dialog.close()
     assert op.open is False
+
+
+def test_row_falls_back_to_windows_ocr_when_rapid_misses_row():
+    op = _FakeOp()
+    op.rapid_misses_sketches = True
+    dialog = ShowHideDialog.open(op)
+    dialog.hide("Sketches")
+    assert op.actions[-1] == "hide:Sketches"
