@@ -22,9 +22,10 @@ class DraftAnalysisObjectTests(unittest.TestCase):
             DRAFT_ANALYSIS_VECTOR_TYPES,
         )
 
-        self.assertEqual(len(DRAFT_ANALYSIS_VECTOR_TYPES), 15)
-        self.assertEqual(DRAFT_ANALYSIS_VECTOR_TYPES[0], "Inferred Vector")
-        self.assertEqual(DRAFT_ANALYSIS_VECTOR_TYPES[1], "Two Points")
+        self.assertEqual(len(DRAFT_ANALYSIS_VECTOR_TYPES), 16)
+        self.assertEqual(DRAFT_ANALYSIS_VECTOR_TYPES[0], "Fixed")
+        self.assertEqual(DRAFT_ANALYSIS_VECTOR_TYPES[1], "Inferred Vector")
+        self.assertEqual(DRAFT_ANALYSIS_VECTOR_TYPES[2], "Two Points")
         self.assertIn("ZC-axis", DRAFT_ANALYSIS_VECTOR_TYPES)
         self.assertIn("-ZC-axis", DRAFT_ANALYSIS_VECTOR_TYPES)
         self.assertEqual(DRAFT_ANALYSIS_VECTOR_TYPES[-1], "By Expression")

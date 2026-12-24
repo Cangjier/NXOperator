@@ -49,7 +49,7 @@ da.footer.ok()                             # closes the dialog
 
 The Vector dialog returned by `da.draw_direction.vector.open_dialog()` is a
 `DraftAnalysisVectorDialog`: `type()`, `set_type(name)`, `ok()`, `cancel()`.
-Its Type list has 15 entries: `Inferred Vector`, `Two Points`,
+Its Type list has 16 entries: `Fixed`, `Inferred Vector`, `Two Points`,
 `At Angle to XC`, `Curve/Axis Vector`, `On Curve Vector`, `Face/Plane Normal`,
 `XC-axis`, `YC-axis`, `ZC-axis`, `-XC-axis`, `-YC-axis`, `-ZC-axis`,
 `View Direction`, `By Coefficients`, `By Expression` (plus `Show Shortcuts`).

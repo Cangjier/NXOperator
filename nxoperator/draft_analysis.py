@@ -31,7 +31,7 @@ All automation is real UI input (OCR + pointer/keyboard); no NX SDK is used.
   faces are flipped by the analysis).
 * **Draw Direction** - ``Vector`` / ``Orientation`` radios; the
   ``Specify Vector`` row (Vector dialog / reverse direction) with the full
-  Vector dialog types (Inferred Vector, Two Points, At Angle to XC,
+  Vector dialog types (Fixed, Inferred Vector, Two Points, At Angle to XC,
   Curve/Axis Vector, On Curve Vector, Face/Plane Normal, XC/YC/ZC-axis,
   -XC/-YC/-ZC-axis, View Direction, By Coefficients, By Expression);
   ``Specify Orientation`` + ``Manipulator``; ``Show Parting Line``.
@@ -97,6 +97,7 @@ __all__ = [
 
 #: The Vector dialog Type dropdown, in NX 2606 order.
 DRAFT_ANALYSIS_VECTOR_TYPES = (
+    "Fixed",
     "Inferred Vector",
     "Two Points",
     "At Angle to XC",
