@@ -1642,6 +1642,23 @@ class NXOperator:
 
         return SweepDialog.open(self, timeout=timeout)
 
+    def open_offset_surface(self, *, timeout: float = 8.0):
+        """Return the open NX Offset Surface dialog, opening it if needed.
+
+        The returned :class:`nxoperator.offset_surface.OffsetSurfaceDialog`
+        exposes the dialog as objects: ``face`` (Select Face row with rule
+        HUD), ``offset`` (current set distance + Reverse Direction),
+        ``add_new_set`` / ``list`` / ``remove_set`` (multiple offset sets),
+        ``feature`` (Output and Face Normals), ``partial`` (Partial Result
+        options), ``settings`` (Tangent Edges, Tolerance), ``footer``
+        (Preview / Show Result / OK / Apply / Cancel) and ``dialog_options``
+        (gear menu, Reset, Help, Close).  See
+        ``docs/nx-offset-surface-dialog.md``.
+        """
+        from .offset_surface import OffsetSurfaceDialog
+
+        return OffsetSurfaceDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
