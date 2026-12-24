@@ -161,6 +161,27 @@ from .block import (
     BlockSelection,
     BlockSettings,
 )
+from .draft_analysis import (
+    DRAFT_ANALYSIS_GEAR_ITEMS,
+    DRAFT_ANALYSIS_OUTPUTS,
+    DRAFT_ANALYSIS_RESOLUTIONS,
+    DRAFT_ANALYSIS_SECTIONS,
+    DRAFT_ANALYSIS_VECTOR_TYPES,
+    DraftAnalysisColor,
+    DraftAnalysisColorsDialog,
+    DraftAnalysisDialog,
+    DraftAnalysisDirection,
+    DraftAnalysisFooter,
+    DraftAnalysisGroup,
+    DraftAnalysisNormals,
+    DraftAnalysisOrientation,
+    DraftAnalysisOutput,
+    DraftAnalysisResolution,
+    DraftAnalysisSettings,
+    DraftAnalysisTarget,
+    DraftAnalysisVector,
+    DraftAnalysisVectorDialog,
+)
 from .sweep import (
     SWEEP_BODY_TYPES,
     SWEEP_BOOLEANS,
