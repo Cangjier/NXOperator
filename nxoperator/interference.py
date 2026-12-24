@@ -38,8 +38,9 @@ screen, titled ``Simple Interference``.
 * A non-interfering pair raises a modal ``Simple Interference`` message box
   ``There are no interfering faces.`` (OK).  :meth:`SimpleInterferenceDialog.message`
   exposes it without blocking.
-* The dialog remembers the last ``Resulting Object`` between invocations;
-  Reset (gear menu) restores ``Highlighted Face Pairs`` and clears the picks.
+* The dialog remembers the last ``Resulting Object`` (and the body picks)
+  between invocations; Reset (gear menu) restores ``Highlighted Face Pairs``
+  and ``First Pair Only``.
 * **Title bar** - gear menu (Simple Interference (Less) / (More), Save
   Favorite, Save Favorite As..., Collapse Dialog, Reset, Help), Help and Close.
 """

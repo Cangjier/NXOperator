@@ -74,5 +74,6 @@ check.footer.cancel()
   `Simple Interference (More)`, `Save Favorite`, `Save Favorite As...`,
   `Collapse Dialog`, `Reset`, `Help` (F1). Less/More switch the row
   presentation; Reset restores Resulting Object = `Highlighted Face Pairs`
-  and clears the body picks. Help opens the NX help; the title bar also has
-  `?` and `X`.
+  and Faces to Highlight = `First Pair Only`. The command remembers the last
+  Resulting Object and the body picks between invocations. Help opens the NX
+  help; the title bar also has `?` and `X`.
