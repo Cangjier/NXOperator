@@ -1676,6 +1676,25 @@ class NXOperator:
 
         return BlockDialog.open(self, timeout=timeout)
 
+    def open_draft_analysis(self, *, timeout: float = 25.0):
+        """Return the open NX Draft Analysis dialog, opening it if needed.
+
+        The returned :class:`nxoperator.draft_analysis.DraftAnalysisDialog`
+        exposes the dialog as objects: ``target`` (Select Face or Facet Body),
+        ``normals`` (Reverse All / Select Target to Reverse),
+        ``draw_direction`` (Vector / Orientation, the Specify Vector row and
+        its Vector dialog, Specify Orientation, Show Parting Line),
+        ``positive`` and ``negative`` (Limit Angle, Couple Limits, Show
+        Isocline, Translucency, color swatches), ``output`` (Analysis Object /
+        Isoclines / Both, Create Datum CSYS, value label location),
+        ``settings`` (Display Resolution), ``footer`` (OK / Apply / Cancel) and
+        ``dialog_options`` (gear menu, Reset, Help, Close).  See
+        ``docs/nx-draft-analysis-dialog.md``.
+        """
+        from .draft_analysis import DraftAnalysisDialog
+
+        return DraftAnalysisDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
