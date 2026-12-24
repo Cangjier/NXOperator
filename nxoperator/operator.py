@@ -1793,6 +1793,23 @@ class NXOperator:
 
         return CenterMarkDialog.open(self, timeout=timeout)
 
+    def open_show_and_hide(self, *, timeout: float = 8.0):
+        """Return the open NX Show and Hide dialog, opening it if needed.
+
+        The returned
+        :class:`nxoperator.showhide.ShowHideDialog` exposes the dialog as
+        objects: ``rows`` / ``names`` (the type tree), ``show(name)`` /
+        ``hide(name)`` (per-type Show / Hide buttons), the ``All`` row
+        (``show_all`` / ``hide_all``), ``expand(name)`` / ``collapse(name)``
+        for the tree nodes, ``status()`` for the main-window message and
+        ``dialog_options`` for the title-bar Collapse Dialog / Help menu.
+        The dialog is opened from the View ribbon's Content group.  See
+        ``docs/nx-showhide-dialog.md``.
+        """
+        from .showhide import ShowHideDialog
+
+        return ShowHideDialog.open(self, timeout=timeout)
+
     def open_block(self, *, timeout: float = 8.0):
         """Return the open NX Block dialog, opening it if needed.
 

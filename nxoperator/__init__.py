@@ -201,6 +201,14 @@ from .centermark import (
     CenterMarkMenu,
     add_center_mark,
 )
+from .showhide import (
+    SHOW_HIDE_GEAR_ITEMS,
+    SHOW_HIDE_TITLE,
+    SHOW_HIDE_TYPES,
+    ShowHideDialog,
+    ShowHideDialogOptions,
+    ShowHideMenu,
+)
 from .offset_curve import (
     OFFSET_CURVE_AXES,
     OFFSET_CURVE_FIT_METHODS,
@@ -988,6 +996,12 @@ __all__ = [
     "InterferenceMessage",
     "InterferenceSelection",
     "SimpleInterferenceDialog",
+    "SHOW_HIDE_GEAR_ITEMS",
+    "SHOW_HIDE_TITLE",
+    "SHOW_HIDE_TYPES",
+    "ShowHideDialog",
+    "ShowHideDialogOptions",
+    "ShowHideMenu",
     "CENTER_MARK_GEAR_ITEMS",
     "CENTER_MARK_GROUP_CHILDREN",
     "CenterMarkColorDialog",
