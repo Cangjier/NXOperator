@@ -1659,6 +1659,23 @@ class NXOperator:
 
         return OffsetSurfaceDialog.open(self, timeout=timeout)
 
+    def open_thicken(self, *, timeout: float = 15.0):
+        """Return the open NX Thicken dialog, opening it if needed.
+
+        The returned :class:`nxoperator.thicken.ThickenDialog` exposes the
+        dialog as objects: ``face`` (Select Face row with the rule HUD and
+        its ``...`` Options window), ``thickness`` (Offset 1 / Offset 2 /
+        Reverse Direction), ``region`` (Region Behavior), ``boolean``
+        (None / Unite / Subtract / Intersect and Select Body),
+        ``check_mate`` (Execute Check-Mate), ``settings`` (Improve Gash
+        Topology, Tolerance), ``footer`` (Preview / Show Result / OK /
+        Apply / Cancel) and ``dialog_options`` (gear menu, Reset, Help,
+        Close).  See ``docs/nx-thicken-dialog.md``.
+        """
+        from .thicken import ThickenDialog
+
+        return ThickenDialog.open(self, timeout=timeout)
+
     def open_block(self, *, timeout: float = 8.0):
         """Return the open NX Block dialog, opening it if needed.
 
