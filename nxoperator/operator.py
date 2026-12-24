@@ -1569,6 +1569,27 @@ class NXOperator:
 
         return IntersectDialog.open(self, timeout=timeout)
 
+    def open_face_curvature(self, *, timeout: float = 3.0):
+        """Return the open NX Face Curvature Analysis dialog, opening it if needed.
+
+        The returned :class:`nxoperator.face_curvature.FaceCurvatureDialog`
+        exposes every Face Curvature Analysis control as an object: ``type``
+        (Gaussian / Absolute / Minimum / Maximum / Mean / Normal / Sectional /
+        U / V), ``target`` (Select Face row) with the viewport ``hud`` (six
+        face rules and the ``...`` Options window), ``normals`` (Reverse All /
+        Select Target to Reverse), ``normal`` (Vector / Orientation and the
+        Specify Vector row with its palette and Vector dialog),
+        ``sectional`` (Plane / Orientation), ``display`` (Color Plot /
+        Contours / Both, Show Zero Contour, Number of Contour, Contour Shift,
+        Scaling, Range %, Center %), ``settings`` (Contour Refinement,
+        Display Resolution), ``footer`` (OK / Apply / Cancel) and
+        ``dialog_options`` (Analysis (Less) / (More), favorites, collapse,
+        reset, Help).  See ``docs/nx-face-curvature-dialog.md``.
+        """
+        from .face_curvature import FaceCurvatureDialog
+
+        return FaceCurvatureDialog.open(self, timeout=timeout)
+
     def open_loft(self, *, timeout: float = 3.0):
         """Return the open NX Through Curves (Loft) dialog, opening it if needed.
 
