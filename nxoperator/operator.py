@@ -1604,6 +1604,26 @@ class NXOperator:
 
         return DeleteFaceDialog.open(self, timeout=timeout)
 
+    def open_studio_spline(self, *, timeout: float = 6.0):
+        """Return the open NX Studio Spline dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.spline.StudioSplineDialog` exposes every
+        control of the command as an object: ``type`` (Through Points / By
+        Poles and Show Shortcuts), ``point`` (Specify Points / Specify Poles
+        with viewport picking), ``constraints`` (Continuity Type, tangent,
+        curvature, Inferred Type and the List table), ``parameterization``
+        (Degree, Matched Knot Position, Closed), ``drawing`` (Constrained to
+        Plane and the plane icons), ``movement`` (WCS / View / Vector / Plane
+        / Normal, Project to Geometry), ``extension`` (Symmetric, Start / End
+        None / By Value / By Point), ``settings`` (Proportional Update, Use
+        Orientation Tool, Associative, Infer Preferences), ``microposition``
+        (Rate and Step Value) and ``footer`` (OK / Apply / Cancel).  See
+        ``docs/nx-studio-spline-dialog.md``.
+        """
+        from .spline import StudioSplineDialog
+
+        return StudioSplineDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
