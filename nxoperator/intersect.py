@@ -184,6 +184,15 @@ class IntersectOptionsDialog(SubtractOptionsDialog):
 class IntersectHud(SubtractHud):
     """The viewport selection HUD shown while a Target / Tool row is active."""
 
+    def open_options(self) -> "IntersectOptionsDialog":
+        """Open the ``...`` selection options dialog of the HUD."""
+        line = self.line()
+        y = line.y + max(4, line.height // 2)
+        self.op.click(line.x + 205, y)
+        self.op.wait(1.0)
+        win = self.op.find_window("Options", exact=True, timeout=3.0)
+        return IntersectOptionsDialog(self, win)
+
 
 class IntersectDialogOptions(SubtractDialogOptions):
     """Title-bar gear menu and the Help / Close icons."""
