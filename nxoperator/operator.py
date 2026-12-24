@@ -1454,6 +1454,21 @@ class NXOperator:
         from .edge_blend import EdgeBlendDialog
         return EdgeBlendDialog.open(self, timeout=timeout)
 
+    def open_face_blend(self, *, timeout: float = 12.0):
+        """Open the NX 2606 Face Blend dialog and return its objects.
+
+        The returned :class:`nxoperator.face_blend.FaceBlendDialog` exposes
+        every control of the command: the type (Two-face / Three-face /
+        Feature Intersection Edge), face/edge selection with reverse
+        directions, the viewport face and edge filters plus their Options
+        window, Cross Section (Orientation, Width Method, Shape, Radius
+        Method, Radius and the mode-dependent fields), Width Limits, Trim
+        (including Length Limit), Settings, the footer and the title-bar
+        options.  See ``docs/nx-face-blend-dialog.md``.
+        """
+        from .face_blend import FaceBlendDialog
+        return FaceBlendDialog.open(self, timeout=timeout)
+
     def open_chamfer(self, *, timeout: float = 3.0):
         """Return the open NX Chamfer dialog, opening the command if needed.
 
