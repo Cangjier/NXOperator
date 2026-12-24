@@ -56,6 +56,7 @@ import time
 from typing import TYPE_CHECKING, Sequence
 
 from .trim import (
+    _CHECK_MARKS,
     TrimCheck,
     TrimDialogOptions,
     TrimFavoriteDialog,
@@ -212,6 +213,47 @@ class DraftAnalysisGroup(_TrimPart):
             self.click()
 
 
+class DraftAnalysisCheck(TrimCheck):
+    """A check box in the Draft Analysis dialog.
+
+    Every check box sits at the same left inset of the docked dialog, so the
+    click point is taken from the window edge instead of the OCR label (which
+    may include a lock icon or the box itself).
+    """
+
+    def _checkbox_point(self, line: "OcrLine") -> tuple[int, int]:
+        return (self.window.rect.x + 24, self._row_y(line))
+
+    def _checkbox_checked(self, line: "OcrLine") -> bool:
+        if any(ch in line.text for ch in _CHECK_MARKS):
+            return True
+        shot = None
+        try:
+            shot = self.op.screenshot(window=self.window)
+        except Exception:
+            shot = None
+        rect = self.window.rect
+        x0 = rect.x + 14
+        x1 = rect.x + 36
+        y0 = max(rect.y, line.y + 1)
+        y1 = min(rect.y + rect.height - 1, line.y + line.height - 1)
+        hits = 0
+        for y in range(y0, y1, 2):
+            for x in range(x0, x1, 2):
+                try:
+                    if shot is not None:
+                        r, g, b = shot.pixel(x - shot.rect.x, y - shot.rect.y)
+                    else:
+                        r, g, b = self.op.pixel(x, y)
+                except Exception:
+                    continue
+                if (b > 100 and b > r + 35) or (g > 80 and b > 90 and r < 120):
+                    hits += 1
+        # A checked box is filled teal (6+ sampled hits); an empty box has at
+        # most the two anti-aliased rim pixels.
+        return hits >= 4
+
+
 class DraftAnalysisTarget(TrimSelection):
     """``Select Face or Facet Body (n)`` - picked in the viewport."""
 
@@ -266,18 +308,37 @@ class DraftAnalysisVectorDialog(_TrimPart):
         return self.op.ocr(window=self.window)
 
     def type_row(self) -> "OcrLine":
+        excluded = {"vector", "vectororientation", "reversedirection",
+                    "objectstodefinevector", "ok", "cancel"}
+        fallback = None
         for attempt in range(6):
             lines = sorted(self.lines(), key=lambda item: (item.y, item.x))
             for line in lines:
-                if line.y > self.window.rect.y + 20 and \
-                        _canonical(line.text, DRAFT_ANALYSIS_VECTOR_TYPES):
+                if line.y <= self.window.rect.y + 20 or not line.text.strip():
+                    continue
+                if _label_key(line.text) in excluded:
+                    continue
+                if _label_key(line.text).startswith("selectobject"):
+                    continue
+                if _canonical(line.text, DRAFT_ANALYSIS_VECTOR_TYPES):
                     return line
+                if fallback is None:
+                    fallback = line
             self.op.wait(0.4)
+        if fallback is not None:
+            return fallback
         raise LookupError("Vector dialog type row not found")
 
     def type(self) -> str:
         raw = self.type_row().text.strip()
-        return _canonical(raw, DRAFT_ANALYSIS_VECTOR_TYPES) or raw
+        canonical = _canonical(raw, DRAFT_ANALYSIS_VECTOR_TYPES)
+        if canonical:
+            return canonical
+        # The combo renders "Fixed" in a way the OCR often reads as
+        # "d ted" / "f xed"; it is the only short first type.
+        if "fix" in _label_key(raw) or _label_key(raw) in ("dted", "ted", "ixed"):
+            return "Fixed"
+        return raw
 
     def set_type(self, name: str) -> None:
         line = self.type_row()
@@ -394,7 +455,7 @@ class DraftAnalysisDirection(_TrimPart):
         self.group = DraftAnalysisGroup(dialog, "Draw Direction")
         self.vector = DraftAnalysisVector(dialog)
         self.orientation = DraftAnalysisOrientation(dialog)
-        self.show_parting_line = TrimCheck(dialog, "Show Parting Line")
+        self.show_parting_line = DraftAnalysisCheck(dialog, "Show Parting Line")
 
     def expand(self) -> None:
         self.group.expand()
@@ -426,7 +487,7 @@ class DraftAnalysisOutput(_TrimPart):
     def __init__(self, dialog: "DraftAnalysisDialog") -> None:
         super().__init__(dialog)
         self.group = DraftAnalysisGroup(dialog, "Output")
-        self.create_datum_csys = TrimCheck(
+        self.create_datum_csys = DraftAnalysisCheck(
             dialog, "Create Datum CSYS in Draw Direction")
         self.value_label = TrimSelection(
             dialog, "Specify Location for Value Label",
@@ -545,7 +606,7 @@ class DraftAnalysisColor(_TrimPart):
              lines: Sequence["OcrLine"] | None = None) -> "OcrLine":
         return self.find(self.label, index=self.occurrence, lines=lines)
 
-    def dialog(self) -> DraftAnalysisColorsDialog:
+    def open_dialog(self) -> DraftAnalysisColorsDialog:
         line = self.line()
         self.window.focus()
         self.op.click(self.window.rect.x + self.window.rect.width - 30,
@@ -576,8 +637,8 @@ class DraftAnalysisPositive(_TrimPart):
         super().__init__(dialog)
         self.group = DraftAnalysisGroup(dialog, "Positive Draft")
         self.limit_angle = TrimValue(dialog, "Limit Angle", occurrence=0)
-        self.couple_limits = TrimCheck(dialog, "Couple Limits")
-        self.show_isocline = TrimCheck(dialog, "Show Isocline", occurrence=0)
+        self.couple_limits = DraftAnalysisCheck(dialog, "Couple Limits")
+        self.show_isocline = DraftAnalysisCheck(dialog, "Show Isocline", occurrence=0)
         self.translucency_outside = TrimValue(dialog, "Outside", occurrence=0)
         self.translucency_inside = TrimValue(dialog, "Inside", occurrence=0)
         self.color_outside = DraftAnalysisColor(dialog, "Outside", occurrence=0)
@@ -597,7 +658,7 @@ class DraftAnalysisNegative(_TrimPart):
         super().__init__(dialog)
         self.group = DraftAnalysisGroup(dialog, "Negative Draft")
         self.limit_angle = TrimValue(dialog, "Limit Angle", occurrence=1)
-        self.show_isocline = TrimCheck(dialog, "Show Isocline", occurrence=1)
+        self.show_isocline = DraftAnalysisCheck(dialog, "Show Isocline", occurrence=1)
         self.translucency_inside = TrimValue(dialog, "Inside", occurrence=1)
         self.translucency_outside = TrimValue(dialog, "Outside", occurrence=1)
         self.color_inside = DraftAnalysisColor(dialog, "Inside", occurrence=1)

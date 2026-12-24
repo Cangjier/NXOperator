@@ -60,7 +60,7 @@ seconds after the Vector Dialog icon is clicked.
 
 Color swatches (`positive.color_outside`, `positive.color_inside`,
 `negative.color_inside`, `negative.color_outside`) open the **Colors** dialog:
-`.dialog()` returns `DraftAnalysisColorsDialog` with `ok()` and `cancel()`.
+`.open_dialog()` returns `DraftAnalysisColorsDialog` with `ok()` and `cancel()`.
 
 ## Observed NX 2606 option lists
 
