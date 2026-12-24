@@ -140,6 +140,27 @@ from .offset_surface import (
     OffsetSurfaceSettings,
     OffsetSurfaceValue,
 )
+from .block import (
+    BLOCK_BOOLEANS,
+    BLOCK_GEAR_ITEMS,
+    BLOCK_MODES,
+    BLOCK_POINT_TYPES,
+    BlockBoolean,
+    BlockDialog,
+    BlockDialogOptions,
+    BlockDimensions,
+    BlockFavoriteDialog,
+    BlockFold,
+    BlockFooter,
+    BlockMenu,
+    BlockMode,
+    BlockOrigin,
+    BlockPointDialog,
+    BlockPointRow,
+    BlockPointType,
+    BlockSelection,
+    BlockSettings,
+)
 from .sweep import (
     SWEEP_BODY_TYPES,
     SWEEP_BOOLEANS,

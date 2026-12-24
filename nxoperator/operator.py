@@ -1659,6 +1659,23 @@ class NXOperator:
 
         return OffsetSurfaceDialog.open(self, timeout=timeout)
 
+    def open_block(self, *, timeout: float = 8.0):
+        """Return the open NX Block dialog, opening it if needed.
+
+        The returned :class:`nxoperator.block.BlockDialog` exposes the
+        dialog as objects: ``mode`` (Origin and Edge Lengths / Two Points and
+        Height / Two Diagonal Points), ``origin`` and ``second_point``
+        (``Specify Point`` rows with the Point dialog), ``dimensions``
+        (Length / Width / Height), ``boolean`` (None / Unite / Subtract /
+        Intersect and the Select Body row), ``settings`` (Associative Origin
+        and Show Result), ``footer`` (OK / Apply / Cancel) and
+        ``dialog_options`` (gear menu, Reset, Help, Close).  See
+        ``docs/nx-block-dialog.md``.
+        """
+        from .block import BlockDialog
+
+        return BlockDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
