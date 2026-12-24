@@ -1624,6 +1624,24 @@ class NXOperator:
 
         return StudioSplineDialog.open(self, timeout=timeout)
 
+    def open_sweep_along_guide(self, *, timeout: float = 8.0):
+        """Return the open NX Sweep Along Guide dialog, opening it if needed.
+
+        The returned :class:`nxoperator.sweep.SweepDialog` exposes the dialog
+        as objects: ``section`` and ``guide`` (``Select Curve (n)`` chain
+        rows with ``select_at`` / ``clear`` / ``accept_pick``), ``offsets``
+        (First Offset / Second Offset), ``boolean`` (None / Unite / Subtract /
+        Intersect plus the conditional ``Select Body (n)`` target), ``settings``
+        (Body Type Solid/Sheet, Chaining Tolerance, Distance Tolerance),
+        ``preview``, ``footer`` (Show Result / OK / Apply / Cancel),
+        ``dialog_options`` (gear menu, Reset, Help, Close) and ``hud`` (the
+        viewport ``Infer Curves`` selection rule).  See
+        ``docs/nx-sweep-dialog.md``.
+        """
+        from .sweep import SweepDialog
+
+        return SweepDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
