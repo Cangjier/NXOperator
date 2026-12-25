@@ -1568,6 +1568,26 @@ class NXOperator:
 
         return SplitBodyDialog.open(self, timeout=timeout)
 
+    def open_ruled(self, *, timeout: float = 8.0):
+        """Return the open NX **Ruled** (Ruled Surface) dialog, opening it if needed.
+
+        The returned :class:`nxoperator.ruled.RuledDialog` exposes every
+        Ruled control as an object: ``section1`` / ``section2`` (the Select
+        Curve row, its viewport ``hud`` with curve rules, Stop at
+        Intersection / More / Snap Point, and the Specify Origin Curve row),
+        ``alignment`` (Preserve Shape, Alignment method and the extra rows
+        for By Points / Distance / Angle / Spine Curve / Developable),
+        ``settings`` (Body Type, Split Output along Boundary Curves,
+        G0 (Position), Preview, Show Result), ``footer`` (OK / Apply /
+        Cancel) and ``dialog_options`` (Ruled (Less)/(More), collapsed
+        groups, favorites, collapse, Reset, Help).  The command is reached
+        through the Ctrl+Space search result ``Ruled``.  See
+        ``docs/nx-ruled-dialog.md``.
+        """
+        from .ruled import RuledDialog
+
+        return RuledDialog.open(self, timeout=timeout)
+
     def open_subtract(self, *, timeout: float = 3.0):
         """Return the open NX Subtract (Boolean) dialog, opening it if needed.
 
