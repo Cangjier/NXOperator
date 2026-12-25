@@ -1929,6 +1929,27 @@ class NXOperator:
 
         return SphereDialog.open(self, timeout=timeout)
 
+    def open_thread(self, *, timeout: float = 12.0):
+        """Return the open NX Thread dialog, opening it if needed.
+
+        The returned :class:`nxoperator.thread.ThreadDialog` exposes the dialog
+        as objects: ``type`` (Symbolic / Detailed), ``face`` (Select Cylinder),
+        ``start`` (Select Start Object and Reverse Direction), ``input``
+        (Thread Table / Manual), ``standard`` (31 thread standards),
+        ``size`` (Thread Size), ``match``, ``cylinder_diameter``,
+        ``shaft_diameter``, ``tap_drill_diameter``, ``major_diameter``,
+        ``minor_diameter``, ``pitch``, ``angle``, ``details`` (Handedness,
+        Number of Starts, Method, Taper), ``limit`` (Thread Limit and Thread
+        Length), ``settings`` (Hole/Shaft Size Preference, Extend Start,
+        Preview, Show Result), ``footer`` (OK / Apply / Cancel),
+        ``dialog_options`` (gear menu, favorites, Reset, Help, Close) and
+        ``hud`` (the viewport Thread Length value HUD).  See
+        ``docs/nx-thread-dialog.md``.
+        """
+        from .thread import ThreadDialog
+
+        return ThreadDialog.open(self, timeout=timeout)
+
     def open_text(self, *, timeout: float = 12.0):
         """Return the open NX Text dialog, opening the command if needed.
 
