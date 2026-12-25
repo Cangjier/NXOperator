@@ -297,6 +297,30 @@ from .cylinder import (
     CylinderVector,
     CylinderVectorDialog,
 )
+from .cone import (
+    CONE_ARCS,
+    CONE_BOOLEANS,
+    CONE_GEAR_ITEMS,
+    CONE_TITLE,
+    CONE_TYPES,
+    ConeArc,
+    ConeArcs,
+    ConeAxis,
+    ConeBoolean,
+    ConeCheck,
+    ConeDialog,
+    ConeDialogOptions,
+    ConeDimensions,
+    ConeFavoriteDialog,
+    ConeFooter,
+    ConeMenu,
+    ConePointRow,
+    ConeSelection,
+    ConeSettings,
+    ConeType,
+    ConeVector,
+    ConeVectorDialog,
+)
 from .move_face import (
     MOVE_FACE_GEAR_ITEMS,
     MOVE_FACE_MOTIONS,
@@ -1552,6 +1576,31 @@ __all__ += [
     "DatumAxisSettings",
     "DatumAxisDialogOptions",
     "DatumAxisDialog",
+]
+
+__all__ += [
+    "CONE_TITLE",
+    "CONE_TYPES",
+    "CONE_BOOLEANS",
+    "CONE_GEAR_ITEMS",
+    "CONE_ARCS",
+    "ConeMenu",
+    "ConeType",
+    "ConeVector",
+    "ConeVectorDialog",
+    "ConePointRow",
+    "ConeAxis",
+    "ConeDimensions",
+    "ConeArc",
+    "ConeArcs",
+    "ConeBoolean",
+    "ConeSelection",
+    "ConeCheck",
+    "ConeSettings",
+    "ConeFooter",
+    "ConeFavoriteDialog",
+    "ConeDialogOptions",
+    "ConeDialog",
 ]
 
 __version__ = "0.5.0"
