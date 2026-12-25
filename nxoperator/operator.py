@@ -1980,6 +1980,28 @@ class NXOperator:
 
         return DraftAnalysisDialog.open(self, timeout=timeout)
 
+    def open_extract_geometry(self, *, timeout: float = 25.0):
+        """Return the open NX Extract Geometry dialog, opening it if needed.
+
+        The returned :class:`nxoperator.extract_geometry.ExtractGeometryDialog`
+        exposes the dialog as objects: ``type`` (Composite Curve / Point /
+        Datum / Sketch / Face / Region of Faces / Body / Mirror Body, the
+        Show Shortcuts toggle and its quick-pick icons), ``face`` (Face Option
+        and Select Face), ``region`` (Seed Face, Boundary Faces, Region
+        Options), ``curve`` (Select Curve, Specify Origin Curve and the curve
+        rule HUD), ``point`` / ``datum`` / ``sketch`` / ``body`` / ``mirror``
+        (their Select rows, Mirror Plane and Show Result), ``settings`` (all
+        shared check boxes and dropdowns such as Surface Type, Input Curves,
+        Join Curves, Distance Tolerance and CSYS Display Scale), ``footer``
+        (OK / Apply / Cancel) and ``dialog_options`` (gear menu, Save
+        Favorite (As), Collapse Dialog, Reset, Help and Close).  The command
+        is reached through the Ctrl+Space search result ``Extract Geometry``.
+        See ``docs/nx-extract-geometry-dialog.md``.
+        """
+        from .extract_geometry import ExtractGeometryDialog
+
+        return ExtractGeometryDialog.open(self, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
