@@ -1848,6 +1848,26 @@ class NXOperator:
 
         return CylinderDialog.open(self, timeout=timeout)
 
+    def open_text(self, *, timeout: float = 12.0):
+        """Return the open NX Text dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.text.TextDialog` exposes the dialog
+        as objects: ``type`` (Planar / On Curve / On Face), ``properties``
+        (Text entry, Reference Text, Font, Script, Font Style, Use Kerning
+        Spaces and the Character Spacing group), ``frame`` (Anchor Location,
+        ``Specify Point`` with the Point dialog, ``Specify CSYS`` with the
+        CSYS dialog and its quick palette, % Parameter, Reverse Character
+        Direction), ``dimensions`` (Length / Height / W Scale / Lock Aspect
+        Ratio / Shear), ``print_mark`` (Create Print Mark), ``settings``
+        (Associative / Join Curves / Create Bounding Box Curves),
+        ``on_curve`` / ``on_face`` placement rows, ``footer`` (OK / Apply /
+        Cancel) and ``dialog_options`` (the Text (Less) / (More) gear menu,
+        favorites, collapse, Reset, Help).  See ``docs/nx-text-dialog.md``.
+        """
+        from .text import TextDialog
+
+        return TextDialog.open(self, timeout=timeout)
+
     def open_draft_analysis(self, *, timeout: float = 25.0):
         """Return the open NX Draft Analysis dialog, opening it if needed.
 
