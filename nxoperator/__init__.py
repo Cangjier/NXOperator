@@ -393,6 +393,28 @@ from .datum_csys import (
     DatumCsysType,
     DatumCsysVectorRow,
 )
+from .datum_axis import (
+    DATUM_AXIS_DIRECTIONS,
+    DATUM_AXIS_LOCATIONS,
+    DATUM_AXIS_LOCATION_MENU,
+    DATUM_AXIS_MENU,
+    DATUM_AXIS_ORIENTATIONS,
+    DATUM_AXIS_TITLE,
+    DATUM_AXIS_TYPES,
+    DatumAxisAxisOrientation,
+    DatumAxisDialog,
+    DatumAxisDialogOptions,
+    DatumAxisDirectionChoice,
+    DatumAxisLocationChoice,
+    DatumAxisMenu,
+    DatumAxisOnCurve,
+    DatumAxisPointRow,
+    DatumAxisSelection,
+    DatumAxisSettings,
+    DatumAxisType,
+    DatumAxisVectorRow,
+)
+
 from .text import (
     TEXT_ANCHOR_LOCATIONS,
     TEXT_CSYS_MENU,
@@ -1508,6 +1530,28 @@ __all__ += [
     "RuledSettings",
     "RuledSpineCurve",
     "RuledVectorRow",
+]
+
+__all__ += [
+    "DATUM_AXIS_TITLE",
+    "DATUM_AXIS_TYPES",
+    "DATUM_AXIS_MENU",
+    "DATUM_AXIS_LOCATIONS",
+    "DATUM_AXIS_LOCATION_MENU",
+    "DATUM_AXIS_ORIENTATIONS",
+    "DATUM_AXIS_DIRECTIONS",
+    "DatumAxisMenu",
+    "DatumAxisType",
+    "DatumAxisLocationChoice",
+    "DatumAxisDirectionChoice",
+    "DatumAxisSelection",
+    "DatumAxisPointRow",
+    "DatumAxisVectorRow",
+    "DatumAxisOnCurve",
+    "DatumAxisAxisOrientation",
+    "DatumAxisSettings",
+    "DatumAxisDialogOptions",
+    "DatumAxisDialog",
 ]
 
 __version__ = "0.5.0"

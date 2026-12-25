@@ -1926,6 +1926,28 @@ class NXOperator:
         from .resize_blend import ResizeBlendDialog
         return ResizeBlendDialog.open(self, timeout=timeout)
 
+    def open_datum_axis(self, *, timeout: float = 12.0):
+        """Return the open NX 2606 Datum Axis dialog, opening it if needed.
+
+        The returned :class:`nxoperator.datum_axis.DatumAxisDialog` exposes
+        the dialog as objects: ``type`` (Inferred, Intersection, Curve/Face
+        Axis, On Curve Vector, XC/YC/ZC-axis, Point and Direction, Two Points
+        plus the Show/Hide Shortcuts toggle), ``object`` / ``object2`` (the
+        two ``Select Object (n)`` rows of Intersection), ``curve``
+        (``Select Curve (n)`` of On Curve Vector), ``point`` / ``from_point``
+        / ``to_point`` (the Point dialog rows with their quick palettes),
+        ``vector`` (the Specify Vector row with the NX Vector dialog and
+        quick palette), ``direction`` (Parallel / Perpendicular to Vector),
+        ``on_curve`` (Location, Arc Length value and Orientation),
+        ``axis_orientation`` (Reverse Direction), ``settings`` (Associative),
+        ``footer`` (OK / Apply / Cancel) and ``dialog_options`` (Reset / Help
+        / Close).  The command is reached from Home > Datum > Datum Axis or
+        the Command Search.  See ``docs/nx-datum-axis-dialog.md``.
+        """
+        from .datum_axis import DatumAxisDialog
+
+        return DatumAxisDialog.open(self, timeout=timeout)
+
     def open_datum_csys(self, *, timeout: float = 12.0):
         """Return the open NX 2606 Datum CSYS dialog, opening it if needed.
 
