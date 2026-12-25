@@ -395,6 +395,87 @@ class RuledByPoints(_TrimPart):
         self.op.wait(0.6)
 
 
+class RuledChoice(TrimChoice):
+    """A Ruled dropdown whose options may open above or below the field.
+
+    NX opens the ``Body Type`` list upward once the field switches to
+    ``Sheet``; ``TrimChoice`` only scans below the row.  Ruled scans a band
+    around the field and matches the known option labels.
+    """
+
+    def open_menu(self) -> TrimMenu:
+        self.window.focus()
+        self.op.wait(0.2)
+        lines = self.lines()
+        line = self.label_line(lines=lines)
+        point = (self._arrow_x, self._row_y(line))
+        self.op.click(*point)
+        self.op.wait(0.9)
+        self.op.move(900, 950)
+        self.op.wait(0.35)
+        values = tuple(self.values or ())
+        # The dropdown is its own top-level popup window.  Its OCR text can
+        # overlap the label underneath (Body Type -> "ourSolid"), so prefer
+        # the popup rectangle and synthesize one row per known option.
+        if values:
+            popup_win = None
+            deadline = _now() + 1.5
+            while _now() < deadline and popup_win is None:
+                for win in windows():
+                    rect = win.rect
+                    if win.process != "ugraf.exe":
+                        continue
+                    if rect.x < self.window.rect.x - 10 or rect.x > (
+                            self.window.rect.x + self.window.rect.width + 80):
+                        continue
+                    if rect.y < line.y - 220 or rect.y > line.y + 220:
+                        continue
+                    if rect.width < 50 or rect.width > 500:
+                        continue
+                    row_height = rect.height / len(values)
+                    if not (12 <= row_height <= 34):
+                        continue
+                    popup_win = win
+                    break
+                if popup_win is None:
+                    self.op.wait(0.2)
+            if popup_win is not None:
+                from .operator import OcrLine
+                rect = popup_win.rect
+                row_height = rect.height / len(values)
+                synthetic = [
+                    OcrLine(
+                        text=value,
+                        x=rect.x + 8,
+                        y=int(rect.y + row_height * index + row_height / 2 - 8),
+                        width=rect.width - 16,
+                        height=16,
+                    )
+                    for index, value in enumerate(values)
+                ]
+                return TrimMenu(self.dialog, line.y, synthetic, point)
+        keys = {_label_key(value) for value in (self.values or ())}
+        full = self.op.ocr(full_screen=True)
+        popup = []
+        for item in full:
+            key = _label_key(item.text)
+            value = next((value for value in (self.values or ())
+                          if _label_key(value) and _label_key(value) in key), None)
+            if value is None:
+                continue
+            if not (self.window.rect.x + 60 <= item.x
+                    <= self.window.rect.x + self.window.rect.width + 40):
+                continue
+            if not (line.y - 190 <= item.y <= line.y + 190):
+                continue
+            from .operator import OcrLine
+            popup.append(OcrLine(text=value, x=item.x, y=item.y,
+                                 width=item.width, height=item.height))
+        if not popup:
+            raise LookupError("Ruled menu for %r did not open" % self.label)
+        return TrimMenu(self.dialog, line.y, popup, point)
+
+
 class _RuledMethodRow(_TrimPart):
     """Shared row behaviour for ``Specify Vector`` / ``Specify Point``."""
 
@@ -517,15 +598,15 @@ class RuledAlignment(_TrimPart):
     def __init__(self, dialog: "RuledDialog") -> None:
         super().__init__(dialog)
         self.preserve_shape = RuledCheck(dialog, "Preserve Shape")
-        self.mode = TrimChoice(dialog, "Alignment", RULED_ALIGNMENTS,
-                               occurrence=1, y_span=330, x_frac=0.40)
+        self.mode = RuledChoice(dialog, "Alignment", RULED_ALIGNMENTS,
+                                occurrence=1, y_span=330, x_frac=0.40)
         self.specify_points = RuledByPoints(dialog)
         self.specify_vector = RuledVectorRow(dialog, "Specify Vector")
         self.specify_point = RuledPointRow(dialog, "Specify Point")
         self.spine_curve = RuledSpineCurve(dialog)
-        self.start_filler = TrimChoice(
+        self.start_filler = RuledChoice(
             dialog, "Start Filler Surface Type", RULED_FILLER_TYPES)
-        self.end_filler = TrimChoice(
+        self.end_filler = RuledChoice(
             dialog, "End Filler Surface Type", RULED_FILLER_TYPES)
 
     def current(self) -> str | None:
@@ -568,7 +649,7 @@ class RuledSettings(_TrimPart):
 
     def __init__(self, dialog: "RuledDialog") -> None:
         super().__init__(dialog)
-        self.body_type = TrimChoice(dialog, "Body Type", RULED_BODY_TYPES)
+        self.body_type = RuledChoice(dialog, "Body Type", RULED_BODY_TYPES)
         self.split_output = RuledCheck(
             dialog, "Split Output along Boundary Curves")
         self.g0 = TrimValue(dialog, "Position", contains=True)
@@ -747,6 +828,8 @@ class RuledDialog(_TrimPart):
                          if w.process == "ugraf.exe"
                          and w.title.strip() == cls.TITLE), None)
         if existing is None:
+            existing = cls._fallback_window()
+        if existing is None:
             op.focus()
             results = op.search("Ruled")
             row = next(
@@ -764,6 +847,8 @@ class RuledDialog(_TrimPart):
                                  and w.title.strip() == cls.TITLE), None)
                 if existing is not None:
                     break
+                if existing is None:
+                    existing = cls._fallback_window()
                 op.wait(0.25)
         if existing is None:
             raise RuntimeError("Ruled dialog did not open")
@@ -772,7 +857,35 @@ class RuledDialog(_TrimPart):
         return cls(op, existing)
 
     def refresh(self) -> None:
-        self.window = self.op.find_window(self.TITLE, exact=True, timeout=2.0)
+        try:
+            self.window = self.op.find_window(self.TITLE, exact=True, timeout=2.0)
+        except LookupError:
+            fallback = self._fallback_window()
+            if fallback is None:
+                raise
+            self.window = fallback
+
+    @staticmethod
+    def _fallback_window() -> Window | None:
+        """Find the Ruled panel after NX renames it to a saved favorite.
+
+        Saving a favorite with ``Save Favorite As`` replaces the dialog
+        title with the favorite description, while the 322 px docked panel
+        keeps its size and position.
+        """
+        candidates = [
+            win for win in windows()
+            if win.process == "ugraf.exe"
+            and 300 <= win.rect.width <= 345
+            and 280 <= win.rect.height <= 620
+            and win.rect.x > 1000
+            and win.title.strip() not in ("Designcenter Modeling",
+                                          "Save Favorite As", "")
+        ]
+        if not candidates:
+            return None
+        candidates.sort(key=lambda win: abs(win.rect.width - 322))
+        return candidates[0]
 
     def exists(self) -> bool:
         try:
