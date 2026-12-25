@@ -1894,6 +1894,25 @@ class NXOperator:
 
         return CylinderDialog.open(self, timeout=timeout)
 
+    def open_cone(self, *, timeout: float = 8.0):
+        """Return the open NX Cone dialog, opening it if needed.
+
+        The returned :class:`nxoperator.cone.ConeDialog` exposes the dialog as
+        objects: ``type`` (Diameters and Height / Diameters and Half Angle /
+        Base Diameter, Height and Half Angle / Top Diameter, Height and Half
+        Angle / Two Coaxial Arcs), ``axis`` (``Specify Vector`` with its quick
+        palette and Vector dialog, ``Specify Point`` with its quick palette and
+        Point dialog), ``dimensions`` (Base Diameter / Top Diameter / Height /
+        Half Angle, depending on Type), ``arcs`` (Base Arc / Top Arc),
+        ``boolean`` (None / Unite / Subtract / Intersect and the Select Body
+        row), ``settings`` (Associative Axis and Show Result), ``footer``
+        (Show Result, OK, Apply, Cancel) and ``dialog_options`` (gear menu,
+        Reset, Help, Close).  See ``docs/nx-cone-dialog.md``.
+        """
+        from .cone import ConeDialog
+
+        return ConeDialog.open(self, timeout=timeout)
+
     def open_text(self, *, timeout: float = 12.0):
         """Return the open NX Text dialog, opening the command if needed.
 
