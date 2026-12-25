@@ -321,6 +321,26 @@ from .cone import (
     ConeVector,
     ConeVectorDialog,
 )
+from .sphere import (
+    SPHERE_BOOLEANS,
+    SPHERE_GEAR_ITEMS,
+    SPHERE_POINT_QUICK_METHODS,
+    SPHERE_TITLE,
+    SPHERE_TYPES,
+    SphereArc,
+    SphereBoolean,
+    SphereCenter,
+    SphereCheck,
+    SphereDialog,
+    SphereDialogOptions,
+    SphereDimensions,
+    SphereFavoriteDialog,
+    SphereFooter,
+    SphereMenu,
+    SpherePointRow,
+    SphereSettings,
+    SphereType,
+)
 from .move_face import (
     MOVE_FACE_GEAR_ITEMS,
     MOVE_FACE_MOTIONS,
@@ -1601,6 +1621,27 @@ __all__ += [
     "ConeFavoriteDialog",
     "ConeDialogOptions",
     "ConeDialog",
+]
+
+__all__ += [
+    "SPHERE_TITLE",
+    "SPHERE_TYPES",
+    "SPHERE_BOOLEANS",
+    "SPHERE_GEAR_ITEMS",
+    "SPHERE_POINT_QUICK_METHODS",
+    "SphereMenu",
+    "SphereType",
+    "SpherePointRow",
+    "SphereCenter",
+    "SphereDimensions",
+    "SphereArc",
+    "SphereBoolean",
+    "SphereCheck",
+    "SphereSettings",
+    "SphereFooter",
+    "SphereFavoriteDialog",
+    "SphereDialogOptions",
+    "SphereDialog",
 ]
 
 __version__ = "0.5.0"
