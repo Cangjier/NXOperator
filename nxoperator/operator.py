@@ -2024,6 +2024,30 @@ class NXOperator:
 
         return DatumCsysDialog.open(self, timeout=timeout)
 
+    def open_datum_plane(self, *, timeout: float = 12.0):
+        """Return the open NX 2606 Datum Plane dialog, opening it if needed.
+
+        The returned :class:`nxoperator.datum_plane.DatumPlaneDialog` exposes
+        the dialog as objects: ``type`` (all fifteen types plus the
+        Show/Hide Shortcuts toggle), ``rows`` (the Type-specific
+        ``Select Object`` / ``Select Planar Object`` / ``Select Linear
+        Object`` / ``Select Curve`` pickers), ``subtype`` (Curves and Points
+        and Tangent subtypes), ``angle_option`` (Value / Perpendicular /
+        Parallel), ``distance``, ``number_of_planes``, ``angle``,
+        ``reference`` (WCS / Absolute), ``coefficients`` (a/b/c/d),
+        ``on_curve`` (Location, Arc Length, Direction, Reverse Direction),
+        ``offset`` (Offset checkbox, Distance, Number of Planes),
+        ``plane_orientation`` (Reverse Direction), ``settings``
+        (Associative), ``point`` / ``vector`` rows with their NX Point and
+        Vector dialogs, ``footer`` (OK / Apply / Cancel) and
+        ``dialog_options`` (gear menu, Help, Close).  The command is reached
+        from Home > Construction > Datum Plane or the Ctrl+Space search.
+        See ``docs/nx-datum-plane-dialog.md``.
+        """
+        from .datum_plane import DatumPlaneDialog
+
+        return DatumPlaneDialog.open(self, timeout=timeout)
+
     def open_scale_body(self, *, timeout: float = 25.0):
         """Return the open NX 2606 Scale Body dialog, opening it if needed.
 
