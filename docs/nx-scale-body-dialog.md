@@ -79,7 +79,9 @@ scene-bar menu: `Selection Scene Bar`, `Selection Group`, `Reset Scene Bar`,
 ## Point, Vector and CSYS rows
 
 The `...` icon beside `Specify Point` / `Specify Vector` / `Specify CSYS`
-opens the standard NX Point (13 methods), Vector (14 methods) and CSYS
+opens the standard NX Point (15 methods), Vector (Fixed, Inferred Vector,
+Two Points, At Angle to XC, Curve/Axis Vector, On Curve Vector, Face/Plane
+Normal, the six axes, View Direction, By Coefficients, By Expression) and CSYS
 (19 types) windows.  The icons to the right of `...` are the inference/flash
 button and the icon-only quick palette arrow.  `Scale Point` defaults to
 `(0, 0, 0)` WCS and is already green after the body pick; setting it to the

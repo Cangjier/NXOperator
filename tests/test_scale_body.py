@@ -90,6 +90,7 @@ class ScaleBodyObjectTests(unittest.TestCase):
             OcrLine("xC XC-axis", 0, 100, 80, 20),
             OcrLine("-xC -XC-axis", 0, 120, 80, 20),
             OcrLine("Fixed", 0, 140, 50, 20),
+            OcrLine("(0 Absolute CSYS", 0, 160, 100, 20),
         ]
         menu = RevolveMenu(_Dialog(), 90, lines, (0, 90))
         self.assertEqual(
@@ -97,6 +98,9 @@ class ScaleBodyObjectTests(unittest.TestCase):
         self.assertEqual(
             menu._line("-XC-axis", exact=True, index=0).text, "-xC -XC-axis")
         self.assertEqual(menu._line("Fixed", exact=True, index=0).text, "Fixed")
+        self.assertEqual(
+            menu._line("Absolute CSYS", exact=True, index=0).text,
+            "(0 Absolute CSYS")
 
 
 if __name__ == "__main__":
