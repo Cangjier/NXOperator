@@ -121,6 +121,18 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
   Collapsed Groups, Save Favorite (As), Collapse Dialog, Reset, Help) and
   `message()` for the `Tool body completely outside target body.` box.
   See [`docs/nx-split-body-dialog.md`](docs/nx-split-body-dialog.md).
+- **Ruled (Ruled Surface) dialog objects** - `op.open_ruled()` returns a
+  `RuledDialog` for the NX 2606 **Surface > Base > More > Mesh > Ruled**
+  command: `section1` / `section2` (Select Curve or Point / Select Curve
+  rows, the curve-rule HUD with the nine rules, Stop at Intersection, More,
+  Snap Point and the Specify Origin Curve rows), `alignment` (Preserve
+  Shape, the seven Alignment methods and their extra rows: By Points,
+  Distance, Angle, Spine Curve, Developable with its two filler types),
+  `settings` (Body Type, Split Output along Boundary Curves, G0 (Position),
+  Preview, Show Result), `footer` (OK / Apply / Cancel) and
+  `dialog_options` (Ruled (Less) / (More), collapsed groups, favorites,
+  Collapse Dialog, Reset, Help).  See
+  [`docs/nx-ruled-dialog.md`](docs/nx-ruled-dialog.md).
 
 ## Install
 
