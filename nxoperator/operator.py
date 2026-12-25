@@ -1940,6 +1940,27 @@ class NXOperator:
 
         return MoveFaceDialog.open(self, timeout=timeout)
 
+    def open_pull_face(self, *, timeout: float = 25.0):
+        """Return the open NX Pull Face dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.pull_face.PullFaceDialog` exposes the
+        synchronous-modelling dialog as objects: ``face`` (the ``Select Face
+        (n)`` row plus its viewport ``Region Boundary Faces`` rule HUD, rule
+        menu, ``...`` Options window with Chain Between / Tangent Angle and
+        scene-bar menu), ``transform`` (the four Motion modes Distance /
+        Distance between Points / Radial Distance / Point to Point plus the
+        ``Show Shortcuts`` icon row, the dynamic ``Specify Vector`` / point
+        rows with their Vector / Point dialogs and vector palette, the
+        ``Distance`` value, the vector reverse icon and ``Reverse Direction``),
+        ``preview``, ``footer`` (Show Result / OK / Apply / Cancel) and
+        ``dialog_options`` (the title-bar gear menu, favorites, Collapse
+        Dialog, Reset, Help).  The command is reached through the Ctrl+Space
+        search result ``Pull Face``.  See ``docs/nx-pull-face-dialog.md``.
+        """
+        from .pull_face import PullFaceDialog
+
+        return PullFaceDialog.open(self, timeout=timeout)
+
     def open_draft_analysis(self, *, timeout: float = 25.0):
         """Return the open NX Draft Analysis dialog, opening it if needed.
 
