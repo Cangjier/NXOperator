@@ -88,6 +88,14 @@ class RevolveMenu:
                     matches.append(line)
             elif wanted in seen:
                 matches.append(line)
+        if not matches and exact:
+            # NX prefixes some icon-only items with the icon's own label
+            # ("xC XC-axis", "Y YC-axis"); the last whitespace token is the
+            # actual command name.
+            for line in ordered:
+                tokens = {_menu_key(token) for token in line.text.split()}
+                if wanted and wanted in tokens:
+                    matches.append(line)
         if not matches:
             for line in ordered:
                 seen = _menu_key(line.text)

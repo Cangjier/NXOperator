@@ -1900,6 +1900,26 @@ class NXOperator:
 
         return DatumCsysDialog.open(self, timeout=timeout)
 
+    def open_scale_body(self, *, timeout: float = 25.0):
+        """Return the open NX 2606 Scale Body dialog, opening it if needed.
+
+        The returned :class:`nxoperator.scale_body.ScaleBodyDialog` exposes
+        the dialog as objects: ``type`` (Uniform / Axisymmetric / Non-uniform
+        plus the Show Shortcuts icon row), ``body`` (``Select Body (n)`` and
+        the viewport ``Single Body`` HUD, its Options window and scene-bar
+        menu), ``point`` / ``vector`` / ``csys`` (the Specify Point / Vector /
+        CSYS rows with their Point, Vector and CSYS dialogs and quick
+        palettes), ``factor`` (Uniform, Along Axis / Other Directions or
+        X/Y/Z Direction fields and their slider), ``preview``, ``footer``
+        (Show Result / OK / Apply / Cancel) and ``options`` (the title-bar
+        gear menu, Reset, Help and Close).  The command is reached from
+        Home > Base > More > Offset > Scale Body or the Ctrl+Space search
+        result ``Scale Body``.  See ``docs/nx-scale-body-dialog.md``.
+        """
+        from .scale_body import ScaleBodyDialog
+
+        return ScaleBodyDialog.open(self, timeout=timeout)
+
     def open_move_face(self, *, timeout: float = 12.0):
         """Return the open NX Move Face dialog, opening the command if needed.
 
