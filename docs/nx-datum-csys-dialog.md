@@ -81,8 +81,11 @@ rows open the standard Vector / Plane windows.
   `Specify Point` row and hides X/Y/Z), X/Y/Z in `mm`, Rotation Angle X/Y/Z
   in degrees.
 * **PQR**: P-point (Specify Origin Point); Q-point with `X-axis` / `Y-axis` /
-  `Z-axis` radios and Specify Axis Point; R-point with `X-Z plane` /
-  `Y-Z plane` radios and Specify Plane Point.
+  `Z-axis` radios and Specify Axis Point; R-point with two plane radios and
+  Specify Plane Point. The plane choices depend on the Q axis: X → `X-Y
+  plane` / `X-Z plane`, Y → `X-Y plane` / `Y-Z plane`, Z → `X-Z plane` /
+  `Y-Z plane` (`DATUM_CSYS_PQR_PLANES_BY_AXIS`;
+  `csys.rows.pqr.r_plane_options()` returns the current pair).
 * **Euler/Tait-Bryan**: Reference, Origin (Specify Origin Point), Sequence
   (`Z-X-Z (Euler)` … `Y-X-Z (Tait-Bryan)`, 12 orders), First / Second / Third
   Rotation.

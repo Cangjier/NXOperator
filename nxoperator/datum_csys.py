@@ -85,6 +85,7 @@ __all__ = [
     "DATUM_CSYS_OFFSET_OPTIONS",
     "DATUM_CSYS_PQR_AXES",
     "DATUM_CSYS_PQR_PLANES",
+    "DATUM_CSYS_PQR_PLANES_BY_AXIS",
     "DATUM_CSYS_EULER_SEQUENCES",
     "DatumCsysMenu",
     "DatumCsysType",
@@ -153,8 +154,16 @@ DATUM_CSYS_OFFSET_OPTIONS = ("Cartesian", "At Selected Point")
 #: Q-Point axis radios of the PQR type.
 DATUM_CSYS_PQR_AXES = ("X-axis", "Y-axis", "Z-axis")
 
-#: R-Point plane radios of the PQR type.
-DATUM_CSYS_PQR_PLANES = ("X-Z plane", "Y-Z plane")
+#: R-Point plane radios of the PQR type.  Only the two planes containing the
+#: chosen Q axis are shown; see :data:`DATUM_CSYS_PQR_PLANES_BY_AXIS`.
+DATUM_CSYS_PQR_PLANES = ("X-Y plane", "X-Z plane", "Y-Z plane")
+
+#: The two R-Point plane choices for each Q-Point axis.
+DATUM_CSYS_PQR_PLANES_BY_AXIS = {
+    "X-axis": ("X-Y plane", "X-Z plane"),
+    "Y-axis": ("X-Y plane", "Y-Z plane"),
+    "Z-axis": ("X-Z plane", "Y-Z plane"),
+}
 
 #: Euler/Tait-Bryan Sequence dropdown (six Euler orders then six Tait-Bryan).
 DATUM_CSYS_EULER_SEQUENCES = (
@@ -305,11 +314,16 @@ class DatumCsysType(_TrimPart):
             self.hide_shortcuts()
         if self.value() == match:
             return match
-        menu = self.open_menu()
-        menu.choose_type(match, op=self.op)
-        self.op.wait(1.0)
-        self.dialog.refresh()
-        return match
+        for _attempt in range(3):
+            menu = self.open_menu()
+            menu.choose_type(match, op=self.op)
+            self.op.wait(1.0)
+            self.dialog.refresh()
+            if self.value() == match:
+                return match
+            self.op.chord("esc")
+            self.op.wait(0.4)
+        raise RuntimeError("could not set Datum CSYS type %r" % match)
 
     set_type = set
     set_mode = set
@@ -744,18 +758,67 @@ class _DatumCsysRadioGroup(_TrimPart):
 
     def __init__(self, dialog: "DatumCsysDialog", options: Sequence[str],
                  labels: Sequence[str] | None = None, *,
-                 occurrence: int = 0) -> None:
+                 occurrence: int = 0, marker: str | None = None) -> None:
         super().__init__(dialog)
         self.options = tuple(options)
         self.labels = tuple(labels or options)
         self.occurrence = occurrence
+        self.marker = marker
 
     def value(self) -> str | None:
-        keys = {_label_key(item) for item in self.options}
-        for line in self.lines():
-            if _label_key(line.text) in keys:
-                return _canonical(line.text, self.options)
-        return None
+        pairs = self._candidate_lines()
+        if not pairs:
+            return None
+        try:
+            shot = self.op.screenshot(window=self.window)
+        except Exception:
+            shot = None
+        if shot is not None:
+            for name, line in pairs:
+                if self._radio_checked(shot, line):
+                    return name
+        # OCR cannot tell a filled radio from an empty one; without pixels
+        # report the first candidate only as a best effort.
+        return pairs[0][0]
+
+    def _candidate_lines(self) -> list[tuple[str, "OcrLine"]]:
+        lines = self.lines()
+        if self.marker:
+            marker = _label_key(self.marker)
+            radio = [line for line in lines
+                     if _label_key(line.text).endswith(marker)
+                     and "specify" not in _label_key(line.text)]
+            # One radio row: the OCR y values differ by a pixel between
+            # columns, so order by x (left-to-right), exactly like the UI.
+            radio.sort(key=lambda item: item.x)
+            if len(radio) == len(self.options):
+                return list(zip(self.options, radio))
+            if len(radio) > 1:
+                # Rows of PQR radios all share one y; filter to the first row.
+                row_y = radio[0].y
+                radio = [line for line in radio
+                         if abs(line.y - row_y) <= 12]
+                if len(radio) == len(self.options):
+                    return list(zip(self.options, radio))
+            return []
+        pairs: list[tuple[str, "OcrLine"]] = []
+        for line in lines:
+            canonical = _canonical(line.text, self.options)
+            if canonical is not None:
+                pairs.append((canonical, line))
+        return pairs
+
+    def _radio_checked(self, shot, line: "OcrLine") -> bool:
+        hits = 0
+        for y in range(line.y, line.y + max(12, line.height)):
+            for x in range(line.x - 24, line.x - 2):
+                try:
+                    r, g, b = shot.pixel(x - shot.rect.x, y - shot.rect.y)
+                except Exception:
+                    continue
+                if b > 110 and b > r + 60 and g > r + 25:
+                    hits += 1
+        return hits >= 2
 
     def set(self, name: str) -> str:
         match = _canonical(str(name), self.options)
@@ -763,9 +826,20 @@ class _DatumCsysRadioGroup(_TrimPart):
             raise ValueError("unknown option: %r" % name)
         if self.value() == match:
             return match
-        lines = [line for line in self.lines()
-                 if _label_key(line.text) in {_label_key(item) for item in self.options}
-                 and _canonical(line.text, self.options) == match]
+        candidates = self._candidate_lines()
+        lines = [line for name, line in candidates if name == match]
+        if not lines and self.marker:
+            # OCR sometimes misreads X-Z / Y-Z (for example "X-Y plane");
+            # the radios are still recognizable by their row, so pick the
+            # wanted option by x order instead of by text.
+            marker = _label_key(self.marker)
+            lines = [line for line in self.lines()
+                     if _label_key(line.text).endswith(marker)
+                     and "specify" not in _label_key(line.text)]
+            lines.sort(key=lambda item: item.x)
+            wanted_index = self.options.index(match)
+            if len(lines) > wanted_index:
+                lines = [lines[wanted_index]]
         if not lines:
             raise LookupError("radio %r not found" % name)
         self.window.focus()
@@ -823,13 +897,32 @@ class DatumCsysPqr(_TrimPart):
         self.p = DatumCsysPointRow(dialog, "Specify Origin Point", group="P-Point")
         self.q = DatumCsysPointRow(dialog, "Specify Axis Point", group="Q-Point")
         self.r = DatumCsysPointRow(dialog, "Specify Plane Point", group="R-Point")
-        self.q_axis = _DatumCsysRadioGroup(dialog, DATUM_CSYS_PQR_AXES)
-        self.r_plane = _DatumCsysRadioGroup(dialog, DATUM_CSYS_PQR_PLANES)
+        self.q_axis = _DatumCsysRadioGroup(
+            dialog, DATUM_CSYS_PQR_AXES, marker="axis")
+        self.r_plane = _DatumCsysRadioGroup(
+            dialog, DATUM_CSYS_PQR_PLANES, marker="plane")
 
     def set_q_axis(self, name: str) -> str:
-        return self.q_axis.set(name)
+        previous = self.q_axis.value()
+        result = self.q_axis.set(name)
+        if previous != result:
+            # The R-Point plane pair follows the Q axis; keep the radio
+            # object's choices in sync.
+            self.r_plane.options = DATUM_CSYS_PQR_PLANES_BY_AXIS.get(
+                result, DATUM_CSYS_PQR_PLANES)
+        return result
+
+    def r_plane_options(self) -> tuple[str, ...]:
+        axis = self.q_axis.value() or "X-axis"
+        return DATUM_CSYS_PQR_PLANES_BY_AXIS.get(axis, DATUM_CSYS_PQR_PLANES)
 
     def set_r_plane(self, name: str) -> str:
+        options = self.r_plane_options()
+        if _canonical(str(name), options) is None:
+            raise ValueError(
+                "R-Point plane %r is not offered for Q axis %r; choose one of %s"
+                % (name, self.q_axis.value(), ", ".join(options)))
+        self.r_plane.options = options
         return self.r_plane.set(name)
 
 
@@ -891,18 +984,26 @@ class DatumCsysManipulator(_TrimPart):
 
     def point_dialog(self, timeout: float = 18.0) -> BlockPointDialog:
         line = self.row()
-        self.window.focus()
-        self.op.click(self.window.rect.x + self.window.rect.width - 62,
-                      line.y + max(4, line.height // 2))
         deadline = time.time() + timeout
-        while time.time() < deadline:
-            found = next((w for w in windows()
-                          if w.process == "ugraf.exe"
-                          and w.title.strip() == BlockPointDialog.TITLE), None)
-            if found is not None:
-                found.focus()
-                return BlockPointDialog(self.dialog, found)
-            time.sleep(0.25)
+        for _attempt in range(3):
+            line = self.row()
+            self.window.focus()
+            self.op.click(self.window.rect.x + self.window.rect.width - 62,
+                          line.y + max(4, line.height // 2))
+            wait_until = min(deadline, time.time() + 6.0)
+            while time.time() < wait_until:
+                found = next((w for w in windows()
+                              if w.process == "ugraf.exe"
+                              and w.title.strip() == BlockPointDialog.TITLE), None)
+                if found is not None:
+                    found.focus()
+                    return BlockPointDialog(self.dialog, found)
+                time.sleep(0.25)
+            op_deadline = min(deadline, time.time() + 0.8)
+            while time.time() < op_deadline:
+                time.sleep(0.1)
+            if time.time() >= deadline:
+                break
         raise RuntimeError("Datum CSYS Manipulator: Point window did not appear")
 
     def set_origin(self, x: float, y: float, z: float) -> None:

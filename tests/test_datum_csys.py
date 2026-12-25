@@ -21,6 +21,7 @@ class DatumCsysObjectTests(unittest.TestCase):
             DATUM_CSYS_OFFSET_ORDERS,
             DATUM_CSYS_PQR_AXES,
             DATUM_CSYS_PQR_PLANES,
+            DATUM_CSYS_PQR_PLANES_BY_AXIS,
             DATUM_CSYS_REFERENCES,
             DATUM_CSYS_TITLE,
             DATUM_CSYS_TYPES,
@@ -42,7 +43,17 @@ class DatumCsysObjectTests(unittest.TestCase):
             DATUM_CSYS_OFFSET_OPTIONS, ("Cartesian", "At Selected Point"))
         self.assertEqual(DATUM_CSYS_PQR_AXES, ("X-axis", "Y-axis", "Z-axis"))
         self.assertEqual(
-            DATUM_CSYS_PQR_PLANES, ("X-Z plane", "Y-Z plane"))
+            DATUM_CSYS_PQR_PLANES,
+            ("X-Y plane", "X-Z plane", "Y-Z plane"))
+        self.assertEqual(
+            DATUM_CSYS_PQR_PLANES_BY_AXIS["X-axis"],
+            ("X-Y plane", "X-Z plane"))
+        self.assertEqual(
+            DATUM_CSYS_PQR_PLANES_BY_AXIS["Y-axis"],
+            ("X-Y plane", "Y-Z plane"))
+        self.assertEqual(
+            DATUM_CSYS_PQR_PLANES_BY_AXIS["Z-axis"],
+            ("X-Z plane", "Y-Z plane"))
         self.assertEqual(len(DATUM_CSYS_EULER_SEQUENCES), 12)
         self.assertEqual(DATUM_CSYS_EULER_SEQUENCES[0], "Z-X-Z (Euler)")
         self.assertEqual(
