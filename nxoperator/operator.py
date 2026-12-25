@@ -1880,6 +1880,26 @@ class NXOperator:
         from .resize_blend import ResizeBlendDialog
         return ResizeBlendDialog.open(self, timeout=timeout)
 
+    def open_datum_csys(self, *, timeout: float = 12.0):
+        """Return the open NX 2606 Datum CSYS dialog, opening it if needed.
+
+        The returned :class:`nxoperator.datum_csys.DatumCsysDialog` exposes
+        the dialog as objects: ``type`` (all fifteen types plus the
+        Show/Hide Shortcuts toggle), ``reference`` (WCS / Absolute - Displayed
+        Part / Selected CSYS), ``rows`` (every Type-specific Specify Point /
+        Vector / Plane / Select Object / Select Reference CSYS row, with its
+        Point, Vector and Plane dialogs and icon palettes), ``settings``
+        (Associative and Scale Factor), ``manipulator`` (Specify Orientation,
+        its Point Dialog, the Manipulator button and the viewport origin
+        direct-entry X/Y/Z), ``footer`` (OK / Apply / Cancel) and
+        ``dialog_options`` (Reset / Help / Close).  The command is reached
+        from Home > Datum > Datum CSYS.  See
+        ``docs/nx-datum-csys-dialog.md``.
+        """
+        from .datum_csys import DatumCsysDialog
+
+        return DatumCsysDialog.open(self, timeout=timeout)
+
     def open_move_face(self, *, timeout: float = 12.0):
         """Return the open NX Move Face dialog, opening the command if needed.
 
