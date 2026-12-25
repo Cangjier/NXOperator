@@ -1913,6 +1913,22 @@ class NXOperator:
 
         return ConeDialog.open(self, timeout=timeout)
 
+    def open_sphere(self, *, timeout: float = 8.0):
+        """Return the open NX Sphere dialog, opening it if needed.
+
+        The returned :class:`nxoperator.sphere.SphereDialog` exposes the dialog
+        as objects: ``type`` (Center Point and Diameter / Arc), ``center``
+        (``Specify Point`` with its quick palette and Point dialog),
+        ``dimensions`` (Diameter), ``arc`` (Select Arc), ``boolean`` (None /
+        Unite / Subtract / Intersect and the Select Body row), ``settings``
+        (Associative Center Point and Show Result), ``footer`` (Show Result, OK,
+        Apply, Cancel) and ``dialog_options`` (gear menu, Reset, Help, Close).
+        See ``docs/nx-sphere-dialog.md``.
+        """
+        from .sphere import SphereDialog
+
+        return SphereDialog.open(self, timeout=timeout)
+
     def open_text(self, *, timeout: float = 12.0):
         """Return the open NX Text dialog, opening the command if needed.
 
