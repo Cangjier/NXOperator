@@ -59,6 +59,17 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
   (Move Behavior, Overflow Behavior, Step Face, Preview), `footer`,
   `dialog_options` and the standard Vector / Point dialogs opened from the
   vector and point rows. See [`docs/nx-move-face-dialog.md`](docs/nx-move-face-dialog.md).
+- **Pull Face dialog objects** — `op.open_pull_face()` returns a `PullFaceDialog`
+  for the NX 2606 **Pull Face** command: `face` (`Select Face (n)` row and the
+  viewport `Single Face` / `Region Boundary Faces` rule HUD, its `Chain
+  Between` / `Tangent Angle` Options window and scene-bar menu), `transform`
+  (`Motion` with Distance / Distance between Points / Radial Distance / Point
+  to Point plus `Show Shortcuts`, the dynamic `Specify Vector` / origin /
+  measurement / axis / from / to point rows with the standard Vector and Point
+  dialogs, Distance, and the vector reverse icon), `preview`, `footer`
+  (Show Result / OK / Apply / Cancel) and `dialog_options` (Pull Face
+  (Less)/(More), Save Favorite (As), Collapse Dialog, Reset, Help). See
+  [`docs/nx-pull-face-dialog.md`](docs/nx-pull-face-dialog.md).
 - **Resize Blend dialog objects** - `op.open_resize_blend()` returns a
   `ResizeBlendDialog` for the NX 2606 **Resize Blend** command: `face`
   (`Select Blend Face (n)` row, the viewport `Single Face` /
