@@ -71,7 +71,6 @@ from .trim import (
     TrimRowButton,
     TrimValue,
     _TrimPart,
-    _CHECK_MARKS,
     _canonical,
     _count_of,
     _label_key,
@@ -448,21 +447,38 @@ class ExtractGeometryCheck(TrimCheck):
     Geometry leaves the just-toggled row focused, so read the interior of the
     box instead: an empty focused box is filled blue, a checked box is white
     with a blue check mark, and an empty unfocused box is white with no blue.
+
+    The OCR line for an unchecked row starts at the checkbox (``x`` = dialog
+    x + 13), while a checked row starts at the text; the old generic
+    ``line.x - 14`` click therefore missed some checkboxes (Display Reference
+    Curves / Traverse Interior Edges).  All Extract Geometry checkboxes share
+    one left alignment, so address the box directly from the dialog rect.
     """
+
+    def _box_center(self, line: "OcrLine") -> tuple[int, int]:
+        return (self.window.rect.x + 22,
+                line.y + max(4, line.height // 2))
+
+    def _checkbox_point(self, line: "OcrLine") -> tuple[int, int]:
+        return self._box_center(line)
+
+    def toggle(self) -> None:
+        # In NX a click on the row label toggles the check box reliably; the
+        # check box itself is a tiny 14 px glyph whose hit area varies with the
+        # OCR line origin (label text starts at dialog x + 31 for a checked row
+        # and at dialog x + 13 for an unchecked/redrawn row).
+        line = self.line()
+        self.window.focus()
+        self.op.click(*line.center)
+        self.op.wait(0.45)
 
     def checked(self) -> bool:
         line = self.line()
-        if any(ch in line.text for ch in _CHECK_MARKS):
-            return True
-        rect = self.window.rect
-        x0 = max(rect.x + 2, line.x - 16)
-        x1 = min(rect.x + rect.width - 2, line.x - 5)
-        y0 = max(rect.y, line.y + 3)
-        y1 = min(rect.y + rect.height - 2, line.y + line.height - 1)
+        cx, cy = self._box_center(line)
         total = 0
         blue = 0
-        for y in range(y0, y1, 2):
-            for x in range(x0, x1, 2):
+        for y in range(cy - 4, cy + 5):
+            for x in range(cx - 5, cx + 6):
                 try:
                     r, g, b = self.op.pixel(x, y)
                 except Exception:
@@ -472,7 +488,7 @@ class ExtractGeometryCheck(TrimCheck):
                     blue += 1
         if blue == 0 or total == 0:
             return False
-        if blue > total * 0.6:
+        if blue > total * 0.65:
             return False
         return True
 
