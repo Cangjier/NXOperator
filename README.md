@@ -90,6 +90,20 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
   Result / OK / Apply / Cancel) and `options` (gear menu, Reset, Help,
   Collapse / Expand).  `sb.message()` reads a validation message box.  See
   [`docs/nx-scale-body-dialog.md`](docs/nx-scale-body-dialog.md).
+- **Extract Geometry dialog objects** - `op.open_extract_geometry()` returns
+  an `ExtractGeometryDialog` for the NX 2606 **Home > Base > More > Copy >
+  Extract Geometry** command: `type` (Composite Curve / Point / Datum /
+  Sketch / Face / Region of Faces / Body / Mirror Body plus Show Shortcuts
+  and its five quick-pick icons), `face` (Face Option and Select Face /
+  Select Body), `region` (Seed Face, Boundary Faces, Region Options),
+  `curve` (Select Curve, Specify Origin Curve and the curve rule HUD),
+  `point` / `datum` / `sketch` / `body` / `mirror` (their Select rows, the
+  body rule HUD, Mirror Plane, Feature and Show Result), `settings` (all
+  shared check boxes and dropdowns such as Associative, Hide Original,
+  Surface Type, Input Curves, Join Curves, Distance Tolerance, CSYS Display
+  Scale and Feature), `footer` (OK / Apply / Cancel) and `dialog_options`
+  (gear menu, Save Favorite (As), Collapse Dialog, Reset, Help and Close).
+  See [`docs/nx-extract-geometry-dialog.md`](docs/nx-extract-geometry-dialog.md).
 
 ## Install
 
