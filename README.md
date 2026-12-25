@@ -50,6 +50,16 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 - **Recorder** — `record(label, note)` writes a numbered screenshot and a JSON timeline; `render_markdown` turns the timeline into a step-by-step document with images.
 - **CLI** — one-shot actions for quick inspection: `nxoperator windows`, `nxoperator shot`, `nxoperator click`, `nxoperator key`, `nxoperator search`, `nxoperator ocr`.
 
+- **Move Face dialog objects** — `op.open_move_face()` returns a `MoveFaceDialog`
+  for the NX 2606 **Move Face** command: `face` (`Select Face (n)` row,
+  Find Clone / Find Related Face, the Found / Settings / Reference tabs with
+  the seven related-face filters and the Reference dropdown), `transform`
+  (`Motion` with all ten modes, dynamic `Specify ... Vector / Point / CSYS`
+  rows, Distance, Angle, Reference and Delta XYZ values), `settings`
+  (Move Behavior, Overflow Behavior, Step Face, Preview), `footer`,
+  `dialog_options` and the standard Vector / Point dialogs opened from the
+  vector and point rows. See [`docs/nx-move-face-dialog.md`](docs/nx-move-face-dialog.md).
+
 ## Install
 
 Python 3.9+ on Windows is required (3.12 is tested). The core package has no mandatory third-party dependencies. RapidOCR is an optional, recommended OCR backend:

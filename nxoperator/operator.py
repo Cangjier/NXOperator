@@ -1868,6 +1868,26 @@ class NXOperator:
 
         return TextDialog.open(self, timeout=timeout)
 
+    def open_move_face(self, *, timeout: float = 12.0):
+        """Return the open NX Move Face dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.move_face.MoveFaceDialog` exposes the
+        synchronous-modelling dialog as objects: ``face`` (``Select Face (n)``
+        row, Find Clone / Find Related Face, the Found / Settings / Reference
+        tabs with the related-face filters and the Reference dropdown),
+        ``transform`` (Motion dropdown with all ten modes, the dynamic
+        ``Specify ... Vector / Point / CSYS`` rows, Distance, Angle, Reference
+        and Delta XYZ values), ``settings`` (Move Behavior, Overflow Behavior,
+        Step Face, Preview), ``footer`` (Show Result, OK, Apply, Cancel) and
+        ``dialog_options`` (title-bar gear menu, style, collapsed groups,
+        favorites, Collapse Dialog, Reset, Help).  Vector and point rows open
+        the standard Vector / Point dialogs.  See
+        ``docs/nx-move-face-dialog.md``.
+        """
+        from .move_face import MoveFaceDialog
+
+        return MoveFaceDialog.open(self, timeout=timeout)
+
     def open_draft_analysis(self, *, timeout: float = 25.0):
         """Return the open NX Draft Analysis dialog, opening it if needed.
 
