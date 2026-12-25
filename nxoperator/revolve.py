@@ -96,6 +96,15 @@ class RevolveMenu:
                 tokens = {_menu_key(token) for token in line.text.split()}
                 if wanted and wanted in tokens:
                     matches.append(line)
+        if not matches and exact:
+            # Icon glyphs may OCR as one or two leading junk tokens
+            # ("(0 Absolute CSYS", "快Plane and Vector"); drop them.
+            for line in ordered:
+                tokens = line.text.split()
+                for start in range(1, min(3, len(tokens))):
+                    if _menu_key(" ".join(tokens[start:])) == wanted:
+                        matches.append(line)
+                        break
         if not matches:
             for line in ordered:
                 seen = _menu_key(line.text)

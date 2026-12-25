@@ -25,7 +25,8 @@ Every action is real UI input (OCR + pointer + keyboard); no NX SDK is used.
   ``Selection Group``, ``Reset Scene Bar``, ``Customize...``).
 * **Scale Point / Scale Axis / Scale CSYS** - ``Specify Point`` /
   ``Specify Vector`` / ``Specify CSYS`` rows with their ``...`` dialogs
-  (Point 13 methods, Vector 14 methods, CSYS 19 types) and icon quick
+  (Point 15 methods, Vector constructors incl. By Coefficients /
+  By Expression, CSYS 19 types) and icon quick
   palettes.  Uniform scales around the point, Axisymmetric around the axis,
   Non-uniform about the coordinate system.
 * **Scale Factor** - ``Uniform``; ``Along Axis`` / ``Other Directions`` for
@@ -301,7 +302,7 @@ class ScaleBodyDialog:
             box = next((w for w in windows()
                         if w.process == "ugraf.exe"
                         and w.title.strip() == self.TITLE
-                        and w.rect.width < 300), None)
+                        and w.rect.width < 310), None)
             if box is not None:
                 return ScaleBodyMessage(self, box)
             self.op.wait(0.2)
