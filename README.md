@@ -59,7 +59,7 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
   (Move Behavior, Overflow Behavior, Step Face, Preview), `footer`,
   `dialog_options` and the standard Vector / Point dialogs opened from the
   vector and point rows. See [`docs/nx-move-face-dialog.md`](docs/nx-move-face-dialog.md).
-- **Resize Blend dialog objects** — `op.open_resize_blend()` returns a
+- **Resize Blend dialog objects** - `op.open_resize_blend()` returns a
   `ResizeBlendDialog` for the NX 2606 **Resize Blend** command: `face`
   (`Select Blend Face (n)` row, the viewport `Single Face` /
   `Connected Blend Faces` / `All Blend Faces` rule HUD with its `Chain
@@ -68,6 +68,17 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
   quick-edit popup, `footer` (Preview / Show Result / OK / Apply / Cancel)
   and the title-bar gear menu. See
   [`docs/nx-resize-blend-dialog.md`](docs/nx-resize-blend-dialog.md).
+- **Scale Body dialog objects** - `op.open_scale_body()` returns a
+  `ScaleBodyDialog` for the NX 2606 **Home > Base > More > Scale Body**
+  command: `type` (Uniform / Axisymmetric / Non-uniform plus Show Shortcuts),
+  `body` (`Select Body (n)`, the viewport `Single Body` HUD, its Options
+  window and scene-bar menu), `point` / `vector` / `csys` (the Specify
+  Point / Vector / CSYS rows with their Point, Vector and CSYS dialogs and
+  icon quick palettes), `factor` (Uniform, Along Axis / Other Directions or
+  X/Y/Z Direction fields and their slider), `preview`, `footer` (Show
+  Result / OK / Apply / Cancel) and `options` (gear menu, Reset, Help,
+  Collapse / Expand).  `sb.message()` reads a validation message box.  See
+  [`docs/nx-scale-body-dialog.md`](docs/nx-scale-body-dialog.md).
 
 ## Install
 
