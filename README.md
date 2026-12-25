@@ -105,6 +105,23 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
   (gear menu, Save Favorite (As), Collapse Dialog, Reset, Help and Close).
   See [`docs/nx-extract-geometry-dialog.md`](docs/nx-extract-geometry-dialog.md).
 
+- **Split Body dialog objects** - `op.open_split_body()` returns a
+  `SplitBodyDialog` for the NX 2606 **Home > Base > More > Trim > Split
+  Body** command: `target` (Select Body plus the viewport body-rule HUD,
+  Options and shortcut menu), `tool_option` (Face or Plane / New Plane /
+  Extrude / Revolve), `tool` (Select Face or Plane plus the face-rule HUD),
+  `specify_plane` (Specify Plane, the quick-plane palette and the secondary
+  Plane dialog with all fifteen types), `section` (Select Curve, the sketch
+  and curve-rule icons, the curve-rule HUD with the Stop at Intersection /
+  Follow Fillet / Chain within Feature toggles and Options),
+  `direction` / `axis_vector` / `axis_point` (Specify Vector / Specify Point
+  rows, method palettes and the Vector / Point dialogs), `settings`
+  (Tolerance, Keep Imprinted Edges, Show Result), `footer` (OK / Apply /
+  Cancel), `dialog_options` (Split Body (Less) / (More), Hide/Show
+  Collapsed Groups, Save Favorite (As), Collapse Dialog, Reset, Help) and
+  `message()` for the `Tool body completely outside target body.` box.
+  See [`docs/nx-split-body-dialog.md`](docs/nx-split-body-dialog.md).
+
 ## Install
 
 Python 3.9+ on Windows is required (3.12 is tested). The core package has no mandatory third-party dependencies. RapidOCR is an optional, recommended OCR backend:

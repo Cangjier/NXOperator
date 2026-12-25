@@ -1542,6 +1542,32 @@ class NXOperator:
 
         return TrimDialog.open(self, timeout=timeout)
 
+    def open_split_body(self, *, timeout: float = 3.0):
+        """Return the open NX Split Body dialog, opening it if needed.
+
+        The returned :class:`nxoperator.split_body.SplitBodyDialog` exposes
+        every Split Body control as an object: ``target`` (Select Body row and
+        its viewport ``hud``: body rules, ``...`` Options and shortcut menu),
+        ``tool_option`` (Face or Plane / New Plane / Extrude / Revolve),
+        ``tool`` (Select Face or Plane row and face-rule HUD),
+        ``specify_plane`` (New Plane row, quick-plane palette and the secondary
+        :class:`~nxoperator.trim.TrimPlaneDialog` with all fifteen plane
+        types), ``section`` (Extrude/Revolve Select Curve row, sketch-section
+        and curve-rule icons, curve-rule HUD with the Stop at Intersection /
+        Follow Fillet / Chain within Feature toggles and Options),
+        ``direction`` / ``axis_vector`` / ``axis_point`` (the Specify Vector /
+        Specify Point rows with their method palettes and the Vector / Point
+        dialogs), ``settings`` (Tolerance, Keep Imprinted Edges, Show Result),
+        ``footer`` (OK / Apply / Cancel) and ``dialog_options`` (Split Body
+        (Less)/(More), favorites, collapse, Reset, Help).  The command is
+        reached through the Ctrl+Space search result ``Split Body`` or
+        :meth:`SplitBodyDialog.open_from_ribbon`.  See
+        ``docs/nx-split-body-dialog.md``.
+        """
+        from .split_body import SplitBodyDialog
+
+        return SplitBodyDialog.open(self, timeout=timeout)
+
     def open_subtract(self, *, timeout: float = 3.0):
         """Return the open NX Subtract (Boolean) dialog, opening it if needed.
 

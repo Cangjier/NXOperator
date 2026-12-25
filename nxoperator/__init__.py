@@ -778,6 +778,33 @@ from .extract_geometry import (
     ExtractGeometryType,
 )
 
+from .split_body import (
+    SPLIT_BODY_BODY_RULES,
+    SPLIT_BODY_CURVE_RULES,
+    SPLIT_BODY_CURVE_TOGGLES,
+    SPLIT_BODY_FACE_RULES,
+    SPLIT_BODY_GEAR_ITEMS,
+    SPLIT_BODY_POINT_METHODS,
+    SPLIT_BODY_TITLE,
+    SPLIT_BODY_TOOL_OPTIONS,
+    SPLIT_BODY_VECTOR_METHODS,
+    SplitBodyCheck,
+    SplitBodyCurveHud,
+    SplitBodyCurveRow,
+    SplitBodyDialog,
+    SplitBodyDialogOptions,
+    SplitBodyFold,
+    SplitBodyGroup,
+    SplitBodyHud,
+    SplitBodyPointRow,
+    SplitBodySection,
+    SplitBodySelection,
+    SplitBodySettings,
+    SplitBodySpecifyPlane,
+    SplitBodySubmit,
+    SplitBodyVectorRow,
+)
+
 __all__ = [
     "NXOperator",
     "OcrLine",
@@ -1410,6 +1437,33 @@ __all__ = [
     "ExtractGeometryHud",
     "ExtractGeometryDialogOptions",
     "ExtractGeometryFavoriteDialog",
+]
+
+__all__ += [
+    "SPLIT_BODY_BODY_RULES",
+    "SPLIT_BODY_CURVE_RULES",
+    "SPLIT_BODY_CURVE_TOGGLES",
+    "SPLIT_BODY_FACE_RULES",
+    "SPLIT_BODY_GEAR_ITEMS",
+    "SPLIT_BODY_POINT_METHODS",
+    "SPLIT_BODY_TITLE",
+    "SPLIT_BODY_TOOL_OPTIONS",
+    "SPLIT_BODY_VECTOR_METHODS",
+    "SplitBodyCheck",
+    "SplitBodyCurveHud",
+    "SplitBodyCurveRow",
+    "SplitBodyDialog",
+    "SplitBodyDialogOptions",
+    "SplitBodyFold",
+    "SplitBodyGroup",
+    "SplitBodyHud",
+    "SplitBodyPointRow",
+    "SplitBodySection",
+    "SplitBodySelection",
+    "SplitBodySettings",
+    "SplitBodySpecifyPlane",
+    "SplitBodySubmit",
+    "SplitBodyVectorRow",
 ]
 
 __version__ = "0.5.0"
