@@ -1868,6 +1868,18 @@ class NXOperator:
 
         return TextDialog.open(self, timeout=timeout)
 
+    def open_resize_blend(self, *, timeout: float = 12.0):
+        """Open the NX 2606 Resize Blend dialog and return its objects.
+
+        The returned :class:`nxoperator.resize_blend.ResizeBlendDialog`
+        exposes the Face group (Select Blend Face, the viewport face-rule
+        HUD and its Options window, Find Clone and Found), the Radius field
+        with its quick-edit popup, the footer and the title-bar gear menu.
+        See ``docs/nx-resize-blend-dialog.md``.
+        """
+        from .resize_blend import ResizeBlendDialog
+        return ResizeBlendDialog.open(self, timeout=timeout)
+
     def open_move_face(self, *, timeout: float = 12.0):
         """Return the open NX Move Face dialog, opening the command if needed.
 
