@@ -756,7 +756,8 @@ class EllipseLimits(_EllipsePart):
             result.update({
                 "start_angle": self.start_angle.value(),
                 "end_angle": self.end_angle.value(),
-                "complement": self.complement_line().text.strip(),
+                # Complement is a momentary icon button (no readable state).
+                "complement_button": True,
             })
         return result
 
