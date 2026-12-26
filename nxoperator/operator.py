@@ -1789,6 +1789,28 @@ class NXOperator:
 
         return MakeCoplanarDialog.open(self, timeout=timeout)
 
+    def open_divide_face(self, *, timeout: float = 8.0):
+        """Return the open NX 2606 Divide Face dialog, opening it if needed.
+
+        The returned :class:`nxoperator.divide_face.DivideFaceDialog` exposes
+        the command as objects: ``faces`` (``Select Face (n)`` row),
+        ``tool_option`` (Object / Line by Two Points / Offset Curve in Face /
+        Iso-parametric Curve), ``object`` (``Select Object (n)``),
+        ``start`` / ``end`` (Specify Start Point / Specify End Point with the
+        icon-only Point method palette), ``offset_curve`` / ``offset``,
+        ``location`` / ``reverse_direction``, ``projection`` (Normal to Face /
+        Normal to Curve Plane / Along Vector), ``settings`` (Hide Dividing
+        Objects, Do Not Project Curves That Lie in Faces, Extend Dividing
+        Object to Meet Face Edge, Tolerance, Preview), ``footer`` (Show
+        Result / OK / Apply / Cancel), ``hud`` (face rule, curve rule and the
+        Options window) and ``dialog_options`` (gear menu, Reset, Help,
+        Close).  The command is reached through the Ctrl+Space search result
+        ``Divide Face``.  See ``docs/nx-divide-face-dialog.md``.
+        """
+        from .divide_face import DivideFaceDialog
+
+        return DivideFaceDialog.open(self, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
