@@ -1251,29 +1251,84 @@ class NXOperator:
         self.launch_designcenter(timeout=launch_timeout, shortcut=shortcut)
         return self.new_part(name, folder, timeout=timeout, settle=settle)
 
-    def create_sketch(self, *, plane: str = "Top", settle: float = 3.5) -> Window:
+    def create_sketch(self, *, plane: str = "Top", settle: float = 3.5,
+                      timeout: float = 20.0) -> Window:
         """Start a Sketch on a principal plane of the active part.
 
-        Uses Ctrl+Space search for ``Sketch``; the Create Sketch panel lists the
-        principal planes in the viewport.  ``Top``/``Front``/``Right`` pick the
-        plane cell by its calibrated viewport position and confirm with OK.
+        Uses Ctrl+Space search for ``Sketch``.  The Create Sketch dialog opens at
+        the right edge of the main window and lists the principal planes in the
+        viewport as ``Top`` / ``Front`` / ``Right`` labels.  The plane is picked
+        by clicking its **label** through OCR (the old calibrated plane cell
+        moved with the NX 2606 dialog layout), then the dialog's own ``OK``
+        button is pressed.  If the first OK leaves the dialog open (the label
+        click did not select the plane), the plane area is clicked once more
+        before retrying OK.
+
         The call fails loudly if no window titled ``Designcenter Sketch``
         appears, so a missed plane click is never mistaken for success.
         """
-        if plane != "Top":
-            raise ValueError("create_sketch currently calibrates the Top (XY) plane only")
+        if plane not in ("Top", "Front", "Right"):
+            raise ValueError("create_sketch supports the Top / Front / Right planes")
+        existing = next((w for w in windows() if "Designcenter Sketch" in w.title), None)
+        if existing is not None and not any(
+                w.process == "ugraf.exe" and w.title.strip() in
+                ("Create Sketch", "Create Sketch ", "Sketch") for w in windows()):
+            existing.focus()
+            self.wait(0.4)
+            return existing
         main = self.focus()
         self.invoke_search_command("Sketch")
-        self.wait(2.0)
-        dx, dy = self.SKETCH_CALIBRATION["plane_top"]  # type: ignore[misc]
-        self.click(main.rect.x + dx, main.rect.y + dy)
-        self.wait(0.8)
-        dx, dy = self.SKETCH_CALIBRATION["plane_ok"]  # type: ignore[misc]
-        self.click(main.rect.x + dx, main.rect.y + dy)
-        deadline = time.time() + 8.0
+        dialog = self.wait_for_window("Create Sketch", exact=True, timeout=timeout)
+        dialog.focus()
+        self.wait(0.6)
+        # Click the plane label in the graphics window.  The dialog covers the
+        # right edge, so search the free viewport area left of it.
+        region = (
+            main.rect.x + 250,
+            main.rect.y + 160,
+            max(420, main.rect.width - 700),
+            max(300, main.rect.height - 280),
+        )
+        clicks = {"Top": (950, 540), "Front": (700, 470), "Right": (1150, 470)}
+        try:
+            label = self.find_ocr_line(plane, exact=True, region=region, timeout=4.0)
+            self.click(*label.center)
+            self.wait(0.8)
+        except LookupError:
+            # Fall back to the calibrated plane cell from the 1832x1026 layout.
+            dx, dy = clicks[plane]
+            self.click(main.rect.x + dx, main.rect.y + dy)
+            self.wait(0.7)
+        for _attempt in range(3):
+            dialog = next((w for w in windows()
+                           if w.process == "ugraf.exe"
+                           and w.title.strip() == "Create Sketch"), None)
+            if dialog is None:
+                break
+            try:
+                ok = self.find_ocr_line("OK", window=dialog, timeout=2.0)
+                self.click(*ok.center)
+            except LookupError:
+                rect = dialog.rect
+                self.click(rect.x + rect.width - 110, rect.y + rect.height - 24)
+            self.wait(1.2)
+            dialog = next((w for w in windows()
+                           if w.process == "ugraf.exe"
+                           and w.title.strip() == "Create Sketch"), None)
+            if dialog is None:
+                break
+            # The dialog is still open: the plane was not selected.  Click the
+            # plane area itself (a second click on a selected plane would only
+            # re-confirm it) and try OK again.
+            dx, dy = clicks[plane]
+            self.click(main.rect.x + dx, main.rect.y + dy)
+            self.wait(0.8)
+        deadline = time.time() + 12.0
         while time.time() < deadline:
             sketch_window = next((w for w in windows() if "Designcenter Sketch" in w.title), None)
-            if sketch_window is not None:
+            dialog = next((w for w in windows()
+                           if w.process == "ugraf.exe" and w.title.strip() == "Create Sketch"), None)
+            if sketch_window is not None and dialog is None:
                 sketch_window.focus()
                 self.wait(settle)
                 return sketch_window
@@ -1712,6 +1767,24 @@ class NXOperator:
         from .spline import StudioSplineDialog
 
         return StudioSplineDialog.open(self, timeout=timeout)
+
+    def open_rectangle(self, method: str = "Rectangle", *, timeout: float = 12.0):
+        """Return the open NX sketch Rectangle dialog for one of its methods.
+
+        ``method`` is ``Rectangle`` (two diagonal corners), ``Rectangle from
+        Center`` or ``Rectangle by Three Points``.  The returned
+        :class:`nxoperator.rectangle.RectangleDialog` exposes the dialog as
+        objects: ``location`` (Specify Point or Draw Curve, with real viewport
+        picks and the press-and-drag gesture), ``width`` / ``height`` /
+        ``angle`` (value, unit, lock check box, value menu), ``settings``
+        (Create Reference Geometry), ``footer`` (Close) and
+        ``dialog_options`` (the gear menu - Less/More, Save Favorite (As...),
+        Collapse Dialog, Reset, Help - plus the title-bar undo/help/close
+        icons).  See ``docs/nx-rectangle-dialog.md``.
+        """
+        from .rectangle import RectangleDialog
+
+        return RectangleDialog.open(self, method, timeout=timeout)
 
     def open_sweep_along_guide(self, *, timeout: float = 8.0):
         """Return the open NX Sweep Along Guide dialog, opening it if needed.
