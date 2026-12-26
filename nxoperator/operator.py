@@ -1657,6 +1657,25 @@ class NXOperator:
 
         return LoftDialog.open(self, timeout=timeout)
 
+    def open_through_curve_mesh(self, *, timeout: float = 3.0):
+        """Return the open NX Through Curve Mesh dialog, opening it if needed.
+
+        The returned :class:`nxoperator.through_curve_mesh.ThroughCurveMeshDialog`
+        exposes every control as an object: ``primary`` / ``cross`` (Select
+        Curve or Point row, Specify Origin Curve, Add New curve, curve list),
+        ``continuity`` (Apply to All, First/Last Primary/Cross G0/G1/G2 and
+        their Select Face rows), ``spine`` (Select Spine), ``output``
+        (Emphasis, Construction), ``settings`` (Body Type, Split Output along
+        Boundary Curves, Rebuild, Intersection / G0 / G1 / G2 Tolerance),
+        ``preview``, ``footer`` (Show Result / OK / Apply / Cancel), ``hud``
+        (curve rule dropdown and options) and ``dialog_options`` (Through
+        Curve Mesh (Less)/(More), favorites, collapse, Reset, Help).
+        See ``docs/nx-through-curve-mesh-dialog.md``.
+        """
+        from .through_curve_mesh import ThroughCurveMeshDialog
+
+        return ThroughCurveMeshDialog.open(self, timeout=timeout)
+
     def open_delete_face(self, *, timeout: float = 3.0):
         """Return the open NX Delete Face dialog, opening it if needed.
 
