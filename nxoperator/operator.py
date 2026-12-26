@@ -1694,6 +1694,24 @@ class NXOperator:
 
         return FaceCurvatureDialog.open(self, timeout=timeout)
 
+    def open_mass_analysis(self, *, timeout: float = 20.0):
+        """Return the open NX Mass Analysis dialog, opening it if needed.
+
+        The command is Analysis tab -> Mass Properties group -> More ->
+        ``Mass using Curves and Sheets`` (Ctrl+Space search of the same name).
+        The returned :class:`nxoperator.mass_analysis.MassAnalysisDialog`
+        exposes ``solid_types()`` / ``choose_type()`` (Rotate About XC,
+        Rotate About YC, Project Along ZC, Bounded by Sheets, Thin Shell),
+        ``density``, ``start_zc``, ``end_zc``, ``tolerance``, ``accuracy``,
+        ``choose_boundary_method()`` (Permanent / Temporary), the footer
+        ``next()`` / ``back()`` / ``cancel()`` and ``boundary()`` for the
+        following ``3D Analysis`` window.  See
+        ``docs/nx-mass-analysis-dialog.md``.
+        """
+        from .mass_analysis import MassAnalysisDialog
+
+        return MassAnalysisDialog.open(self, timeout=timeout)
+
     def open_loft(self, *, timeout: float = 3.0):
         """Return the open NX Through Curves (Loft) dialog, opening it if needed.
 
