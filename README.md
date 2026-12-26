@@ -181,6 +181,19 @@ ooter, dialog_options and the viewport hud. See [docs/nx-thread-dialog.md](docs/
   `message()` / `dismiss_message()` for the modal "The target cannot properly
   cap the open profile smart volume." validation.  See
   [`docs/nx-rib-dialog.md`](docs/nx-rib-dialog.md).
+- **Make Coaxial dialog objects** - `op.open_make_coaxial()` returns a
+  `MakeCoaxialDialog` for the NX 2606 **Home > Synchronous Modeling > More >
+  Relate > Make Coaxial** command: `motion_face` (a cylindrical / conical /
+  toroidal face), `stationary_face` (a face or a datum axis), `motion_group`
+  (the seed motion face plus added faces), `results` / `face_finder` /
+  `reference` for the Face Finder tabs (Found groups such as `Coaxial`,
+  `Use Face Finder` + the eight relation checkboxes, the four Reference
+  modes), `settings` (Overflow Behavior: Automatic / Extend Change Face /
+  Extend Incident Face / Extend Cap Face), `footer` (Preview / Show Result /
+  OK / Apply / Cancel), `hud` (Motion Group face rules + the
+  Chain Between / Tangent Angle Options window) and `dialog_options` (gear
+  menu, favorites, Collapse Dialog, Reset, Help).  See
+  [`docs/nx-make-coaxial-dialog.md`](docs/nx-make-coaxial-dialog.md).
 
 ## Install
 
