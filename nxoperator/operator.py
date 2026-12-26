@@ -1804,6 +1804,28 @@ class NXOperator:
 
         return RectangleDialog.open(self, method, timeout=timeout)
 
+    def open_polygon(self, *, timeout: float = 15.0, via_ribbon: bool = True):
+        """Return the open NX Sketch **Polygon** dialog, opening it if needed.
+
+        The returned :class:`nxoperator.polygon.PolygonDialog` exposes the
+        dialog as objects: ``center`` / ``size_point`` (``Specify Point``
+        rows with the Point dialog ``...`` button, the icon-only point-method
+        quick palette and real viewport picks), ``sides`` (Number of Sides),
+        ``size_mode`` (Inscribed Radius / Circumscribed Radius / Side Length,
+        which renames the Radius row to Length), ``radius`` / ``rotation``
+        (value, unit, lock check box + padlock, value menu), ``settings``
+        (Create Persistent Relation), ``footer`` (Close), ``dialog_options``
+        (Polygon (Less) / (More), Save Favorite (As...), Collapse Dialog,
+        Reset, Help, title-bar undo / help / close) and ``hud`` (the Snap
+        Options HUD).  The command has no OK / Apply: picking the second point
+        or pressing Enter after typing Radius / Rotation commits the polygon.
+        See ``docs/nx-polygon-dialog.md``.
+        """
+        from .polygon import PolygonDialog
+
+        return PolygonDialog.open(self, timeout=timeout,
+                                  via_ribbon=via_ribbon)
+
     def open_sweep_along_guide(self, *, timeout: float = 8.0):
         """Return the open NX Sweep Along Guide dialog, opening it if needed.
 
