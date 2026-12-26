@@ -36,6 +36,8 @@ class GrooveObjectTests(unittest.TestCase):
         self.assertEqual(GROOVE_STATUS["placement"], "Select placement face")
         self.assertEqual(GROOVE_STATUS["position"],
                          "Select target edge or OK to accept initial position")
+        self.assertEqual(GROOVE_STATUS["identify"],
+                         "Select cylindrical or conical face")
         self.assertIn("Face must be cylinder or conical", GROOVE_ERRORS)
         self.assertIn("Original face cannot be replaced.", GROOVE_ERRORS)
         self.assertEqual(GROOVE_TITLES[0], "Groove")
@@ -46,6 +48,7 @@ class GrooveObjectTests(unittest.TestCase):
         from nxoperator import (  # noqa: F401
             GrooveDialog,
             GrooveFooter,
+            GrooveIdentify,
             GrooveName,
             GrooveParameters,
             GroovePosition,

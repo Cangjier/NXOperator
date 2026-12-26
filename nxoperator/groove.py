@@ -33,14 +33,17 @@ Stages and the controls observed on NX 2606 (1832x1026, English UI):
   ``Corner Radius`` (U Groove); status ``Enter Groove parameters``.  The
   status line also names the picked face (``Face of Cylinder(1)``).
 * **Position** - window ``Position Groove``: ``Name``; the ``Identify Solid
-  Face`` check box; footer ``OK`` / ``Back`` / ``Cancel``; status ``Select
+  Face`` command row (a separate ``Identify Solid Face`` window asks for a
+  cylindrical face and returns to this stage); footer ``OK`` / ``Back`` /
+  ``Cancel``; status ``Select
   target edge or OK to accept initial position``.  Until a position is chosen
   the bottom bar also shows ``Feature position is underspecified``.  ``OK``
   accepts the initial position (the groove is created where the placement
   face was clicked) and the wizard returns to the placement stage for the
   next groove.  Selecting a target edge and accepting a position that would
   replace the original face raises the modal ``Message`` window ``Original
-  face cannot be replaced.``.
+  face cannot be replaced.``.  ``Back`` and ``Cancel`` at this stage close the
+  command without creating the pending groove.
 
 There is no gear menu / Reset / favourite in these dialogs: the title bar
 only carries the ``?`` help and ``X`` close buttons.
@@ -76,6 +79,7 @@ __all__ = [
     "GROOVE_ENTRY",
     "GrooveDialog",
     "GrooveFooter",
+    "GrooveIdentify",
     "GrooveName",
     "GrooveParameters",
     "GroovePosition",
@@ -94,6 +98,7 @@ GROOVE_TITLES = (
     "Ball End Groove",
     "U Groove",
     "Position Groove",
+    "Identify Solid Face",
 )
 
 #: Numeric parameter labels per type (in screen order).
@@ -112,6 +117,7 @@ GROOVE_STATUS = {
     "placement": "Select placement face",
     "parameters": "Enter Groove parameters",
     "position": "Select target edge or OK to accept initial position",
+    "identify": "Select cylindrical or conical face",
 }
 
 #: Status-bar note that accompanies the Position stage before an edge/method
@@ -256,12 +262,14 @@ class GrooveDialog:
         return self.refresh().title.strip()
 
     def stage(self) -> str:
-        """``type`` / ``placement`` / ``parameters`` / ``position``."""
+        """``type`` / ``placement`` / ``parameters`` / ``position`` / ``identify``."""
         title = self.title()
         if title == GROOVE_TITLE:
             return "type"
         if title == "Position Groove":
             return "position"
+        if title == "Identify Solid Face":
+            return "identify"
         keys = {_label_key(line.text) for line in self.read_lines()}
         parameter_keys = {_label_key(name) for fields in GROOVE_FIELDS.values()
                           for name in fields}
@@ -414,6 +422,26 @@ class GrooveDialog:
             return {"stage": "parameters", "values": self.parameters().values()}
         return {"stage": self.stage()}
 
+    def select_identify_face(self, x: int, y: int, *, settle: float = 1.5) -> dict:
+        """Pick the solid face at the Position stage's Identify Solid Face step.
+
+        ``Position Groove`` -> ``Identify Solid Face`` is a separate window
+        (the row is a command, not a check box).  Selecting a cylindrical or
+        conical face returns to ``Position Groove``; a non-cylindrical face
+        leaves the window and reports ``Face selected was not cylindrical or
+        conical`` in the main status bar.
+        """
+        if self.stage() != "identify":
+            raise LookupError("Groove is not at its Identify Solid Face stage")
+        self.window.focus()
+        self.op.click(x, y)
+        self.op.wait(settle)
+        error = self.message()
+        status = self.status() or ""
+        return {"stage": self.stage(), "status": status,
+                "rejected": "Face selected was not cylindrical or conical" in status,
+                "error": error}
+
     def accept_initial_position(self, *, settle: float = 3.0) -> dict:
         """Press OK on the Position stage to accept the initial position."""
         if self.stage() != "position":
@@ -504,18 +532,19 @@ class GrooveName:
         return same_row[0].text.strip() if same_row else ""
 
     def set(self, text: str) -> None:
+        # The Name field is a plain edit box that starts empty.  A single
+        # click focuses it; typing fills it.  Do not send Home / End /
+        # Delete while it may be empty: in this legacy wizard those keys can
+        # reach the graphics window and start the NX Delete command.
         label = self.dialog.find("Name")
         window = self.dialog.window
         y = label.y + max(4, label.height // 2)
-        x = int(window.rect.x + window.rect.width * 0.5)
+        x = int(label.x + 150)
         window.focus()
         self.op.click(x, y)
-        self.op.wait(0.15)
-        for key in ("home", "shift+end", "delete"):
-            self.op.chord(key)
-            self.op.wait(0.05)
+        self.op.wait(0.25)
         self.op.type_text(str(text))
-        self.op.wait(0.15)
+        self.op.wait(0.2)
         self.op.chord("tab")
         self.op.wait(0.4)
 
@@ -576,7 +605,7 @@ class GroovePosition:
         self.dialog = dialog
         self.op = dialog.op
         self.name = GrooveName(dialog)
-        self.identify_solid_face = TrimCheck(dialog, "Identify Solid Face")
+        self.identify_solid_face = GrooveIdentify(dialog)
         self.footer = GrooveFooter(dialog)
 
     def underspecified(self) -> bool:
@@ -596,3 +625,23 @@ class GroovePosition:
     def click_point(self, x: int, y: int, *, settle: float = 1.0) -> dict:
         """Click any viewport point (for example a tool edge / centreline)."""
         return self.select_target_edge(x, y, settle=settle)
+
+
+class GrooveIdentify:
+    """The ``Identify Solid Face`` row of the Position stage.
+
+    On this build it is a command row, not a check box: clicking it switches
+    to a separate ``Identify Solid Face`` window that asks for a cylindrical
+    or conical face and then returns to the Position stage.
+    """
+
+    def __init__(self, dialog: GrooveDialog) -> None:
+        self.dialog = dialog
+        self.op = dialog.op
+
+    def open(self) -> str:
+        line = self.dialog.find("Identify Solid Face")
+        self.dialog.window.focus()
+        self.op.click(*line.center)
+        self.op.wait(0.9)
+        return self.dialog.stage()

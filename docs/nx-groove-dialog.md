@@ -30,7 +30,8 @@ groove.footer().cancel()                 # leave the command
 | Type chooser | `Groove` | `chooser()` with `items`, `choose(type)`; `footer()` (OK / Back / Cancel); status `Choose Groove type` |
 | Placement | `Rectangular Groove`, `Ball End Groove`, `U Groove` | `name()` (`value()`, `set(text)`), `select_face(x, y)`, `footer()`; status `Select placement face`; OK disabled until a face is picked |
 | Parameters | same as placement | `parameters()`: `diameter`, `width`, `ball_diameter`, `corner_radius` (`TrimValue`: `value()`, `set(v)`), `labels()`, `values()`, `set(label, v)`; status `Enter Groove parameters` |
-| Position | `Position Groove` | `position()`: `name`, `identify_solid_face` (`TrimCheck`: `checked()`, `toggle()`, `set_checked()`), `select_target_edge(x, y)`, `click_point(x, y)`, `underspecified()`, `footer`; status `Select target edge or OK to accept initial position` |
+| Position | `Position Groove` | `position()`: `name`, `identify_solid_face.open()` -> the separate `Identify Solid Face` window (`select_identify_face(x, y)`), `select_target_edge(x, y)`, `click_point(x, y)`, `underspecified()`, `footer`; status `Select target edge or OK to accept initial position` |
+| Identify Solid Face | `Identify Solid Face` | `stage() == "identify"`; `Name`, `OK` / `Back` / `Cancel`, status `Select cylindrical or conical face`; `select_identify_face(x, y)` returns to the Position stage |
 
 Shared helpers on `GrooveDialog`: `stage()`, `type()`, `prompt()`, `status()`,
 `underspecified()`, `message()` (returns and dismisses a modal Message / Error /
@@ -50,7 +51,9 @@ The numeric fields are plain NX legacy text fields: double-click the value,
 Home / Shift+End / Delete, type the new value and press Enter (implemented by
 `TrimValue.set`). Each value row has an `mm` unit selector at its right edge.
 The placement and Position stages carry a `Name` text field; the parameters
-stage does not.
+stage does not.  The Name field in this legacy wizard did not accept typed
+text in some runs (it stayed blank while the command itself worked), so
+`GrooveName.set` is best effort.
 
 ## Observed behaviour (NX 2606)
 
@@ -68,11 +71,22 @@ stage does not.
   The Position window shows `Feature position is underspecified` until the
   position is resolved. `OK` accepts the initial position and creates the
   groove, then the wizard returns to the placement stage for the next groove.
-* Accepting an invalid target-edge position raises the modal `Message` window
-  `Original face cannot be replaced.`; the groove is not created.
-* `Back` on the Position stage returns to the parameters stage; `Cancel`
-  leaves the current stage (from Position it returns to the placement stage).
-  Pressing Cancel on the placement stage exits the command.
+* `Identify Solid Face` is a command row, not a check box: it opens a separate
+  `Identify Solid Face` window (`Name`, `OK` / `Back` / `Cancel`, status
+  `Select cylindrical or conical face`) and zooms the view to the groove tool
+  disc.  Picking a non-cylindrical face returns to the Position stage with the
+  status `Face selected was not cylindrical or conical`; picking a cylinder
+  face returns with the prompt `Select tool edge` (the next step of the
+  edge-based positioning flow).
+* Selecting a target edge on the Position stage clears
+  `Feature position is underspecified`; pressing `OK` then creates the groove
+  positioned at that edge.  Accepting an invalid target-edge position raises
+  the modal `Message` window `Original face cannot be replaced.` and the
+  groove is not created.
+* After OK on the Position stage the wizard returns to the placement stage.
+  `Back` or `Cancel` on the Position stage closes the command without
+  creating the pending groove (observed on this build), as does `Cancel` on
+  the placement stage.
 * There is no gear menu, Reset or favourite in this legacy wizard: the title
   bar only carries `?` (help) and `X` (close).
 
