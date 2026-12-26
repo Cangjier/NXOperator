@@ -41,7 +41,7 @@ rib.footer.ok()
 | Walls | `Combine Rib with Target` checkbox (checked by default) | `rib.combine` (`checked`, `set_checked`) |
 | Cap | `Geometry` dropdown: `From Section` / `From Selected`; `Offset` | `rib.cap` (fold; `expand`, `collapse`, `expanded`), `rib.cap.geometry`, `rib.cap.offset` |
 | Cap | From Selected exposes the face / datum plane selection row | `rib.cap.face` |
-| Draft | `Draft` dropdown: `From Cap`; `Angle` (0..89) | `rib.draft` (fold), `rib.draft.draft_type`, `rib.draft.angle` |
+| Draft | `Draft` dropdown: `None` (default) / `From Cap`; `Angle` (0..89) appears only after `From Cap` | `rib.draft` (fold), `rib.draft.draft_type`, `rib.draft.angle` |
 | Footer | `Preview`, `Show Result`, `OK`, `Apply`, `Cancel` | `rib.footer` (`preview_enabled`, `toggle_preview`, `show_result`, `ok`, `apply`, `cancel`) |
 | Title bar | Rib (Less)/(More), Dialog Options, Save Favorite, Save Favorite As…, Collapse Dialog, Reset, Help, Help(F1), Close | `rib.dialog_options` (`open_menu`, `collapse`, `expand`, `reset`, `help`, `close`, `close_titlebar`, `reset_titlebar`) |
 | Viewport HUD | body rule `Single Body`, Feature Curves rule | `rib.hud` (`body_rule`, `set_body_rule`, `feature_curves`, `open_feature_curves`) |
@@ -55,11 +55,17 @@ rib.footer.ok()
   **Feature Curves** HUD.
 - The Section row has two intent buttons: the sketch-pencil icon starts the
   **Sketch Section** workflow (a new sketch is created; `Finish` returns to
-  Rib), while the curve icon selects existing coplanar curves.  Curve picking
-  works only when the curve-intent button is active.
+  Rib), while the curve icon selects existing coplanar curves.  The active
+  intent is highlighted orange; clicking the active icon again toggles it off
+  (a curve pick then opens a fresh Sketch Section).  `section_select_curves()`
+  and `section_sketch()` sample the icon background and only click when the
+  wanted intent is not active; `section_intent()` reports `curve` / `sketch`.
 - `Cap` and `Draft` are collapsible groups and apply only with
   **Perpendicular to Section Plane** walls.  `Reverse Rib Side` and
   **Parallel to Section Plane** are available for a single curve chain.
+- `Draft` defaults to `None`; selecting `From Cap` reveals the `Angle` field.
+- `Combine Rib with Target` is a 24 px-indented checkbox in this dialog;
+  `RibCheck` clicks that glyph (the generic `TrimCheck` calibration missed it).
 - `Preview` is checked by default; `Show Result` is a footer button.
 - With a section plane that does not meet / cap the target body NX shows a
   modal `Rib` message box:

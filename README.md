@@ -150,11 +150,13 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
 - **Rib dialog objects** - `op.open_rib()` returns a `RibDialog` for the NX
   2606 **Rib** command (Ctrl+Space search `Rib`): `target` / `section`
   (`Select Body (n)` / `Select Curve (n)` rows; `section_select_curves()` and
-  `section_sketch()` drive the two Section intent buttons), `walls`
+  `section_sketch()` drive the two Section intent buttons; `section_intent()`
+  reads which one is active), `walls`
   (Perpendicular / Parallel to Section Plane, Reverse Rib Side),
   `dimension` (Symmetric / Asymmetric), `thickness`, `combine` (Combine Rib
-  with Target), `cap` (Geometry From Section / From Selected, Offset, face
-  selection), `draft` (From Cap, Angle), `footer` (Preview, Show Result, OK,
+  with Target; the checkbox glyph is clicked directly), `cap` (Geometry From
+  Section / From Selected, Offset, face selection), `draft` (Draft None /
+  From Cap, Angle), `footer` (Preview, Show Result, OK,
   Apply, Cancel), `hud` (body rule and Feature Curves), `dialog_options`
   (Rib (Less)/(More), Save Favorite, Collapse Dialog, Reset, Help),
   `message()` / `dismiss_message()` for the modal "The target cannot properly
