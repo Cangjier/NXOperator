@@ -1832,6 +1832,28 @@ class NXOperator:
 
         return DeleteBodyDialog.open(self, timeout=timeout)
 
+    def open_rib(self, *, timeout: float = 8.0):
+        """Return the open NX 2606 Rib dialog, opening it if needed.
+
+        The returned :class:`nxoperator.rib.RibDialog` wraps the dialog as
+        objects: ``target`` / ``section`` (two ``Select Body (n)`` /
+        ``Select Curve (n)`` rows, with ``section_select_curves()`` and
+        ``section_sketch()`` for the Section intent buttons), ``walls``
+        (perpendicular / parallel, Reverse Rib Side), ``dimension``
+        (Symmetric / Asymmetric), ``thickness``, ``combine`` (Combine Rib
+        with Target), ``cap`` (Geometry From Section / From Selected and
+        Offset), ``draft`` (Draft From Cap and Angle), ``footer`` (Preview,
+        Show Result, OK, Apply, Cancel), ``hud`` (body rule and Feature
+        Curves), ``dialog_options`` (Rib (Less)/(More), Save Favorite,
+        Collapse Dialog, Reset, Help) and ``message()`` / ``dismiss_message``
+        for the modal "The target cannot properly cap the open profile smart
+        volume." validation.  The command is reached through the Ctrl+Space
+        search result ``Rib``.  See ``docs/nx-rib-dialog.md``.
+        """
+        from .rib import RibDialog
+
+        return RibDialog.open(self, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
