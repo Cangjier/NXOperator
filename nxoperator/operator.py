@@ -1766,6 +1766,29 @@ class NXOperator:
 
         return ReplaceFaceDialog.open(self, timeout=timeout)
 
+    def open_make_coplanar(self, *, timeout: float = 8.0):
+        """Return the open NX 2606 Make Coplanar dialog, opening it if needed.
+
+        The returned :class:`nxoperator.make_coplanar.MakeCoplanarDialog`
+        exposes the synchronous-modelling face-relation command as objects:
+        ``motion_face`` and ``stationary_face`` (``Select Face (n)`` rows; the
+        stationary row accepts a planar face or a datum plane),
+        ``motion_group`` (additional faces on the same body that move with the
+        motion face), ``results`` (the Face Finder ``Found`` list),
+        ``face_finder`` (Use Face Finder and the eight relation checkboxes),
+        ``reference`` (the Reference dropdown: Absolute - Work Part /
+        Absolute - Displayed Part / WCS - Displayed Part / New CSYS),
+        ``settings`` (Overflow Behavior), ``footer`` (Preview / Show Result /
+        OK / Apply / Cancel), ``hud`` (viewport face-rule HUD and its Options
+        window) and ``dialog_options`` (title-bar gear menu, Reset, Help,
+        Close).  The command is reached from Home > Synchronous Modeling >
+        More > Relate > Make Coplanar.  See
+        ``docs/nx-make-coplanar-dialog.md``.
+        """
+        from .make_coplanar import MakeCoplanarDialog
+
+        return MakeCoplanarDialog.open(self, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
