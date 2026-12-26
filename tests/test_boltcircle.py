@@ -97,6 +97,9 @@ class _FakeOp:
             if (int(x), int(y)) == (self.dialog.rect.x + 160, self.dialog.rect.y + 50):
                 self.state = "type_menu"
                 return
+            if (int(x), int(y)) == (self.dialog.rect.x + 31, self.dialog.rect.y + 141):
+                self.full_circle = not self.full_circle
+                return
             if rel == BOLT_CIRCLE_FULL_CIRCLE:
                 self.full_circle = not self.full_circle
                 return
@@ -163,8 +166,7 @@ def test_add_bolt_circle_full_circle_false_toggles_checkbox():
     count = add_bolt_circle(op, [(700, 500), (720, 520), (740, 540)], full_circle=False)
     assert count == 3
     assert op.full_circle is False
-    win = op.target
-    assert (win.rect.x + BOLT_CIRCLE_FULL_CIRCLE[0], win.rect.y + BOLT_CIRCLE_FULL_CIRCLE[1]) in op.clicks
+    assert (op.dialog.rect.x + 31, op.dialog.rect.y + 141) in op.clicks
 
 
 def test_add_bolt_circle_rejects_too_few_objects():

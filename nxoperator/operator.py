@@ -1842,6 +1842,24 @@ class NXOperator:
 
         return CenterMarkDialog.open(self, timeout=timeout)
 
+    def open_bolt_circle(self, *, timeout: float = 12.0):
+        """Return the open NX PMI Bolt Circle Centerline dialog as objects.
+
+        The returned
+        :class:`nxoperator.boltcircle.BoltCircleDialog` exposes the dialog as
+        objects: ``placement`` (Type — Through 3 or More Points / Center
+        Point, Select Object (N), Full Circle), ``orientation`` (Lock Plane /
+        Alternate Plane / Specify Plane), ``associated`` (Associated Objects
+        second Select Object row), ``inherit`` (Select Centerline (N)),
+        ``settings`` (``legend``, ``dimensions`` — Gap / Center Cross /
+        Extension / Set Extension Individually — and ``style`` — Color /
+        Width), ``footer`` (OK / Apply / Cancel) and ``dialog_options`` (gear
+        menu, Reset, Help, Close).  See ``docs/nx-bolt-circle.md``.
+        """
+        from .boltcircle import BoltCircleDialog
+
+        return BoltCircleDialog.open(self, timeout=timeout)
+
     def open_show_and_hide(self, *, timeout: float = 8.0):
         """Return the open NX Show and Hide dialog, opening it if needed.
 
