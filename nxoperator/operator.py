@@ -1826,6 +1826,28 @@ class NXOperator:
         return PolygonDialog.open(self, timeout=timeout,
                                   via_ribbon=via_ribbon)
 
+    def open_ellipse(self, *, timeout: float = 15.0, via_ribbon: bool = False):
+        """Return the open NX Sketch **Ellipse** dialog, opening it if needed.
+
+        The returned :class:`nxoperator.ellipse.EllipseDialog` exposes every
+        control as objects: ``center`` / ``major_point`` / ``minor_point``
+        (``Specify Point`` rows with the Point dialog ``...`` button, the
+        12-icon point-method quick palette and real viewport picks),
+        ``major_radius`` / ``minor_radius`` / ``rotation`` (value, unit and the
+        NX value menu - Measure / Formula / Function / Extended Text /
+        Reference / recent values / Make Constant), ``limits`` (Closed,
+        Start Angle, End Angle, Complement), ``preview``, ``footer`` (Preview
+        / Show Result / OK / Apply / Cancel), ``dialog_options`` (Ellipse
+        (Less) / (More), Hide Collapsed Groups, Save Favorite (As...),
+        Collapse Dialog, Reset, Help, title-bar undo / help / close) and
+        ``groups`` (Center / Major Radius / Minor Radius / Limits / Rotation
+        expand and collapse).  See ``docs/nx-ellipse-dialog.md``.
+        """
+        from .ellipse import EllipseDialog
+
+        return EllipseDialog.open(self, timeout=timeout,
+                                  via_ribbon=via_ribbon)
+
     def open_sweep_along_guide(self, *, timeout: float = 8.0):
         """Return the open NX Sweep Along Guide dialog, opening it if needed.
 
