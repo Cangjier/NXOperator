@@ -1867,6 +1867,33 @@ class NXOperator:
 
         return GrooveDialog.open(self, type=type, timeout=timeout)
 
+    def open_emboss(self, *, timeout: float = 20.0, via_ribbon: bool = False):
+        """Return the NX 2606 **Emboss** command window, opening it if needed.
+
+        The command is ``Home > Base > More > Detail Feature > Emboss`` (also
+        the Suggested Command ``Emboss`` in Ctrl+Space).  The returned
+        :class:`nxoperator.emboss.EmbossDialog` exposes the complete dialog as
+        objects: ``section`` / ``face`` (``Select Curve (n)`` /
+        ``Select Face (n)`` rows with viewport picks, the HUD curve-rule and
+        face-rule menus and the per-row clear icons), ``direction`` (the
+        ``Specify Direction`` vector row with its vector dialog, the lightning
+        infer button and its menu), ``end_cap`` (Geometry
+        ``Plane of Section`` / ``Embossed Faces`` / ``Datum Plane`` /
+        ``Selected Faces``; Location ``Offset`` / ``Translate``; Distance;
+        datum / face rows), ``draft`` (Draft location, draw-direction vector
+        row, Angle 1, angle list, Set All to Same Value, Draft Method),
+        ``free_edge`` (Draw Direction / Normal to Surface / User Defined and
+        its vector row), ``settings`` (Convexity, Approximate Offset Surface,
+        Tolerance), ``preview``, ``footer`` (Show Result / OK / Apply /
+        Cancel), ``dialog_options`` (gear menu, favorites, collapse, Reset,
+        title-bar undo / help / close), the group expand / collapse helpers
+        and ``alerts_text`` / ``status_text`` for NX's in-window validation
+        messages.  See ``docs/nx-emboss-dialog.md``.
+        """
+        from .emboss import EmbossDialog
+
+        return EmbossDialog.open(self, via_ribbon=via_ribbon, timeout=timeout)
+
     def open_sweep_along_guide(self, *, timeout: float = 8.0):
         """Return the open NX Sweep Along Guide dialog, opening it if needed.
 
