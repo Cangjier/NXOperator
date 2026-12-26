@@ -2194,6 +2194,27 @@ class NXOperator:
 
         return MoveFaceDialog.open(self, timeout=timeout)
 
+    def open_move_object(self, *, timeout: float = 12.0):
+        """Return the open NX Move Object dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.move_object.MoveObjectDialog` exposes
+        the whole NX 2606 Move Object dialog as objects: ``objects``
+        (``Select Object (n)`` row), ``transform`` (Motion dropdown with all
+        ten modes, the dynamic ``Specify Vector`` / Point / CSYS rows with
+        their Vector / Point / CSYS dialogs, ``Reverse Direction``, Distance /
+        Angle / Delta XYZ values, Reference, Specify Orientation and Move
+        Handles Only), ``result`` (Move Original / Copy Original, Layer Option
+        and Distance/Angle Divisions), ``settings`` (Move Parents, Associative,
+        Update Dependent Features, Create Trace Lines), ``preview``, ``footer``
+        (Show Result, OK, Apply, Cancel) and ``dialog_options`` (gear menu,
+        favorites, Collapse Dialog, Reset, Help, Close).  The command is
+        reached from Home > Move or the Ctrl+Space search result
+        ``Move Object``.  See ``docs/nx-move-object-dialog.md``.
+        """
+        from .move_object import MoveObjectDialog
+
+        return MoveObjectDialog.open(self, timeout=timeout)
+
     def open_pull_face(self, *, timeout: float = 25.0):
         """Return the open NX Pull Face dialog, opening the command if needed.
 
