@@ -1848,6 +1848,25 @@ class NXOperator:
         return EllipseDialog.open(self, timeout=timeout,
                                   via_ribbon=via_ribbon)
 
+    def open_groove(self, type: str = "Rectangular", *, timeout: float = 15.0):
+        """Return the NX 2606 **Groove** wizard at its placement stage.
+
+        The command is ``Home > Base > More > Detail Feature > Groove`` (also
+        Ctrl+Space ``Groove``).  The returned
+        :class:`nxoperator.groove.GrooveDialog` exposes the four stages as
+        objects: ``chooser()`` (Rectangular / Ball End / U Groove), the
+        ``Name`` field, ``parameters()`` (``diameter`` / ``width`` /
+        ``ball_diameter`` / ``corner_radius``), ``position()`` (``Name``,
+        ``Identify Solid Face`` check box, target edge / OK to accept the
+        initial position), ``footer()`` (OK / Back / Cancel), the status
+        helpers ``stage`` / ``prompt`` / ``status`` / ``underspecified`` and
+        ``message()`` for the modal face / position errors.  See
+        ``docs/nx-groove-dialog.md``.
+        """
+        from .groove import GrooveDialog
+
+        return GrooveDialog.open(self, type=type, timeout=timeout)
+
     def open_sweep_along_guide(self, *, timeout: float = 8.0):
         """Return the open NX Sweep Along Guide dialog, opening it if needed.
 
