@@ -114,17 +114,21 @@ misreads `1` as `0`.
   round; the OLD window-relative Full Circle / OK coordinates silently missed.
   The module now locates the checkbox, the green selection check and the
   buttons from the dialog window and OCR rows.
-- NX updates the dialog selection state roughly 2 s after a click.  Wait for
-  the rendered `Select Object (N)` / `< OK >` state before taking screenshots
-  or pressing Apply/OK; 0.5 s is not enough.
-- Through 3 or More Points accepts a fourth circular edge (Select Object (4),
-  OK/Apply enabled).
+- NX updates the dialog selection state and the preview several seconds after
+  a click (this round needed up to about 3 s).  Wait for the rendered
+  `Select Object (N)` / `< OK >` / preview state before taking screenshots or
+  pressing Apply/OK; a fixed 0.5 s or 2 s wait is not reliable.
+- In this live run, after three circular edges a fourth click on the
+  right-hand bolt-hole edge did not add an object; the dialog stayed at
+  `Select Object (3)` and OK/Apply stayed enabled.  Do not assume a fourth
+  selection is accepted just from the Type name.
 - With Full Circle cleared, Through 3 or More Points still previews and
   creates a full circle.
 - Center Point accepts the centre as the first object; two objects are enough
   for OK.  With Full Circle cleared and only centre + one radius point, NX
   draws no arc (a centre cross only); three objects (centre + two circle
-  points) are needed for a partial arc.
+  points) are expected to be needed for a partial arc (NX help / earlier
+  evidence; not re-exercised in this round).
 - Type, Full Circle, Show Shortcuts and the Dimensions values persist across
   command invocations in the same NX session; normalize them explicitly in a
   capture.  The gear-menu Reset restored Dimensions to 1.5 / 3 / 5 in the live
