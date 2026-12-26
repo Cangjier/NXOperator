@@ -1989,6 +1989,28 @@ class NXOperator:
 
         return MakeCoplanarDialog.open(self, timeout=timeout)
 
+    def open_make_coaxial(self, *, timeout: float = 8.0):
+        """Return the open NX 2606 Make Coaxial dialog, opening it if needed.
+
+        The returned :class:`nxoperator.make_coaxial.MakeCoaxialDialog`
+        exposes the synchronous-modelling face-relation command as objects:
+        ``motion_face`` (a cylindrical, conical or toroidal face),
+        ``stationary_face`` (a cylindrical/conical/toroidal face or a datum
+        axis), ``motion_group`` (the motion face plus faces that move with
+        it), ``results`` (the Face Finder ``Found`` list), ``face_finder``
+        (Use Face Finder and the eight relation checkboxes), ``reference``
+        (Absolute - Work Part / Absolute - Displayed Part / WCS - Displayed
+        Part / New CSYS), ``settings`` (Overflow Behavior), ``footer``
+        (Preview / Show Result / OK / Apply / Cancel), ``hud`` (viewport
+        face-rule HUD and its Options window) and ``dialog_options`` (title
+        bar gear menu, Reset, Help, Close).  The command is reached from
+        Home > Synchronous Modeling > More > Relate > Make Coaxial.  See
+        ``docs/nx-make-coaxial-dialog.md``.
+        """
+        from .make_coaxial import MakeCoaxialDialog
+
+        return MakeCoaxialDialog.open(self, timeout=timeout)
+
     def open_divide_face(self, *, timeout: float = 8.0):
         """Return the open NX 2606 Divide Face dialog, opening it if needed.
 
