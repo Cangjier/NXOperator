@@ -136,6 +136,17 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
   `dialog_options` (Ruled (Less) / (More), collapsed groups, favorites,
   Collapse Dialog, Reset, Help).  See
   [`docs/nx-ruled-dialog.md`](docs/nx-ruled-dialog.md).
+- **Delete Body dialog objects** - `op.open_delete_body()` returns a
+  `DeleteBodyDialog` for the NX 2606 **Home > Base > More > Trim > Delete
+  Body** command: `group` (collapsible Body to Delete group), `body_to_delete`
+  / `body_to_keep` (`Select Body (n)` rows; Keep lists exceptions among the
+  bodies selected to delete and stays disabled until Delete has a body,
+  `select_at`, `deselect_at` Shift+click), `footer` (Show Result / OK /
+  Apply / Cancel), `hud` (body rule Single Body / Feature Bodies / Bodies in
+  Group and the `...` Options window with Chain Between / Tangent Angle),
+  `dialog_options` (Delete Body (Less)/(More), Dialog Options, Save Favorite
+  (As), Collapse Dialog, Reset, Help) and `status()`.  See
+  [`docs/nx-delete-body-dialog.md`](docs/nx-delete-body-dialog.md).
 
 ## Install
 

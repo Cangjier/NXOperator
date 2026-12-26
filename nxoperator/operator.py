@@ -1811,6 +1811,27 @@ class NXOperator:
 
         return DivideFaceDialog.open(self, timeout=timeout)
 
+    def open_delete_body(self, *, timeout: float = 8.0):
+        """Return the open NX 2606 Delete Body dialog, opening it if needed.
+
+        The returned :class:`nxoperator.delete_body.DeleteBodyDialog` exposes
+        the command as objects: ``group`` (the collapsible Body to Delete
+        group), ``body_to_delete`` / ``body_to_keep`` (the two
+        ``Select Body (n)`` rows; Keep is disabled until Delete has a body
+        and lists the exceptions that must survive), ``footer`` (Show Result,
+        OK, Apply, Cancel), ``hud`` (body rule Single Body / Feature Bodies /
+        Bodies in Group plus the ``...`` Options window with Chain Between and
+        Tangent Angle), ``dialog_options`` (hamburger menu with Delete Body
+        (Less)/(More), Save Favorite, Save Favorite As..., Collapse Dialog,
+        Reset, Help; Help (F1) and Close) and ``status()``.  The command is
+        reached from Home > Base > More > Delete Body or through the
+        Ctrl+Space search result ``Delete Body``.  See
+        ``docs/nx-delete-body-dialog.md``.
+        """
+        from .delete_body import DeleteBodyDialog
+
+        return DeleteBodyDialog.open(self, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
