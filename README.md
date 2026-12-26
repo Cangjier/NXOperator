@@ -62,6 +62,16 @@ Tested against **Designcenter / NX 2606** on Windows 11 (1832×1026 desktop).
   (Move Behavior, Overflow Behavior, Step Face, Preview), `footer`,
   `dialog_options` and the standard Vector / Point dialogs opened from the
   vector and point rows. See [`docs/nx-move-face-dialog.md`](docs/nx-move-face-dialog.md).
+- **Move Object dialog objects** - `op.open_move_object()` returns a
+  `MoveObjectDialog` for the NX 2606 **Move Object** command: `objects`
+  (`Select Object (n)` multi-select), `transform` (Motion with all ten modes,
+  the dynamic Vector / Point / CSYS rows and their standard dialogs, Distance
+  / Angle / Delta XYZ values, Reference, Specify Orientation and Move Handles
+  Only), `result` (Move Original / Copy Original, Layer Option, divisions and
+  Number of Non-associative Copies), `settings` (Move Parents, Associative,
+  Update Dependent Features, Create Trace Lines), `preview`, `footer` and
+  `dialog_options` (gear menu, Reset, Collapse Dialog, Help, Close). See
+  [`docs/nx-move-object-dialog.md`](docs/nx-move-object-dialog.md).
 - **Pull Face dialog objects** — `op.open_pull_face()` returns a `PullFaceDialog`
   for the NX 2606 **Pull Face** command: `face` (`Select Face (n)` row and the
   viewport `Single Face` / `Region Boundary Faces` rule HUD, its `Chain
