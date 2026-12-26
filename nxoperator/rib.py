@@ -15,8 +15,9 @@ and contains:
 * **Cap** (collapsible, perpendicular walls only) - ``Geometry``
   (From Section / From Selected) and ``Offset``; From Selected adds a face
   chain / datum plane selection row.
-* **Draft** (collapsible, perpendicular walls only) - ``Draft`` (From Cap)
-  and ``Angle`` (0..89 degrees).
+* **Draft** (collapsible, perpendicular walls only) - ``Draft`` dropdown
+  (``None`` default / ``From Cap``) and ``Angle`` (0..89 degrees, shown only
+  after ``From Cap`` is selected).
 * **Footer** - ``Preview``, ``Show Result``, ``OK``, ``Apply``, ``Cancel``.
 * **Title bar** - the menu with Rib (Less)/(More), Dialog Options, Save
   Favorite, Save Favorite As..., Collapse Dialog, Reset, Help, plus Help / Close.
@@ -52,10 +53,13 @@ is used::
 
 from __future__ import annotations
 
+import os
 import re
+import tempfile
 import time
 from typing import TYPE_CHECKING, Sequence
 
+from .measure import read_png
 from .trim import (
     TrimCheck,
     TrimChoice,
@@ -105,7 +109,7 @@ RIB_DIMENSIONS = ("Symmetric", "Asymmetric")
 
 RIB_CAP_GEOMETRY = ("From Section", "From Selected")
 
-RIB_DRAFT_TYPES = ("From Cap",)
+RIB_DRAFT_TYPES = ("None", "From Cap")
 
 RIB_BODY_RULES = ("Single Body",)
 
@@ -134,6 +138,42 @@ class RibSelection(TrimSelection):
     """A ``Select Body (n)`` / ``Select Curve (n)`` row."""
 
 
+class RibCheck(TrimCheck):
+    """A Rib checkbox (Combine Rib with Target).
+
+    The Rib dialog's checkbox glyph is drawn at about x = window.x + 19 and is
+    vertically centred on the row.  The checked state carries a teal check
+    stroke inside the glyph; the generic Trim blue-pixel heuristic counted the
+    box border and read an unchecked box as checked.  Clicking the centre and
+    reading the interior check stroke makes both ``checked()`` and
+    ``set_checked()`` reliable.
+    """
+
+    def _checkbox_point(self, line: "OcrLine") -> tuple[int, int]:
+        window = self.window
+        return (window.rect.x + 19, line.y + line.height // 2)
+
+    def checked(self) -> bool:
+        line = self.line()
+        x, y = self._checkbox_point(line)
+        path = os.path.join(tempfile.gettempdir(), "nxoperator-rib-check.png")
+        self.window.focus()
+        self.op.screenshot_full(path)
+        try:
+            image = read_png(path)
+        except Exception:
+            return False
+        for dx, dy in ((0, 0), (-2, 0), (2, 0), (0, -2), (0, 2),
+                       (-2, -2), (2, -2), (-2, 2), (2, 2)):
+            try:
+                r, g, b = image.pixel(int(x + dx), int(y + dy))
+            except Exception:
+                continue
+            if r < 180 and g > 140 and b > 150:
+                return True
+        return False
+
+
 class RibWalls(_TrimPart):
     """The **Walls** group: wall direction, Reverse Rib Side and thickness."""
 
@@ -145,9 +185,14 @@ class RibWalls(_TrimPart):
 
     def _option_line(self, needle: str) -> "OcrLine":
         key = _label_key(needle)
-        for line in self.lines():
-            if key in _label_key(line.text):
-                return line
+        short = {"reverse": "reverse"}.get(key, key)
+        for attempt in range(4):
+            lines = self.lines()
+            for line in lines:
+                seen = _label_key(line.text)
+                if key in seen or (key == "reverseribside" and short in seen):
+                    return line
+            self.op.wait(0.4)
         raise LookupError("Rib Wall option %r not found" % needle)
 
     def mode(self) -> str:
@@ -164,6 +209,10 @@ class RibWalls(_TrimPart):
         self.window.focus()
         self.op.click(line.x + 12, line.y + line.height // 2)
         self.op.wait(0.8)
+        # Move off the radio button so its large tooltip does not cover the
+        # Reverse Rib Side row when the next control is read through OCR.
+        self.op.move(400, 900)
+        self.op.wait(0.3)
         self._mode = canonical
         return canonical
 
@@ -181,6 +230,8 @@ class RibWalls(_TrimPart):
         self.window.focus()
         self.op.click(*line.center)
         self.op.wait(0.6)
+        self.op.move(400, 900)
+        self.op.wait(0.2)
 
 
 class RibCap(TrimFold):
@@ -211,7 +262,7 @@ class RibCap(TrimFold):
 
 
 class RibDraft(TrimFold):
-    """The collapsible **Draft** group: Draft (From Cap) and Angle."""
+    """The collapsible **Draft** group: Draft (None / From Cap) and Angle."""
 
     _CHILD_LABELS = ("From Cap", "Angle")
 
@@ -220,6 +271,25 @@ class RibDraft(TrimFold):
         self.draft_type = TrimChoice(dialog, "Draft", RIB_DRAFT_TYPES,
                                      occurrence=1)
         self.angle = TrimValue(dialog, "Angle")
+
+    def expanded(self) -> bool:
+        lines = self.lines()
+        header = self.header(lines=lines)
+        # An expanded group shows a second "Draft" label (the type dropdown)
+        # below the group header, even while the value is still None.
+        return any(item.y > header.y and _label_key(item.text) == "draft"
+                   for item in lines)
+
+    def expand(self) -> None:
+        if self.expanded():
+            return
+        self.click()
+        self.op.wait(0.5)
+        if not self.expanded():
+            header = self.header()
+            self.window.focus()
+            self.op.click(header.x + 10, header.y + header.height // 2)
+            self.op.wait(0.5)
 
     def from_cap(self) -> None:
         self.expand()
@@ -328,7 +398,7 @@ class RibDialog:
         self.walls = RibWalls(self)
         self.dimension = self.walls.dimension
         self.thickness = self.walls.thickness
-        self.combine = TrimCheck(self, "Combine Rib with Target")
+        self.combine = RibCheck(self, "Combine Rib with Target")
         self.cap = RibCap(self)
         self.draft = RibDraft(self)
         self.footer = RibFooter(self)
@@ -345,6 +415,13 @@ class RibDialog:
             op.focus()
             op.chord("escape")
             op.wait(0.3)
+            # Put keyboard focus back into the graphics window; with a docked
+            # Part Navigator open, Ctrl+Space can otherwise land in the
+            # navigator search field and the Rib command never opens.
+            op.click(400, 900)
+            op.wait(0.2)
+            op.chord("escape")
+            op.wait(0.2)
             op.invoke_search_command("Rib")
             deadline = time.time() + max(timeout, 5.0)
             while time.time() < deadline:
@@ -400,20 +477,55 @@ class RibDialog:
     def select_target(self, x: int, y: int, *, settle: float = 1.0) -> int:
         return self.target.select_at(x, y, settle=settle)
 
-    def section_select_curves(self) -> None:
-        """Activate the right Section intent button (select existing curves)."""
+    def _section_icon_point(self, side: str) -> tuple[int, int]:
         self.refresh()
         rect = self.window.rect
+        if side == "right":
+            return (rect.x + rect.width - 35, rect.y + 149)
+        return (rect.x + rect.width - 63, rect.y + 149)
+
+    def _section_intent_active(self, side: str) -> bool:
+        """Whether the given Section intent icon is the highlighted (active) one.
+
+        NX 2606 marks the active intent with an orange icon background
+        (RGB ~ 240,195,165); the inactive icon is white/blue.  Clicking the
+        active icon again toggles it off, which is what made a curve pick open
+        a fresh Sketch Section, so only click when the wanted intent is not
+        active.
+        """
+        x, y = self._section_icon_point(side)
+        path = os.path.join(tempfile.gettempdir(), "nxoperator-rib-icon.png")
+        self.op.screenshot_full(path)
+        try:
+            r, g, b = read_png(path).pixel(int(x), int(y))
+        except Exception:
+            return False
+        return r > 200 and r - b > 40 and g > 150
+
+    def section_intent(self) -> str | None:
+        """The currently highlighted Section intent: ``curve``, ``sketch`` or None."""
+        if self._section_intent_active("right"):
+            return "curve"
+        if self._section_intent_active("left"):
+            return "sketch"
+        return None
+
+    def section_select_curves(self) -> None:
+        """Activate the right Section intent button (select existing curves)."""
+        if self._section_intent_active("right"):
+            return
+        self.refresh()
         self.window.focus()
-        self.op.click(rect.x + rect.width - 35, rect.y + 149)
+        self.op.click(*self._section_icon_point("right"))
         self.op.wait(0.8)
 
     def section_sketch(self) -> None:
         """Activate the left Section intent button (Sketch Section)."""
+        if self._section_intent_active("left"):
+            return
         self.refresh()
-        rect = self.window.rect
         self.window.focus()
-        self.op.click(rect.x + rect.width - 63, rect.y + 149)
+        self.op.click(*self._section_icon_point("left"))
         self.op.wait(0.8)
 
     def select_section(self, x: int, y: int, *, settle: float = 1.0) -> int:
