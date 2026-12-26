@@ -86,10 +86,11 @@ mc.footer.ok()
 4. `Reset` keeps the selected Motion Face / Stationary Face but clears the
    Motion Group added faces and the preview; `OK` / `Apply` become disabled
    until the result is shown again.
-5. `Apply` creates the face-relation feature, **clears all three selections**
-   and keeps the dialog open. `Cancel` closes the dialog; the applied feature
-   remains. `OK` creates the feature and closes the dialog. Undo (`Ctrl+Z`)
-   restores the original geometry.
+5. `Apply` creates the face-relation feature and keeps the dialog open (the
+   captured run still showed `Select Face (1)` for Motion Face / Stationary
+   Face / Motion Group afterwards). `Cancel` then closes the dialog and the
+   applied feature remains. `OK` creates the feature and closes the dialog.
+   Undo (`Ctrl+Z`) restores the original geometry.
 6. A motion face whose edges cannot adapt to the stationary face produces a
    floating `Alert Dialog`:
    `A face does not intersect properly and its edges cannot adapt. Attempt

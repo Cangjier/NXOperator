@@ -584,8 +584,11 @@ class MakeCoplanarHudOptions(_TrimPart):
         if line is not None:
             self.op.click(*line.center)
         else:
-            self.window.focus()
-            self.op.chord("f4")
+            # The small window has no reliable OCR for its title-bar close
+            # button (PrintWindow returns the parent frame here), so use the
+            # measured title-bar X.
+            self.op.click(self.window.rect.x + self.window.rect.width - 18,
+                          self.window.rect.y + 12)
         self.op.wait(0.8)
 
     def __enter__(self) -> "MakeCoplanarHudOptions":
