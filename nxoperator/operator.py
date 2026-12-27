@@ -2011,6 +2011,33 @@ class NXOperator:
 
         return MakeCoaxialDialog.open(self, timeout=timeout)
 
+    def open_fit_curve(self, *, timeout: float = 30.0):
+        """Return the open NX 2606 Fit Curve dialog, opening it if needed.
+
+        The command lives on the Curve ribbon: ``Home`` -> ``Curve`` ->
+        ``Advanced`` -> ``More`` -> ``Fit Curve``.  The returned
+        :class:`nxoperator.fit_curve.FitCurveDialog` exposes the command as
+        objects: ``type`` (Fit Spline / Fit Line / Fit Circle / Fit Ellipse
+        plus Show Shortcuts), ``target`` (Source: Infer / Specified Points /
+        Chained Points / Curve / Face / Facet Body, the ``Select Object (n)``
+        row and Edit Fit Points), ``point_constraints`` (Specify Constraints,
+        End Constraints with Start / End, Specify Tangent, Reverse
+        Direction), ``projection`` (XC / YC / ZC / Normal / View / Vector),
+        ``parameterization`` (Method: Degree and Segments / Degree and
+        Tolerance / Template Curve, Degree, Segments, Tolerance, Closed,
+        Uniform Segments, Select Template Curve, Keep Template Curve
+        Selected), ``results`` (Number of Poles, Number of Segments, Maximum
+        Error, Average Error, Radius / Major Radius / Minor Radius and
+        Reverse Direction), ``extension`` (Symmetric, Start, End), ``settings``
+        (Associative, Automatic Point Rejection, Rejection Threshold),
+        ``fit_conditions`` (Radius, Closed for Fit Circle / Fit Ellipse),
+        ``footer`` (OK / Apply / Cancel) and ``dialog_options`` (gear menu,
+        Reset, Help, Close).  See ``docs/nx-fit-curve-dialog.md``.
+        """
+        from .fit_curve import FitCurveDialog
+
+        return FitCurveDialog.open(self, timeout=timeout)
+
     def open_divide_face(self, *, timeout: float = 8.0):
         """Return the open NX 2606 Divide Face dialog, opening it if needed.
 

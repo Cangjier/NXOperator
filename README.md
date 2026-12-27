@@ -194,6 +194,23 @@ ooter, dialog_options and the viewport hud. See [docs/nx-thread-dialog.md](docs/
   Chain Between / Tangent Angle Options window) and `dialog_options` (gear
   menu, favorites, Collapse Dialog, Reset, Help).  See
   [`docs/nx-make-coaxial-dialog.md`](docs/nx-make-coaxial-dialog.md).
+- **Fit Curve dialog objects** - `op.open_fit_curve()` returns a
+  `FitCurveDialog` for the NX 2606 **Home > Curve > Advanced > More > Fit
+  Curve** command: `type` (Fit Spline / Fit Line / Fit Circle / Fit Ellipse
+  and Show Shortcuts), `target` (Source: Infer / Specified Points / Chained
+  Points / Curve / Face / Facet Body, `Select Object (n)`, Edit Fit Points),
+  `point_constraints` (Specify Constraints, End Constraints: Start / End,
+  Specify Tangent, Reverse Direction), `projection` (XC / YC / ZC / Normal /
+  View / Vector), `parameterization` (Method: Degree and Segments / Degree
+  and Tolerance / Template Curve, Degree, Segments, Tolerance, Closed,
+  Uniform Segments, Select Template Curve, Keep Template Curve Selected),
+  `results` (Number of Poles, Number of Segments, Maximum Error, Average
+  Error, Radius / Major Radius / Minor Radius, Reverse Direction), `extension`
+  (Symmetric, Start / End None / By Value / By Point), `settings`
+  (Associative, Automatic Point Rejection, Rejection Threshold),
+  `fit_conditions` (Radius, Closed for Fit Circle / Fit Ellipse), `footer`
+  (OK / Apply / Cancel) and `dialog_options` (gear menu, Reset, Help,
+  Close).  See [`docs/nx-fit-curve-dialog.md`](docs/nx-fit-curve-dialog.md).
 
 ## Install
 
