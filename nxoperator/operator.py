@@ -2130,6 +2130,30 @@ class NXOperator:
 
         return BossDialog.open(self, timeout=timeout)
 
+    def open_pocket(self, type: str = "Cylindrical", *, timeout: float = 20.0):
+        """Return the NX 2606 **Pocket (Legacy)** command panel.
+
+        Pocket is a legacy command removed from the ribbon by default; open it
+        through the Ctrl+Space search query ``Pocket (Legacy)``.  The returned
+        :class:`nxoperator.pocket.PocketDialog` exposes the whole command:
+        ``chooser()`` (``Cylindrical`` / ``Rectangular`` / ``General``),
+        ``select_type(name)``, ``name()``, ``placement()`` (``Solid Face`` /
+        ``Datum Plane`` rows and ``select_at``), ``parameters()`` (Cylindrical
+        ``Pocket Diameter`` / ``Depth`` / ``Floor Radius`` / ``Taper Angle``;
+        Rectangular ``Length`` / ``Width`` / ``Depth`` / ``Corner Radius`` /
+        ``Floor Radius`` / ``Taper Angle``), ``positioning()`` (nine method
+        icons ``Horizontal`` / ``Vertical`` / ``Parallel`` / ``Perpendicular``
+        / ``Parallel at Distance`` / ``Angular`` / ``Point onto Point`` /
+        ``Point onto Line`` / ``Line onto Line``, ``reverse_normal``, footer),
+        ``method()`` (method windows, reference rows, ``Set Arc Position``,
+        target picks, footer) and ``general()`` (the separate ``General
+        Pocket`` panel).  ``footer()`` gives OK / Apply / Back / Cancel for
+        the current stage.  See ``docs/nx-pocket-dialog.md``.
+        """
+        from .pocket import PocketDialog
+
+        return PocketDialog.open(self, type, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
