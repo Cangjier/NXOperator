@@ -98,6 +98,7 @@ __all__ = [
     "BossMenu",
     "BossFavoriteDialog",
     "BossCheck",
+    "BossReverseSide",
 ]
 
 BOSS_TITLE = "Boss"
@@ -176,7 +177,41 @@ def _norm(text: str) -> str:
 
 
 class BossCheck(TrimCheck):
-    """A Boss checkbox (Reverse Side, enabled only for a datum plane)."""
+    """A Boss checkbox."""
+
+
+class BossReverseSide(TrimCheck):
+    """The **Reverse Side** button.
+
+    Unlike a check box this control is a push button that flips the temporary
+    direction vector of a datum-plane placement.  `checked()` therefore has no
+    meaning; use `enabled()` (the label is black when the placement face is a
+    datum plane and grey when it is a solid face) and `press()` / `toggle()`.
+    """
+
+    def enabled(self) -> bool:
+        line = self.line()
+        shot = self.op.screenshot(window=self.window)
+        rect = self.window.rect
+        dark = 0
+        for y in range(line.y, line.y + line.height, 2):
+            for x in range(line.x - 6, line.x + line.width + 6, 2):
+                try:
+                    r, g, b = shot.pixel(x - rect.x, y - rect.y)
+                except Exception:
+                    continue
+                if r < 120 and g < 120 and b < 120:
+                    dark += 1
+        return dark >= 3
+
+    def press(self, *, settle: float = 0.7) -> None:
+        line = self.line()
+        self.window.focus()
+        self.op.click(line.x + line.width // 2, line.y + line.height // 2)
+        self.op.wait(settle)
+
+    def toggle(self) -> None:
+        self.press()
 
 
 class BossMenu(TrimMenu):
@@ -493,7 +528,7 @@ class BossDialog:
         self.diameter = TrimValue(self, "Diameter")
         self.height = TrimValue(self, "Height")
         self.taper_angle = TrimValue(self, "Taper Angle")
-        self.reverse_side = BossCheck(self, "Reverse Side")
+        self.reverse_side = BossReverseSide(self, "Reverse Side")
         self.footer = BossFooter(self)
         self.dialog_options = BossDialogOptions(self)
         self.positioning = BossPositioning(self)

@@ -68,7 +68,7 @@ pressing Enter refreshes the preview.
 | `boss.diameter` | `TrimValue`: `set(v)`, `value()`. |
 | `boss.height` | `TrimValue`: `set(v)`, `value()`. |
 | `boss.taper_angle` | `TrimValue`: `set(v)` (positive or negative, 0 = vertical wall), `value()` (a bare `0` may OCR as `None`). |
-| `boss.reverse_side` | `TrimCheck`: `checked()`, `set_checked(bool)`, `toggle()`.  Only enabled when the placement face is a datum plane. |
+| `boss.reverse_side` | `BossReverseSide` (a push button, not a check box): `enabled()` reads the label colour (black for a datum-plane placement, grey for a solid face), `press()` / `toggle()` flip the direction vector and rebuild the preview. |
 | `boss.positioning` | `choose("Horizontal" / "Vertical" / "Parallel" / "Perpendicular" / "Point onto Point" / "Point onto Line")` and aliases `horizontal()`, `vertical()`, `parallel()`, `perpendicular()`, `point_onto_point()`, `point_onto_line()`; `reference(name)`; `select_reference_at(x, y)`; `select_target_at(x, y)`; `expression` (`BossExpression`: `set(v)`, `value()`, `field_point()`); `ok()` / `apply()` / `back()` / `cancel()`; `method()` (read from the status prompt). |
 | `boss.footer` | `TrimFooter`: `ok()`, `apply()`, `cancel()` for the current stage. |
 | `boss.dialog_options` | `open_menu()` (gear menu rows: `Collapse Dialog`, `Help`), `collapse()`, `expand()`, `close()`, `help()`. |
@@ -89,6 +89,17 @@ pressing Enter refreshes the preview.
 
 ## Positioning behaviour observed on NX 2606
 
+* **Absolute datum plane / Target Solid**: NX 2606 shows a second Selection
+  Steps icon (Target Solid) only when the placement face is an *absolute*
+  datum plane and more than one solid exists.  With an associative datum
+  plane created **At Distance** from a face, `Boss` accepts the plane
+  (Filter `Datum Plane`), enables **Reverse Side** and shows the prompt
+  `Use Reverse Side to change feature side`; no Target Solid step appears.
+  On this NX 2606 build an absolute `XC-YC Plane` (reference `Absolute`,
+  distance 60) could be selected in the viewport outside Boss and showed
+  the Datum Plane context toolbar, but the Boss Placement Face step did
+  not accept clicks on it with Filter `Datum Plane` or `Any`; the
+  Target Solid step could therefore not be reached in the work-3 capture.
 * **Perpendicular** (default): the status prompt asks for a target edge or
   datum.  After the pick, the panel keeps the method armed, shows the new
   dimension's default `Current Expression` (`1`), and lets you type the
