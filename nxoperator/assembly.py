@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import re
 import time
+from dataclasses import dataclass
 from typing import Iterable, Sequence
 
 __all__ = [
@@ -33,12 +34,33 @@ __all__ = [
     "confirm_add_component",
     "answer_fix_constraint",
     "add_component_from_loaded",
+    "NEW_PARENT_ASSEMBLY",
+    "NewParentAssemblyResult",
+    "NewParentAssembly",
 ]
+
+#: Ribbon label of the NX 2606 Assemblies > Base command.
+NEW_PARENT_ASSEMBLY = "New Parent Assembly"
 
 
 def _key(text: str) -> str:
     """Whitespace/case-insensitive comparison key (OCR splits words apart)."""
     return re.sub(r"\s+", "", text).lower()
+
+
+def _same_part(left: str, right: str) -> bool:
+    """Compare two OCR readings of a part tab, tolerating a dropped prefix.
+
+    Windows OCR sometimes crops the leading characters of a tab label (for
+    example ``anual.prt`` for ``nx_new_parent_manual.prt``).  Comparing only
+    letters and digits, one reading being a substring of the other means they
+    are the same open part.
+    """
+    a = re.sub(r"[^a-z0-9]", "", left.lower())
+    b = re.sub(r"[^a-z0-9]", "", right.lower())
+    if not a or not b:
+        return False
+    return a == b or a in b or b in a
 
 
 # Resource-bar icon offsets validated by hovering and reading the tooltip on
@@ -263,3 +285,245 @@ def add_component_from_loaded(op, filename: str, *, location: str = "WCS",
     confirm_add_component(op, dialog=dialog)
     if not answer_fix_constraint(op, yes=fix):
         op.wait(1.0)
+
+
+@dataclass(frozen=True)
+class NewParentAssemblyResult:
+    """What the NX 2606 **New Parent Assembly** command changed on screen.
+
+    ``previous`` and ``tabs`` are the part tabs (the ``*.prt`` labels below the
+    ribbon) before and after the command.  ``created`` is the new tab that
+    appeared (``assembly1.prt`` on a clean session, then ``assembly2.prt`` and
+    so on).  ``status`` is the status-bar sentence NX shows for the command.
+    """
+
+    previous: tuple[str, ...]
+    tabs: tuple[str, ...]
+    created: str | None
+    status: str
+
+    def to_dict(self) -> dict:
+        return {
+            "previous": list(self.previous),
+            "tabs": list(self.tabs),
+            "created": self.created,
+            "status": self.status,
+        }
+
+
+class NewParentAssembly:
+    """The NX 2606 **Assemblies > Base > New Parent Assembly** command as an object.
+
+    Unlike most commands this one has **no dialog**: a single click creates a
+    new parent assembly part (``assembly1.prt``), adds the displayed part as
+    its component and makes the parent the displayed part.  NX reports
+    ``Displayed part successfully added on original layer`` in the status bar.
+    Invoking it again wraps the new parent in ``assembly2.prt``, and so on.
+
+    The object reads the part tabs and the status bar through OCR and drives
+    the real ribbon entry::
+
+        op = NXOperator("Designcenter")
+        cmd = op.open_new_parent_assembly()
+        print(cmd.created)              # assembly1.prt
+        print(cmd.result.status)        # Displayed part successfully added ...
+
+    ``NewParentAssembly(op)`` only wraps the command; ``run()`` performs it and
+    returns the :class:`NewParentAssemblyResult`.  The class also guarantees
+    the Assemblies add-on application and its ribbon tab are enabled first
+    (the title-bar application dropdown carries Assemblies as a checkbox).
+    """
+
+    #: The ribbon tab that hosts the command.
+    APPLICATION = "Assemblies"
+    #: The ribbon group.
+    GROUP = "Base"
+
+    def __init__(self, op, *, label: str = NEW_PARENT_ASSEMBLY,
+                 settle: float = 1.5, timeout: float = 25.0):
+        self.op = op
+        self.label = label
+        self.settle = float(settle)
+        self.timeout = float(timeout)
+        self.previous: tuple[str, ...] = ()
+        self.created: str | None = None
+        self.status_text: str = ""
+        self.result: NewParentAssemblyResult | None = None
+
+    # -- perception -----------------------------------------------------
+    def tabs(self) -> tuple[str, ...]:
+        """Return the open part-file tabs under the ribbon, left to right."""
+        win = self.op.target
+        lines = [
+            line for line in self.op.ocr(full_screen=True)
+            if win.rect.y + 168 <= line.center[1] <= win.rect.y + 210
+        ]
+        names: list[str] = []
+        for line in lines:
+            text = re.sub(r"\s+", " ", line.text.replace("\u00d7", " ")).strip()
+            if not text.lower().endswith(".prt"):
+                continue
+            if not any(_same_part(text, known) for known in names):
+                names.append(text)
+        return tuple(names)
+
+    def status(self) -> str:
+        """Return the status-bar sentence after the command (OCR)."""
+        win = self.op.target
+        lines = [
+            line for line in self.op.ocr(full_screen=True)
+            if win.rect.y + win.rect.height - 55 <= line.center[1] <= win.rect.y + win.rect.height - 12
+            and line.center[0] < win.rect.x + win.rect.width - 300
+        ]
+        return " ".join(line.text.strip() for line in lines if line.text.strip())
+
+    def _top_lines(self):
+        win = self.op.target
+        return [
+            line for line in self.op.ocr(full_screen=True)
+            if line.center[1] < win.rect.y + 180
+        ]
+
+    def _ribbon_tab(self, lines=None):
+        win = self.op.target
+        lines = lines if lines is not None else self._top_lines()
+        return next(
+            (
+                line for line in lines
+                if _key(line.text) == _key(self.APPLICATION)
+                and win.rect.y + 25 <= line.center[1] <= win.rect.y + 70
+                and line.center[0] < win.rect.x + 700
+            ),
+            None,
+        )
+
+    def _command_line(self, lines=None):
+        win = self.op.target
+        lines = lines if lines is not None else self._top_lines()
+        return next(
+            (
+                line for line in lines
+                if _key(line.text) == _key(self.label)
+                and win.rect.y + 55 <= line.center[1] <= win.rect.y + 155
+            ),
+            None,
+        )
+
+    # -- entry points ---------------------------------------------------
+    def _enable_application(self, *, settle: float | None = None) -> None:
+        """Tick Assemblies in the title-bar application dropdown."""
+        win = self.op.target
+        self.op.click(int(win.rect.x + 1144), int(win.rect.y + 30))
+        self.op.wait(1.2)
+        lines = self.op.ocr(full_screen=True)
+        item = next(
+            (
+                line for line in lines
+                if _key(line.text) == _key(self.APPLICATION)
+                and win.rect.x + 900 <= line.center[0] <= win.rect.x + 1330
+                and win.rect.y <= line.center[1] <= win.rect.y + 360
+            ),
+            None,
+        )
+        if item is None:
+            raise LookupError(
+                "the %r add-on application was not found in the application dropdown"
+                % self.APPLICATION
+            )
+        # The Assemblies entry carries a check box about 40 px left of its label.
+        self.op.click(int(item.center[0] - 40), int(item.center[1]))
+        self.op.wait(1.2)
+        # NX keeps the dropdown open after toggling; clicking the viewport
+        # dismisses it without undoing the application switch.
+        self.op.click(int(win.rect.x + 900), int(win.rect.y + 700))
+        self.op.wait(2.0 if settle is None else settle)
+
+    def _ensure_ribbon(self) -> None:
+        win = self.op.target
+        lines = self._top_lines()
+        if self._ribbon_tab(lines) is None:
+            self._enable_application()
+            lines = self._top_lines()
+        tab = self._ribbon_tab(lines)
+        if tab is None:
+            raise LookupError("the %r ribbon tab did not appear" % self.APPLICATION)
+        self.op.click(int(tab.center[0]), int(tab.center[1]))
+        self.op.wait(1.5)
+        if self._command_line() is None:
+            lines = self._top_lines()
+            # The command is only visible while the Assemblies tab is active.
+            tab = self._ribbon_tab(lines)
+            if tab is not None:
+                self.op.click(int(tab.center[0]), int(tab.center[1]))
+                self.op.wait(1.2)
+
+    # -- action ---------------------------------------------------------
+    def run(self, *, settle: float | None = None) -> NewParentAssemblyResult:
+        """Click New Parent Assembly and wait for the new parent part tab."""
+        settle = self.settle if settle is None else settle
+        self.created = None
+        self.status_text = ""
+        self.previous = self._snapshot_tabs()
+        self._ensure_ribbon()
+        command = self._command_line()
+        if command is None:
+            self.op.invoke_search_command(self.label)
+            self.op.wait(1.0)
+            command = self._command_line()
+        if command is None:
+            raise LookupError(
+                "the %r command is not on the Assemblies ribbon or in the command search"
+                % self.label
+            )
+        self.op.click(int(command.center[0]), int(command.center[1]))
+        self.op.wait(settle)
+        deadline = time.time() + self.timeout
+        tabs = self.tabs()
+        created = self._new_tab(tabs)
+        while created is None and time.time() < deadline:
+            self.op.wait(0.4)
+            tabs = self.tabs()
+            created = self._new_tab(tabs)
+        self.created = created
+        self.status_text = self.status()
+        self.result = NewParentAssemblyResult(
+            previous=tuple(self.previous),
+            tabs=tuple(tabs),
+            created=created,
+            status=self.status_text,
+        )
+        return self.result
+
+    def _new_tab(self, tabs):
+        return next(
+            (
+                name for name in reversed(tabs)
+                if not any(_same_part(name, known) for known in self.previous)
+            ),
+            None,
+        )
+
+    def _snapshot_tabs(self) -> tuple[str, ...]:
+        """Read the tab strip, retrying once when Windows OCR blinks."""
+        tabs = self.tabs()
+        if tabs:
+            return tabs
+        if "Modeling" not in str(getattr(self.op.target, "title", "")):
+            return tabs
+        for _ in range(3):
+            self.op.wait(0.5)
+            tabs = self.tabs()
+            if tabs:
+                return tabs
+        raise LookupError("no open part tab could be read in the Modeling window")
+
+    def invoke(self, *, settle: float | None = None) -> NewParentAssemblyResult:
+        """Alias of :meth:`run`."""
+        return self.run(settle=settle)
+
+    @classmethod
+    def open(cls, op, *, settle: float = 1.5, timeout: float = 25.0) -> "NewParentAssembly":
+        """Invoke the command and return the finished command object."""
+        command = cls(op, settle=settle, timeout=timeout)
+        command.run()
+        return command

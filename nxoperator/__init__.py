@@ -6,6 +6,11 @@ keyboard only. It never imports an NX SDK.
 
 from .capture import Shot
 from .actions import ShortcutBook, UiAction, UiShortcut
+from .assembly import (
+    NEW_PARENT_ASSEMBLY,
+    NewParentAssembly,
+    NewParentAssemblyResult,
+)
 from .chamfer import (
     CHAMFER_CROSS_SECTIONS,
     CHAMFER_LOCATIONS,
@@ -2725,3 +2730,9 @@ __all__ += [
 ]
 
 __version__ = "0.5.0"
+
+__all__ += [
+    "NEW_PARENT_ASSEMBLY",
+    "NewParentAssembly",
+    "NewParentAssemblyResult",
+]

@@ -2777,6 +2777,34 @@ class NXOperator:
 
         return ExtractGeometryDialog.open(self, timeout=timeout)
 
+    def open_new_parent_assembly(self, *, settle: float = 1.5, timeout: float = 25.0):
+        """Click Assemblies > Base > New Parent Assembly and wrap the result.
+
+        Unlike the dialog commands this NX 2606 command has no dialog: one
+        click creates a new parent assembly part (``assembly1.prt``), adds the
+        displayed part to it as a component on its original layer, and makes
+        the parent the displayed part.  The returned
+        :class:`nxoperator.assembly.NewParentAssembly` object records the part
+        tabs before and after the command and the NX status-bar sentence:
+
+        * ``previous`` / ``tabs`` - open ``*.prt`` tabs before and after;
+        * ``created`` - the new ``assembly<N>.prt`` tab;
+        * ``status`` - ``Displayed part successfully added on original layer``;
+        * ``result`` - the same fields as a :class:`NewParentAssemblyResult`;
+        * ``run()`` / ``invoke()`` - perform the command again;
+        * ``tabs()`` / ``status()`` - read the current window.
+
+        The helper first ticks **Assemblies** in the title-bar application
+        dropdown when the ribbon tab is not enabled, then activates the
+        Assemblies tab and falls back to the Ctrl+Space command search.  The
+        new parent is unsaved until the ordinary Save command is used.  Invoke
+        it again to stack another parent (``assembly2.prt`` wrapping
+        ``assembly1.prt``).  See ``docs/nx-new-parent-assembly.md``.
+        """
+        from .assembly import NewParentAssembly
+
+        return NewParentAssembly.open(self, settle=settle, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
