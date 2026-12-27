@@ -2368,6 +2368,7 @@ from .boss import (
     BossMenu,
     BossFavoriteDialog,
     BossCheck,
+    BossReverseSide,
 )
 
 __all__ += [
@@ -2392,6 +2393,7 @@ __all__ += [
     "BossMenu",
     "BossFavoriteDialog",
     "BossCheck",
+    "BossReverseSide",
 ]
 
 __version__ = "0.5.0"

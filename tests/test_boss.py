@@ -60,6 +60,7 @@ class BossObjectTests(unittest.TestCase):
             BossMenu,
             BossPlacement,
             BossPositioning,
+            BossReverseSide,
             BossTargetSolid,
         )
 
