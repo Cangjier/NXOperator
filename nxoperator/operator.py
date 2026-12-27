@@ -2064,6 +2064,31 @@ class NXOperator:
 
         return FitCurveDialog.open(self, timeout=timeout)
 
+    def open_bridge_curve(self, *, timeout: float = 30.0):
+        """Return the open NX 2606 Bridge Curve dialog, opening it if needed.
+
+        The command lives on the Curve ribbon: ``Curve`` -> ``Derived`` ->
+        ``Bridge`` (also reachable through the Ctrl+Space command search).
+        The returned :class:`nxoperator.bridge_curve.BridgeCurveDialog`
+        exposes the command as objects: ``start_object`` / ``end_object``
+        (Section / Object / Datum / Vector radio mode and the
+        ``Select Curve (n)`` / ``Select Object (n)`` / ``Specify Vector``
+        row), ``connectivity`` (Start / End tabs, Continuity G0-G3, Position
+        Location and % Value, Direction Tangent / Perpendicular, Reverse
+        Direction), ``constraint_faces`` (Select Face), ``radius_constraint``
+        (Method; disabled for curve sections), ``shape_control`` (Method:
+        Tangent Magnitude / Depth and Skew / Template Curve with Start, End,
+        Depth, Skew and Select Curve), ``settings`` (Associative, Use
+        Nearest Point on Section, Distance Tolerance), ``microposition``
+        (Rate), ``hud`` (rule dropdown and Selection options), ``footer``
+        (OK / Apply / Cancel) and ``dialog_options`` (gear menu, Dialog
+        Options Less/More, Reset, Help, Close).  See
+        ``docs/nx-bridge-curve-dialog.md``.
+        """
+        from .bridge_curve import BridgeCurveDialog
+
+        return BridgeCurveDialog.open(self, timeout=timeout)
+
     def open_divide_face(self, *, timeout: float = 8.0):
         """Return the open NX 2606 Divide Face dialog, opening it if needed.
 
