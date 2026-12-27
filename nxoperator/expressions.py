@@ -837,7 +837,7 @@ class FeatureExpressions(_Part):
         exp.footer.apply()
     """
 
-    RAIL_CANDIDATES = ((32, 338), (32, 353), (32, 323), (32, 368), (32, 375))
+    RAIL_CANDIDATES = ((32, 338), (32, 322), (32, 305), (32, 353), (32, 368))
 
     # ------------------------------------------------------------------ view
     def show_value(self) -> str:
@@ -919,12 +919,16 @@ class FeatureExpressions(_Part):
             return
         for x, y in self.RAIL_CANDIDATES:
             self.op.move(x, y)
-            self.op.wait(1.2)
-            tip = self.op.ocr(region=(35, max(0, y - 30), 340, 120))
+            self.op.wait(2.0)
+            tip = self.op.ocr(region=(30, max(0, y - 40), 420, 200))
             if any("part navigator" in line.text.lower() for line in tip):
                 self.op.click(x, y)
                 self.op.wait(3.0)
                 if self.part_navigator_visible():
+                    # move off the rail so the tooltip no longer covers the
+                    # first feature rows when they are read with OCR
+                    self.op.move(600, 800)
+                    self.op.wait(0.5)
                     return
         raise LookupError("Feature Expressions: Part Navigator did not open")
 
@@ -954,6 +958,8 @@ class FeatureExpressions(_Part):
         """
         self.open_part_navigator()
         wanted = _feature_key(name)
+        self.op.move(600, 800)
+        self.op.wait(0.3)
         for _ in range(4):
             for line in self.op.ocr(region=(0, 205, 390, 345)):
                 key = _feature_key(line.text)
@@ -978,8 +984,8 @@ class FeatureExpressions(_Part):
         # the neighbouring part tab's X would close the part instead.
         for x, y in self.RAIL_CANDIDATES:
             self.op.move(x, y)
-            self.op.wait(1.2)
-            tip = self.op.ocr(region=(35, max(0, y - 30), 340, 120))
+            self.op.wait(2.0)
+            tip = self.op.ocr(region=(30, max(0, y - 40), 420, 200))
             if any("part navigator" in line.text.lower() for line in tip):
                 self.op.click(x, y)
                 self.op.wait(1.8)
