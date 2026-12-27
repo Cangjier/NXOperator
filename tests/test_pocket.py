@@ -83,6 +83,9 @@ class PocketObjectTests(unittest.TestCase):
         self.assertEqual(POCKET_GENERAL_BUTTONS, ("OK", "Apply", "Cancel"))
         self.assertIn("Pocket", POCKET_TITLES)
         self.assertIn("General Pocket", POCKET_TITLES)
+        self.assertIn("Identify Solid Face", POCKET_TITLES)
+        self.assertEqual(POCKET_STATUS["identify"],
+                         "Select cylindrical or conical face")
 
     def test_dialog_classes_are_importable(self) -> None:
         from nxoperator import (  # noqa: F401
