@@ -2103,6 +2103,33 @@ class NXOperator:
 
         return RibDialog.open(self, timeout=timeout)
 
+    def open_boss(self, *, timeout: float = 20.0):
+        """Return the NX 2606 **Boss (Legacy)** command panel.
+
+        Boss is a legacy command removed from the ribbon by default; open it
+        through the Ctrl+Space search query ``Boss (Legacy)`` (the plain
+        query ``Boss`` lists it under *Suggested Commands*).  The returned
+        :class:`nxoperator.boss.BossDialog` exposes the whole command:
+        ``placement`` (``select_at`` picks the placement face and then the
+        placement point, ``select_face`` / ``select_point`` aliases),
+        ``target_solid`` (datum-plane placement with several solids),
+        ``filter`` (Any / Face / Datum Plane), ``diameter`` / ``height`` /
+        ``taper_angle`` (``TrimValue``), ``reverse_side`` (``TrimCheck``,
+        enabled only for a datum plane), ``footer`` (OK / Apply / Cancel),
+        ``positioning`` (the Positioning stage: six method icons
+        ``horizontal`` / ``vertical`` / ``parallel`` / ``perpendicular`` /
+        ``point_onto_point`` / ``point_onto_line``, ``reference(name)`` for
+        the End Point / Solid Face / Datum Axis / Datum Plane / opposite
+        reference rows, ``select_reference_at`` / ``select_target_at`` and
+        ``expression`` for the Current Expression value), ``prompt`` /
+        ``warning`` for the status bar, ``dialog_options`` (gear menu,
+        favorites, collapse, Reset, Help, Close) and ``stage`` / ``exists``.
+        See ``docs/nx-boss-dialog.md``.
+        """
+        from .boss import BossDialog
+
+        return BossDialog.open(self, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
