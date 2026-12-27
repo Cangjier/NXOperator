@@ -71,10 +71,33 @@ dialog, the HUD and the viewport, and real keyboard entry.
 
 ## Mapping to AI-CAD
 
-`web/app/src/commandWindows/CurveWindow.tsx` handles `curve-helix`,
-`curve-intersection`, `curve-shadow`, `curve-trim`, ... but has no
-`curve-bridge` branch; `web/app/src/nxRibbon.ts` still lists `Bridge Curve`
-in `CURVE_TITLES` and the Curve ribbon.  Opened from the ribbon, the command
-falls through to the generic curve-list panel (no start/end picker, no
-Continuity / Shape Control) and there is no `bridgeCurve` feature kind in
-`kernel/api/document_base.xl.md`.  See `../ai-cad` issue for Bridge Curve.
+AI-CAD has a working **Bridge Curve** command (`curve-bridge`, Curve > Derived >
+Bridge Curve) that creates bridge curve records through the kernel
+(`kernel/curve/curve_state.xl.md`, the `bridge` branch).  The develop UI
+(`web/app/src/curveCommands.ts`, native `<select data-field>` controls) exposes:
+
+* **Start Object / End Object** - `Select Curve` picker, `Select existing curve`
+  dropdown and a `Reverse Direction` check box (no Section / Object / Datum /
+  Vector modes).
+* **Connectivity** - a Start and an End dropdown with G0 (Position), G1
+  (Tangent), G2 (Curvature) and G3 (Flow).
+* **Shape Control** - `Method` (only Tangent Magnitude) with `Start` / `End`
+  tension values.
+* **Settings** - only `Name`.
+* **Footer** - `Preview`, `Show Result`, `OK`, `Apply`, `Cancel`.
+
+This was verified by operating the real AI-CAD page (not only reading source):
+with `line-1`, `line-2` and `spline-3` the Start/End selections, G0/G1/G2/G3,
+Tangent Magnitude 0.5/2, Reverse Direction, Preview, Show Result, Apply, Cancel
+and OK all work and create `bridge-4` ... `bridge-10` curve records; Apply
+keeps the dialog open, Cancel writes nothing, OK creates and closes.  The
+manual is published in release tag `ai-cad` as `ai-cad-bridge-curve-manual.zip`.
+
+Still missing compared with the NX 2606 dialog wrapped here: the Section /
+Object / Datum / Vector modes, Connectivity Position (Location, % Value,
+Through Point) and Direction (Tangent / Perpendicular), Constraint Faces,
+Radius Constraint, Shape Control Depth and Skew / Template Curve, Settings
+Associative / Use Nearest Point on Section / Distance Tolerance, Microposition,
+the viewport selection HUD and the title-bar gear menu (Dialog Options
+Less/More, Hide Collapsed Groups, Save Favorite (As...), Collapse Dialog,
+Reset, Help, Undo).  These are collected in ai-cad issue #873 (label work-3).
