@@ -2121,6 +2121,35 @@ class NXOperator:
             return menu
         return menu.open(format, timeout=timeout)
 
+    def open_import(self, format: str | None = None, *, timeout: float = 40.0):
+        """Return the NX 2606 **File > Import** flyout, or one import dialog.
+
+        Without ``format`` this returns
+        :class:`nxoperator.nx_import.ImportMenu`: the File tab, the ``Import``
+        entry and its 28 :class:`nxoperator.nx_import.ImportFormat` commands
+        (Part, Parasolid, CGM, VRML, AutoCAD DXF/DWG, AutoCAD Block, I-deas
+        Symbol, Points from File, STL, 3MF, OBJ, IFC, REVIT, G3D, Rhino,
+        3DXML, Inventor, Geospatial Data, IGES, STEP203, STEP214, STEP242,
+        Steinbichler, CATIA V4, CATIA V5, Creo, ACIS, Simulation).
+        ``menu.open("step214")`` clicks the command and returns the matching
+        dialog object.
+
+        With ``format`` (a key such as ``"step214"``, ``"stl"``, ``"iges"`` or
+        a flyout label) the command is opened and its
+        :class:`nxoperator.nx_import.ImportDialog` subclass is returned:
+        ``tabs``, ``output`` (the input file path row), ``settings_file``,
+        ``import_to`` where the dialog offers it, option check boxes / numeric
+        fields / choice rows and the wizard footer (``ok()`` / ``apply()`` /
+        ``cancel()`` / ``back()`` / ``next()`` / ``finish()``).  See
+        ``docs/nx-import-dialog.md``.
+        """
+        from .nx_import import ImportMenu
+
+        menu = ImportMenu(self)
+        if format is None:
+            return menu
+        return menu.open(format, timeout=timeout)
+
     def open_fit_curve(self, *, timeout: float = 30.0):
         """Return the open NX 2606 Fit Curve dialog, opening it if needed.
 
