@@ -145,6 +145,7 @@ POCKET_TITLES = (
     "Set Arc Position",
     "Select Object",
     "General Pocket",
+    "Identify Solid Face",
 )
 
 #: The separate General Pocket command opened by the ``General`` entry.
@@ -221,6 +222,7 @@ POCKET_STATUS = {
     "positioning": "Choose Positioning method",
     "general": "Select placement faces of pocket.",
     "datum": "Select Datum Plane",
+    "identify": "Select cylindrical or conical face",
 }
 
 #: Warning shown in the Positioning stage until the position is complete.
@@ -401,6 +403,8 @@ class PocketDialog:
             return "arc_position"
         if title == "Select Object":
             return "select_object"
+        if title == "Identify Solid Face":
+            return "identify"
         if title in ("Horizontal Reference", "Vertical Reference"):
             return "reference"
         if title in POCKET_POSITIONING_METHODS:
@@ -864,11 +868,13 @@ class PocketMethod:
         return any(_label_key(line.text) == _label_key("Identify Solid Face")
                    for line in self.dialog.lines())
 
-    def identify_solid_face(self) -> None:
+    def identify_solid_face(self) -> str:
+        """Open the Identify Solid Face window (cylindrical / conical face)."""
         line = self.dialog.find("Identify Solid Face")
         self.dialog.window.focus()
         self.op.click(*line.center)
-        self.op.wait(0.8)
+        self.op.wait(0.9)
+        return self.dialog.stage()
 
     def references(self) -> list[str]:
         """Rows visible in the Horizontal / Vertical Reference chooser."""

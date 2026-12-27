@@ -60,6 +60,7 @@ pocket.footer().ok()                        # created at the initial position
 | `Parallel`, `Perpendicular`, `Parallel at Distance`, `Angular`, `Point onto Point`, `Point onto Line`, `Line onto Line` | Method windows: `Name`; `Identify Solid Face` only on `Parallel` and `Point onto Point`; `OK` / `Back` / `Cancel`.  After `OK` the status asks for `Select target object` (Parallel, Point onto Point) or `Select target edge/datum` (the other methods). |
 | `Select Object` | End Point / Datum Plane / reference picker: `Name`, `OK` / `Back` / `Cancel`, prompt such as `Select end point` or `Select Datum Plane`. |
 | `Set Arc Position` | `End Point` / `Arc Center` / `Tangent Point`, `OK` / `Back` / `Cancel`; shown after the tool edge of a circular pocket is picked.  Choosing a row commits the positioning. |
+| `Identify Solid Face` | Opened by the `Identify Solid Face` row of the `Parallel` / `Point onto Point` method windows: `Name`, `OK` / `Back` / `Cancel`; status `Select cylindrical or conical face`. |
 | `General Pocket` | `Selection Steps` icon grid; `Filter` (`Collector`); `Outline Alignment Method` (`Align Ends`); `Placement Radius`, `Floor Radius`, `Corner Radius` (each followed by a `Constant` method row); `Reverse Pocket Region`; `Attach Pocket` (checked); `Confirm Upon Apply`; `OK` / `Apply` / `Cancel`. |
 
 There is no gear menu / Reset / favourite in the legacy `Pocket` panel: the
@@ -85,7 +86,8 @@ title bar only carries `?` and `X`.
 | `pocket.help()` / `pocket.close_titlebar()` | The title-bar `?` and `X`. |
 
 `stage()` returns `type`, `placement`, `parameters`, `positioning`, `method`,
-`reference`, `select_object`, `arc_position`, `general` or `unknown`.
+`reference`, `select_object`, `arc_position`, `identify`, `general` or
+`unknown`.
 
 ## Observed option lists
 
