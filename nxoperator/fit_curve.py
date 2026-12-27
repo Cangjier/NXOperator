@@ -99,6 +99,10 @@ FIT_CURVE_GEAR_ITEMS = (
 
 _NUMBER = re.compile(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?")
 
+#: OCR glyphs that mean a checkbox is ticked on NX 2606.  ``]`` is excluded:
+#: OCR reads an *empty* checkbox as ``]`` at the left of the label.
+_FIT_CHECK_MARKS = "☑✔✓√"
+
 
 def _norm(text: str) -> str:
     return "".join(str(text).split()).lower()
@@ -169,7 +173,7 @@ class FitCurveCheck(_FitMixin, TrimCheck):
         # blue, so an empty checkbox read as ticked.  Keep the probe inside
         # the checkbox square only (about 15 px left of the label).
         line = self.line()
-        if any(ch in line.text for ch in _CHECK_MARKS):
+        if any(ch in line.text for ch in _FIT_CHECK_MARKS):
             return True
         shot = None
         screenshot = getattr(self.op, "screenshot", None)
@@ -203,6 +207,36 @@ class FitCurveValue(_FitMixin, TrimValue):
 
 class FitCurveSelection(_FitMixin, TrimSelection):
     """A ``Select ... (n)`` row."""
+
+
+class FitCurveTargetSelection(FitCurveSelection):
+    """The Target row; its label changes with Source.
+
+    NX 2606 shows ``Select Object (n)`` for Infer, ``Specify Points (n)`` for
+    Specified Points and a start/end point row for Chained Points.  Locate the
+    first ``Select/Specify ... (n)`` row (excluding Specify Constraints).
+    """
+
+    def row(self, *, lines=None):
+        source = self.lines() if lines is None else list(lines)
+        matches = []
+        for item in source:
+            text = item.text.strip()
+            if not re.search(r"(?:Select|Specify)\s+[^()]*\(\d+\)", text):
+                continue
+            key = _label_key(text)
+            if key.startswith("specifyconstraints") or key.startswith(
+                    "selecttemplatecurve"):
+                continue
+            matches.append(item)
+        matches.sort(key=lambda item: (item.y, item.x))
+        if not matches:
+            raise LookupError("Fit Curve target selection row not found")
+        return matches[0]
+
+    def count(self) -> int:
+        match = re.search(r"\((\d+)\)", self.row().text)
+        return int(match.group(1)) if match else 0
 
 
 class FitCurveRowButton(_FitMixin, TrimRowButton):
@@ -617,7 +651,7 @@ class FitCurveTarget(_FitMixin, _TrimPart):
     def __init__(self, dialog) -> None:
         super().__init__(dialog)
         self.source = FitCurveSource(dialog)
-        self.select = FitCurveSelection(dialog, "Select Object", "SelectObject")
+        self.select = FitCurveTargetSelection(dialog, "Select Object", "SelectObject")
         self.edit_fit_points = FitCurveRowButton(dialog, "Edit Fit Points")
         self.source_mode = self.source
 
@@ -666,6 +700,23 @@ class FitCurveEndConstraints(_FitMixin, _TrimPart):
             if text == wanted or (len(text) <= len(wanted) + 2
                                   and text.endswith(wanted)):
                 matches.append(item)
+        if not matches:
+            # OCR clips the short End label ("nd") or merges it with the radio
+            # ("OEnd").  The two radios are on one row: Start on the left and
+            # End to its right, so take the right-hand label on Start's row.
+            start = next((item for item in lines
+                          if header.y < item.y <= header.y + 80
+                          and _norm(item.text).endswith("start")), None)
+            if start is not None:
+                row = [item for item in lines
+                       if abs(item.y - start.y) <= 14
+                       and item.x > start.x + 15
+                       and header.y < item.y <= header.y + 80]
+                if row:
+                    row.sort(key=lambda item: item.x)
+                    if wanted == "end":
+                        return row[0]
+                    matches = row
         if not matches:
             raise LookupError("End Constraints %s radio not found" % which)
         matches.sort(key=lambda item: (item.y, item.x))
@@ -822,14 +873,26 @@ class FitCurveParameterization(_FitMixin, _TrimPart):
         self.tolerance.set(value)
 
     def values(self) -> dict:
-        return {
-            "method": self.method.current(),
-            "degree": _safe(self.degree.value),
-            "segments": _safe(self.segments.value),
-            "tolerance": _safe(self.tolerance.value),
-            "closed": _safe(self.closed.checked),
-            "uniform_segments": _safe(self.uniform_segments.checked),
+        method = _safe(self.method.current)
+        values = {
+            "method": method,
+            "degree": None,
+            "segments": None,
+            "tolerance": None,
+            "closed": None,
+            "uniform_segments": None,
         }
+        if method == "Degree and Segments":
+            values["degree"] = _safe(self.degree.value)
+            values["segments"] = _safe(self.segments.value)
+            values["closed"] = _safe(self.closed.checked)
+            values["uniform_segments"] = _safe(self.uniform_segments.checked)
+        elif method == "Degree and Tolerance":
+            values["degree"] = _safe(self.degree.value)
+            values["tolerance"] = _safe(self.tolerance.value)
+            values["closed"] = _safe(self.closed.checked)
+            values["uniform_segments"] = _safe(self.uniform_segments.checked)
+        return values
 
 
 class FitCurveResults(_FitMixin, _TrimPart):
