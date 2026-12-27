@@ -445,3 +445,5 @@ tests/
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+- **Expressions dialog objects** - `op.open_expressions()` returns an `ExpressionsDialog` for the NX 2606 **Tools > Expressions** window: `visibility` (Show / Expression Groups dropdowns, Show Locked Formula Expressions, Enable Advanced Filtering, the funnel **Filter** panel and the `Displaying N of M expressions` status), `actions` (New Expression, Create/Edit Interpart Expression, Create Multiple Interpart Expressions, Edit Multiple Interpart Expressions, Replace Expressions, Open Referenced Parts, Update for External Change), `table` (Name / Formula / Value / Units / Dimensionality / Type / Source; `names` / `count` / `select` / `add` / `edit_formula` / `edit_name` / `delete`), `import_export` (Import Expressions / Export Expressions), `settings` (Delay Expression Update, Display Only Pending Changes, Limit External Change to Work Part) and `footer` (OK / Apply / Cancel plus the `Cancel Expression Changes` Yes/No prompt). The window is parked off-screen to the right; `ensure_visible()` drags it left to expose the table. See [`docs/nx-expressions-dialog.md`](docs/nx-expressions-dialog.md).
