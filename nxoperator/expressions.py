@@ -64,6 +64,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
 __all__ = [
     "EXPRESSIONS_TITLE",
+    "EXPRESSIONS_FEATURE_VIEW",
     "EXPRESSIONS_SHOW_TYPES",
     "EXPRESSIONS_GROUP_FILTERS",
     "EXPRESSIONS_TYPES",
@@ -81,9 +82,14 @@ __all__ = [
     "ExpressionsSettings",
     "ExpressionsFilter",
     "ExpressionsFooter",
+    "FeatureExpressions",
 ]
 
 EXPRESSIONS_TITLE = "Expressions"
+
+#: The **Show** value that filters the table to the parameters of the feature
+#: selected in the graphics window or Part Navigator.
+EXPRESSIONS_FEATURE_VIEW = "Feature Expressions"
 
 #: Show dropdown values observed on NX 2606.
 EXPRESSIONS_SHOW_TYPES = (
@@ -317,10 +323,112 @@ class ExpressionsVisibility(_Part):
         """Open the **Expression Groups** dropdown and return its option list."""
         return self._open_menu_at(EXPRESSIONS_GROUP_FILTERS, 78, EXPRESSIONS_GROUP_FILTERS)
 
+    @staticmethod
+    def _norm(text: str) -> str:
+        return re.sub(r"[^a-z]", "", text.lower())
+
+    def _show_control(self):
+        """The current value control of the **Show** dropdown, with retries.
+
+        The OCR can miss the control while the dialog is still painting (and
+        the same text can appear in the table header), so a value shorter
+        than an option's key is never accepted.
+        """
+        for _ in range(12):
+            for line in self.lines():
+                key = self._norm(line.text)
+                if len(key) < 12:
+                    continue
+                for option in EXPRESSIONS_SHOW_TYPES:
+                    option_key = self._norm(option)
+                    if option_key.startswith(key) or key.startswith(option_key):
+                        return line
+            time.sleep(0.5)
+        return None
+
+    def show_value(self) -> str:
+        """The current **Show** value (for example ``All Expressions``)."""
+        control = self._show_control()
+        return control.text.strip() if control is not None else ""
+
+    def _select_from_popup(self, value: str) -> str:
+        """Pick an option from the option-menu popup window.
+
+        NX draws the Show dropdown in its own small top-level window.  Reading
+        that window's rectangle gives one OCR line per option, which is far
+        more reliable than the full-screen OCR used by the older
+        implementation (its text could merge with the dialog behind it).
+        """
+        wanted = self._norm(value)
+        popup = None
+        for _ in range(10):
+            popup = next(
+                (w for w in windows()
+                 if getattr(w, "process", "") and "ugraf" in w.process.lower()
+                 and w.title.strip() == ""
+                 and 100 <= w.rect.width < 320 and w.rect.height < 400),
+                None,
+            )
+            if popup is not None:
+                break
+            time.sleep(0.2)
+        if popup is None:
+            raise LookupError("Expressions: Show option menu did not appear")
+        for _ in range(6):
+            items = self.op.ocr(region=popup.rect)
+            hit = next((l for l in items if self._norm(l.text) == wanted), None)
+            if hit is None:
+                hit = next(
+                    (l for l in items
+                     if len(self._norm(l.text)) >= 8
+                     and (wanted.startswith(self._norm(l.text))
+                          or self._norm(l.text).startswith(wanted))),
+                    None,
+                )
+            if hit is not None:
+                self.op.click(*hit.center)
+                self.op.wait(1.0)
+                return hit.text.strip()
+            time.sleep(0.3)
+        self.op.key("escape")
+        self.op.wait(0.3)
+        raise LookupError(f"Expressions: Show option not found: {value!r}")
+
     def show_type(self, value: str) -> str:
-        menu = self.show_menu()
-        chosen = menu.select(value)
-        return chosen
+        """Choose a **Show** category (for example ``Feature Expressions``).
+
+        Works with the dialog docked beside the Part Navigator and at any
+        window x position: the dropdown arrow is located from the value
+        control itself and the item is picked out of the popup window.
+        """
+        wanted = self._norm(value)
+        for _ in range(3):
+            control = self._show_control()
+            if control is None:
+                raise LookupError("Expressions: Show control not found")
+            current = self._norm(control.text)
+            if current and (wanted.startswith(current) or current.startswith(wanted)):
+                return control.text.strip()
+            self.dialog.focus()
+            self.op.click(control.center[0] + 55, control.center[1])
+            self.op.wait(0.7)
+            try:
+                self._select_from_popup(value)
+            except LookupError:
+                # older fallback: read the option from the full screen
+                self.op.wait(0.3)
+                lines = self.op.ocr(full_screen=True)
+                hit = next((l for l in lines if l.text.strip() in EXPRESSIONS_SHOW_TYPES
+                            and self._norm(l.text).startswith(wanted[:12])), None)
+                if hit is None:
+                    raise
+                self.op.click(*hit.center)
+                self.op.wait(1.0)
+            self.op.wait(0.4)
+            control = self._show_control()
+            if control is not None and self._norm(control.text) == wanted:
+                return control.text.strip()
+        return self.show_value()
 
     def select_show(self, value: str) -> str:
         return self.show_type(value)
@@ -699,6 +807,214 @@ class ExpressionsTable(_Part):
         return {"deleted": False, "in_use": in_use, "message": message}
 
 
+def _feature_key(text: str) -> str:
+    """Case/space-insensitive key for Part Navigator rows."""
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+class FeatureExpressions(_Part):
+    """The **Show > Feature Expressions** view of the Expressions window.
+
+    In this view the table lists the *software* (feature-owned) expression
+    parameters of the feature selected in the graphics window or in the Part
+    Navigator: Name, Formula, Value, Units, Dimensionality, Type and Source
+    (``Block(1) Length``, ``Cylinder(2) Diameter`` ...).  With no feature
+    selected the status is ``Displaying 0 of N expressions``.
+
+    Selection is live: clicking another feature in the Part Navigator or in
+    the graphics window replaces the table.  A multi-selection shows the
+    feature picked last.  Feature expressions can be edited in place (formula
+    or name) and the feature rebuilds on Apply/OK; the Delete key is not an
+    expression delete (feature-owned expressions disappear with the feature).
+    After Apply the Show value returns to ``All Expressions``.
+
+    Usage::
+
+        exp = op.open_feature_expressions()
+        exp.feature_expressions.select_feature("Block")
+        exp.feature_expressions.select_feature("Cylinder")
+        exp.table.edit_formula("p4", "40")
+        exp.footer.apply()
+    """
+
+    RAIL_CANDIDATES = ((32, 338), (32, 353), (32, 323), (32, 368), (32, 375))
+
+    # ------------------------------------------------------------------ view
+    def show_value(self) -> str:
+        """The current **Show** value."""
+        return self.dialog.visibility.show_value()
+
+    def active(self) -> bool:
+        """Whether the dialog currently shows the Feature Expressions view."""
+        return self.dialog.visibility._norm(self.show_value()).startswith("featureexpression")
+
+    def activate(self) -> str:
+        """Switch **Show** to Feature Expressions."""
+        value = self.dialog.visibility.select_show(EXPRESSIONS_FEATURE_VIEW)
+        self.op.wait(0.4)
+        return value
+
+    def show_all(self) -> str:
+        """Switch **Show** back to All Expressions."""
+        return self.dialog.visibility.select_show("All Expressions")
+
+    def displaying(self) -> str:
+        """The ``Displaying N of M expressions`` status text."""
+        return self.dialog.visibility.displaying()
+
+    def count(self) -> int:
+        return self.dialog.table.count()
+
+    def names(self) -> list[str]:
+        return self.dialog.table.names()
+
+    def status_prompt(self) -> str:
+        """The NX status-line prompt (for example ``Select a feature to load expressions``)."""
+        for line in self.op.ocr(region=(0, 985, 1300, 30)):
+            text = line.text.strip()
+            if text and ("select a feature" in text.lower()
+                         or "load expressions" in text.lower()):
+                return text
+        return ""
+
+    # ---------------------------------------------------------------- table
+    def edit_formula(self, name: str, formula: str) -> None:
+        self.dialog.table.edit_formula(name, formula)
+
+    def edit_name(self, name: str, new_name: str) -> None:
+        self.dialog.table.edit_name(name, new_name)
+
+    def select_row(self, name: str) -> None:
+        self.dialog.table.select(name)
+
+    def new_expression(self) -> None:
+        """Click **New Expression** (the draft row is not shown in this view)."""
+        self.dialog.actions.new_expression()
+
+    def apply(self) -> None:
+        self.dialog.footer.apply()
+
+    def ok(self) -> None:
+        self.dialog.footer.ok()
+
+    def cancel(self, **kwargs) -> str:
+        return self.dialog.footer.cancel(**kwargs)
+
+    # ---------------------------------------------------------- part navigator
+    def part_navigator_visible(self) -> bool:
+        """Whether the Part Navigator dock/tab is visible."""
+        for line in self.op.ocr(region=(0, 178, 390, 34)):
+            if "part navigator" in line.text.lower():
+                return True
+        return False
+
+    def open_part_navigator(self) -> None:
+        """Open the Part Navigator through its resource-bar icon.
+
+        The rail is icon-only, so the tooltip is read to find the Part
+        Navigator icon before clicking it (the vertical position of the icons
+        differs between layouts).
+        """
+        if self.part_navigator_visible():
+            return
+        for x, y in self.RAIL_CANDIDATES:
+            self.op.move(x, y)
+            self.op.wait(1.2)
+            tip = self.op.ocr(region=(35, max(0, y - 30), 340, 120))
+            if any("part navigator" in line.text.lower() for line in tip):
+                self.op.click(x, y)
+                self.op.wait(3.0)
+                if self.part_navigator_visible():
+                    return
+        raise LookupError("Feature Expressions: Part Navigator did not open")
+
+    _PN_SKIP = {
+        "historymodelingmode", "modelviews", "cameras", "modelhistory",
+        "partnavigator", "search", "dependencies", "details", "preview",
+        "autocomplete", "nomatch", "searchhistory",
+    }
+
+    def features(self) -> list[str]:
+        """Visible feature rows of the Part Navigator (order preserved)."""
+        rows: list[str] = []
+        for line in self.op.ocr(region=(0, 205, 390, 345)):
+            text = line.text.strip()
+            key = _feature_key(text)
+            if not key or key in self._PN_SKIP:
+                continue
+            if key not in {_feature_key(row) for row in rows}:
+                rows.append(text)
+        return rows
+
+    def select_feature(self, name: str, *, ctrl: bool = False) -> str:
+        """Select the Part Navigator feature row containing ``name``.
+
+        ``name`` may be the full row (``"Block (1)"``) or just its stem
+        (``"Block"``).  With ``ctrl=True`` the click is additive (multi-select).
+        """
+        self.open_part_navigator()
+        wanted = _feature_key(name)
+        for _ in range(4):
+            for line in self.op.ocr(region=(0, 205, 390, 345)):
+                key = _feature_key(line.text)
+                if not key or key in self._PN_SKIP or wanted not in key:
+                    continue
+                if ctrl:
+                    self.op.modified_click(*line.center, modifiers=("ctrl",))
+                else:
+                    self.op.click(*line.center)
+                self.op.wait(1.2)
+                return line.text.strip()
+            time.sleep(0.4)
+        raise LookupError(
+            f"Feature Expressions: Part Navigator row not found: {name!r}")
+
+    def close_part_navigator(self) -> None:
+        """Close the Part Navigator tab (the docked one or the maximized one)."""
+        if not self.part_navigator_visible():
+            return
+        # The resource-bar icon is a toggle: clicking it again returns to the
+        # part view (and leaves the Part Navigator dock collapsed).  Clicking
+        # the neighbouring part tab's X would close the part instead.
+        for x, y in self.RAIL_CANDIDATES:
+            self.op.move(x, y)
+            self.op.wait(1.2)
+            tip = self.op.ocr(region=(35, max(0, y - 30), 340, 120))
+            if any("part navigator" in line.text.lower() for line in tip):
+                self.op.click(x, y)
+                self.op.wait(1.8)
+                if not self.part_navigator_visible():
+                    return
+        raise LookupError("Feature Expressions: Part Navigator did not close")
+
+    # ------------------------------------------------------------- graphics
+    def select_in_graphics(self, x: int, y: int) -> str:
+        """Click model geometry at a screen point to select its feature.
+
+        Clicking any face of a feature selects that feature (NX reports
+        ``Block(1) selected`` in the status line) and the table follows.
+        """
+        self.dialog.focus()
+        self.op.click(int(x), int(y))
+        self.op.wait(1.2)
+        return self.displaying()
+
+    def clear_selection(self, x: int, y: int) -> str:
+        """Click an empty viewport point to clear the feature selection."""
+        self.dialog.focus()
+        self.op.click(int(x), int(y))
+        self.op.wait(0.8)
+        return self.displaying()
+
+    def selected(self) -> str:
+        """The NX status-line selection text (``Block(1) selected``)."""
+        for line in self.op.ocr(region=(0, 985, 1200, 30)):
+            text = line.text.strip()
+            if text and "selected" in text.lower() and "select a feature" not in text.lower():
+                return text
+        return ""
+
+
 class ExpressionsFooter(_Part):
     """OK / Apply / Cancel and the Cancel Expression Changes prompt."""
 
@@ -767,6 +1083,7 @@ class ExpressionsDialog:
         self.import_export = ExpressionsImportExport(self)
         self.settings = ExpressionsSettings(self)
         self.footer = ExpressionsFooter(self)
+        self.feature_expressions = FeatureExpressions(self)
 
     # ------------------------------------------------------------------ window
     @staticmethod
@@ -812,6 +1129,7 @@ class ExpressionsDialog:
         dialog.import_export = ExpressionsImportExport(dialog)
         dialog.settings = ExpressionsSettings(dialog)
         dialog.footer = ExpressionsFooter(dialog)
+        dialog.feature_expressions = FeatureExpressions(dialog)
         dialog.ensure_visible()
         return dialog
 
@@ -889,4 +1207,3 @@ class ExpressionsDialog:
 
     def cancel(self, **kwargs) -> str:
         return self.footer.cancel(**kwargs)
-

@@ -220,6 +220,7 @@ from .expressions import (
     EXPRESSIONS_SHOW_TYPES,
     EXPRESSIONS_TITLE,
     EXPRESSIONS_TYPES,
+    EXPRESSIONS_FEATURE_VIEW,
     ExpressionsActions,
     ExpressionsDialog,
     ExpressionsFilter,
@@ -228,6 +229,7 @@ from .expressions import (
     ExpressionsSettings,
     ExpressionsTable,
     ExpressionsVisibility,
+    FeatureExpressions,
 )
 from .export import (
     EXPORT_DIALOG_CLASSES,
@@ -2131,6 +2133,7 @@ __all__ = [
     "ShowHideDialogOptions",
     "ShowHideMenu",
     "EXPRESSIONS_TITLE",
+    "EXPRESSIONS_FEATURE_VIEW",
     "EXPRESSIONS_SHOW_TYPES",
     "EXPRESSIONS_GROUP_FILTERS",
     "EXPRESSIONS_TYPES",
@@ -2142,6 +2145,7 @@ __all__ = [
     "EXPRESSIONS_FILTER_FIELDS",
     "ExpressionsDialog",
     "ExpressionsVisibility",
+    "FeatureExpressions",
     "ExpressionsActions",
     "ExpressionsTable",
     "ExpressionsImportExport",
