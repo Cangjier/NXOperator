@@ -2092,6 +2092,35 @@ class NXOperator:
 
         return ExpressionsDialog.open(self, timeout=timeout)
 
+    def open_export(self, format: str | None = None, *, timeout: float = 14.0):
+        """Return the NX 2606 **File > Export** flyout, or one export dialog.
+
+        Without ``format`` this returns
+        :class:`nxoperator.export.ExportMenu`: the File tab, the ``Export``
+        entry and its 24 :class:`nxoperator.export.ExportFormat` commands
+        (Part, Parasolid, User Defined Feature, Publish Technical Data
+        Package, PDF, CGM, STL, 3MF, OBJ, IFC, Polygon File, Extended
+        Reality, Author HTML, JT, VRML, Image, IGES, STEP, AutoCAD
+        DXF/DWG, 2D Exchange, Heal Geometry, CATIA V4, CATIA V5, ACIS).
+        ``menu.open("step")`` clicks the command and returns the matching
+        dialog object.
+
+        With ``format`` (a key such as ``"step"``, ``"stl"``, ``"jt"`` or a
+        flyout label) the command is opened and its
+        :class:`nxoperator.export.ExportDialog` subclass is returned:
+        ``tabs``, ``export_from`` (Displayed Part / Existing Part),
+        ``output`` (the file path row), option check boxes / numeric fields
+        / choice rows and the wizard footer (``ok()`` / ``apply()`` /
+        ``cancel()`` / ``back()`` / ``next()`` / ``finish()``).  See
+        ``docs/nx-export-dialog.md``.
+        """
+        from .export import ExportMenu
+
+        menu = ExportMenu(self)
+        if format is None:
+            return menu
+        return menu.open(format, timeout=timeout)
+
     def open_fit_curve(self, *, timeout: float = 30.0):
         """Return the open NX 2606 Fit Curve dialog, opening it if needed.
 
