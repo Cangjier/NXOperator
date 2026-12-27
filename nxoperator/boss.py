@@ -442,10 +442,15 @@ class BossPositioning(_TrimPart):
 
     # -------------------------------------------------------------- buttons
     def _press(self, label: str, *, settle: float = 1.5) -> str:
-        self.dialog.refresh()
-        lines = self.dialog.read_lines()
-        hit = next((item for item in lines
-                    if _norm(item.text) == _norm(label)), None)
+        hit = None
+        for _attempt in range(4):
+            self.dialog.refresh()
+            lines = self.dialog.read_lines()
+            hit = next((item for item in lines
+                        if _norm(item.text) == _norm(label)), None)
+            if hit is not None:
+                break
+            self.op.wait(0.3)
         if hit is None:
             raise LookupError("Boss positioning button %r not found" % label)
         self.window.focus()
@@ -549,7 +554,7 @@ class BossDialog:
             if existing is None:
                 raise RuntimeError("Boss command panel did not appear")
         existing.focus()
-        op.wait(0.5)
+        op.wait(1.0)
         return cls(op, existing)
 
     # --------------------------------------------------------------- state
@@ -643,10 +648,15 @@ class BossDialog:
         return self.placement.select_at(x, y, settle=settle)
 
     def _press(self, label: str, *, settle: float = 1.8) -> str:
-        self.refresh()
-        lines = self.read_lines()
-        hit = next((item for item in lines
-                    if _norm(item.text) == _norm(label)), None)
+        hit = None
+        for _attempt in range(4):
+            self.refresh()
+            lines = self.read_lines()
+            hit = next((item for item in lines
+                        if _norm(item.text) == _norm(label)), None)
+            if hit is not None:
+                break
+            self.op.wait(0.3)
         if hit is None:
             raise LookupError("Boss button %r not found" % label)
         self.window.focus()
