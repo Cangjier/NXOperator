@@ -2037,6 +2037,33 @@ class NXOperator:
 
         return MakeTangentDialog.open(self, timeout=timeout)
 
+    def open_make_parallel(self, *, timeout: float = 30.0):
+        """Return the open NX 2606 Make Parallel dialog, opening it if needed.
+
+        The returned :class:`nxoperator.make_parallel.MakeParallelDialog`
+        exposes the synchronous-modelling face-relation command as objects:
+        ``motion_face`` (the planar face to move), ``stationary_face`` (a planar
+        face or datum plane that stays fixed), ``through_point`` (the optional
+        ``Specify Point`` row; ``activate()`` / ``specify(x, y)`` /
+        ``active()`` / ``is_set()``), ``motion_group`` (the motion face seed
+        plus faces that move with it), ``results`` (the Face Finder ``Found``
+        list), ``face_finder`` (Use Face Finder and the eight relation
+        checkboxes), ``reference`` (Absolute - Work Part / Absolute -
+        Displayed Part / WCS - Displayed Part / New CSYS), ``settings``
+        (Overflow Behavior), ``footer`` (Preview / Show Result / OK / Apply /
+        Cancel), ``hud`` (viewport face-rule HUD and its Options window with
+        ``Chain Between`` / ``Tangent Angle``) and ``dialog_options``
+        (title-bar gear menu, Reset, Help, Close).  The command is reached
+        from Home > Synchronous Modeling > More > Relate > Make Parallel, and
+        from the Ctrl+Space command search.  The dialog can take several
+        seconds to appear after the menu click; this helper waits up to 30 s
+        and falls back to the command search.  See
+        ``docs/nx-make-parallel-dialog.md``.
+        """
+        from .make_parallel import MakeParallelDialog
+
+        return MakeParallelDialog.open(self, timeout=timeout)
+
     def open_fit_curve(self, *, timeout: float = 30.0):
         """Return the open NX 2606 Fit Curve dialog, opening it if needed.
 
