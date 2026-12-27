@@ -1,4 +1,4 @@
-﻿"""Objects for the NX 2606 **Make Tangent** dialog.
+"""Objects for the NX 2606 **Make Tangent** dialog.
 
 Make Tangent is the synchronous-modelling face-relation command reached from
 Home -> Synchronous Modeling -> More -> Relate -> Make Tangent (the command
@@ -199,7 +199,7 @@ class MakeTangentSelection(_TrimPart):
         later = [y for y, _name in headers if y > top + 2]
         bottom = min(later) if later else 10 ** 6
         rows = [item for item in source
-                if _label_key(item.text).startswith("selectface")
+                if "selectface" in _label_key(item.text)
                 and top < item.y < bottom]
         if not rows:
             raise LookupError("Make Tangent selection row %r not found"
@@ -253,7 +253,7 @@ class MakeTangentThroughPoint(_TrimPart):
             lines: Sequence["OcrLine"] | None = None) -> "OcrLine":
         source = self.lines() if lines is None else list(lines)
         matches = [item for item in source
-                   if _label_key(item.text) == _label_key(self.ROW)]
+                   if _label_key(self.ROW) in _label_key(item.text)]
         if not matches:
             raise LookupError("Make Tangent Through Point row not found")
         matches.sort(key=lambda item: (item.y, item.x))
@@ -274,20 +274,28 @@ class MakeTangentThroughPoint(_TrimPart):
 
     def active(self) -> bool:
         """True while *Select object to infer point* is the current prompt."""
-        try:
-            main = self.op.find_window("Designcenter Modeling", exact=True,
-                                       timeout=1.5)
-        except LookupError:
-            return False
-        lines = self.op.ocr(window=main)
-        bottom = [item for item in lines
-                  if item.y > main.rect.y + main.rect.height - 60]
-        return any(_label_key(self.PROMPT) in _label_key(item.text)
-                   for item in bottom)
+        for _attempt in range(3):
+            try:
+                main = self.op.find_window("Designcenter Modeling", exact=True,
+                                           timeout=1.5)
+            except LookupError:
+                return False
+            lines = self.op.ocr(window=main)
+            bottom = [item for item in lines
+                      if item.y > main.rect.y + main.rect.height - 60]
+            if any(_label_key(self.PROMPT) in _label_key(item.text)
+                   for item in bottom):
+                return True
+            self.op.wait(0.4)
+        return False
 
     def is_set(self) -> bool:
         """True when the row shows the green check of a specified point."""
-        return self._checkbox_checked(self.row())
+        for _attempt in range(3):
+            if self._checkbox_checked(self.row()):
+                return True
+            self.op.wait(0.4)
+        return False
 
     def specify(self, x: int, y: int, *, settle: float = 1.2) -> None:
         """Activate the row and infer a point at the viewport position."""
@@ -699,7 +707,8 @@ class MakeTangentHud:
     def open_filter_menu(self) -> TrimMenu:
         line = self.line()
         point = (int(line.center[0]) + 110, line.y + max(4, line.height // 2))
-        self.dialog.window.focus()
+        # The HUD belongs to the viewport (main window); focusing the docked
+        # dialog first can hide it, so click the HUD where it is visible.
         self.op.click(*point)
         self.op.wait(0.9)
         full = self.op.ocr(full_screen=True)
@@ -720,8 +729,20 @@ class MakeTangentHud:
 
     def open_options(self) -> MakeTangentHudOptions:
         line = self.line()
-        point = (int(line.center[0]) + 140, line.y + line.height // 2)
-        self.dialog.window.focus()
+        full = self.op.ocr(full_screen=True)
+        dots = [item for item in full
+                if item.text.strip() in ("…", "...", "..", "···", "…")
+                and item.y < self.dialog.op.target.rect.y + 330
+                and abs(item.y - line.y) < 40
+                and item.x > line.x]
+        if dots:
+            dots.sort(key=lambda item: (item.y, item.x))
+            point = (int(dots[0].center[0]), int(dots[0].center[1]))
+        else:
+            # Measured NX 2606 HUD: the "..." button sits ~141 px right of
+            # the Single Face text centre (text centre 849 -> button 990).
+            point = (int(line.center[0]) + 141,
+                     line.y + max(4, line.height // 2))
         self.op.click(*point)
         self.op.wait(1.0)
         return MakeTangentHudOptions(self.dialog)
