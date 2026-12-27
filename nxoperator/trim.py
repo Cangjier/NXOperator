@@ -369,7 +369,10 @@ class _TrimPart:
                         r, g, b = self.op.pixel(x, y)
                 except Exception:
                     continue
-                if (b > 100 and b > r + 35) or (g > 80 and b > 90 and r < 120):
+                if ((b > 100 and b > r + 35)
+                        or (g > 80 and b > 90 and r < 120)
+                        # Bright green check mark (NX 2606 Through Point row).
+                        or (g > 150 and g > r + 40 and g > b + 60)):
                     hits += 1
         return hits >= 2
 
@@ -788,7 +791,9 @@ class TrimFooter(_TrimPart):
         x, y = self._checkbox_point(line)
         self.window.focus()
         self.op.click(x, y)
-        self.op.wait(0.4)
+        # NX updates the Preview checkbox / viewport asynchronously; a 0.4 s
+        # wait made preview_enabled() read the stale state right after a toggle.
+        self.op.wait(0.9)
 
     def show_result(self) -> None:
         line = self.find("Show Result")

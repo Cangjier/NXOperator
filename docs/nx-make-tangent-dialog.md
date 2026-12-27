@@ -99,11 +99,14 @@ and `mt.collapse(...)` toggle the four groups.
    dialog. This is the NX behaviour for an unsatisfiable Through Point.
 4. `Preview` is checked by default; unchecking it stops the live preview and
    `Show Result` re-evaluates it.
-5. `Apply` creates the face-relation feature and keeps the dialog open with
-   the selections still listed. `Cancel` then closes the dialog and the
+5. `Apply` creates the face-relation feature and keeps the dialog open, but
+   clears the Motion Face / Stationary Face / Motion Group picks (0 / 0 / 0)
+   and disables `OK` / `Apply`. `Cancel` then closes the dialog and the
    applied feature remains. `OK` creates the feature and closes the dialog.
    Undo (`Ctrl+Z`) restores the original geometry.
-6. `Reset` restores the dialog defaults and clears the current selections.
+6. `Reset` restores the dialog defaults (outer Settings group collapsed,
+   Preview checked, Overflow Behavior `Automatic`, Reference `Absolute - Work
+   Part`) and clears the current selections (0 / 0 / 0).
 7. `Collapse Dialog` folds the panel to its title bar; the title bar
    double-click / `dialog_options.expand()` re-opens it.
 8. The Face Finder relation checkboxes only affect the Found list while
