@@ -197,6 +197,18 @@ ooter, dialog_options and the viewport hud. See [docs/nx-thread-dialog.md](docs/
   Chain Between / Tangent Angle Options window) and `dialog_options` (gear
   menu, favorites, Collapse Dialog, Reset, Help).  See
   [`docs/nx-make-coaxial-dialog.md`](docs/nx-make-coaxial-dialog.md).
+- **Make Parallel dialog objects** - `op.open_make_parallel()` returns a
+  `MakeParallelDialog` for the NX 2606 **Home > Synchronous Modeling > More >
+  Relate > Make Parallel** command: `motion_face` (a planar face),
+  `stationary_face` (a planar face or datum plane), `through_point` (the
+  optional Specify Point row), `motion_group` (the seed motion face plus added
+  faces), `results` / `face_finder` / `reference` for the Face Finder tabs
+  (`Found` groups, `Use Face Finder` + the eight relation checkboxes, the four
+  Reference modes), `settings` (Overflow Behavior), `footer` (Preview / Show
+  Result / OK / Apply / Cancel), `hud` (Motion Group face rules + the Chain
+  Between / Tangent Angle Options window) and `dialog_options` (gear menu,
+  favorites, Collapse Dialog, Reset, Help).  See
+  [`docs/nx-make-parallel-dialog.md`](docs/nx-make-parallel-dialog.md).
 - **Fit Curve dialog objects** - `op.open_fit_curve()` returns a
   `FitCurveDialog` for the NX 2606 **Home > Curve > Advanced > More > Fit
   Curve** command: `type` (Fit Spline / Fit Line / Fit Circle / Fit Ellipse
