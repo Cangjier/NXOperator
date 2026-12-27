@@ -2092,6 +2092,42 @@ class NXOperator:
 
         return ExpressionsDialog.open(self, timeout=timeout)
 
+    def open_feature_expressions(self, *, timeout: float = 30.0):
+        """Return the Expressions window switched to **Show > Feature Expressions**.
+
+        The NX 2606 *Feature Expressions* view is a Show category of the
+        Expressions dialog, not a separate command: it lists the software
+        expression parameters (Name / Formula / Value / Units / Dimensionality
+        / Type / Source) of the feature selected in the graphics window or the
+        Part Navigator.  The returned
+        :class:`nxoperator.expressions.ExpressionsDialog` is the normal dialog
+        with ``feature_expressions`` exposing the view-specific operations:
+
+        * ``activate()`` / ``show_all()`` / ``active()`` / ``show_value()``;
+        * ``select_feature(name)`` (Part Navigator; opens the navigator and
+          reads its rail tooltip), ``select_feature(name, ctrl=True)``
+          (multi-select), ``features()``;
+        * ``select_in_graphics(x, y)`` and ``clear_selection(x, y)``;
+        * ``displaying()`` / ``count()`` / ``names()``, plus
+          ``edit_formula()`` / ``edit_name()`` / ``select_row()`` /
+          ``new_expression()`` and ``apply()`` / ``ok()`` / ``cancel()``;
+        * ``part_navigator_visible()`` / ``open_part_navigator()`` /
+          ``close_part_navigator()``.
+
+        Observed NX 2606 behaviour: with no feature selected the table is
+        empty (``Displaying 0 of N expressions``) and the status line says
+        ``Select a feature to load expressions``; a datum with no parameters
+        also shows 0; the feature selected last wins in a multi-selection;
+        editing a formula updates Value immediately and the feature rebuilds
+        on Apply/OK, after which Show returns to ``All Expressions``.  See
+        ``docs/nx-feature-expressions-dialog.md``.
+        """
+        from .expressions import ExpressionsDialog
+
+        dialog = ExpressionsDialog.open(self, timeout=timeout)
+        dialog.feature_expressions.activate()
+        return dialog
+
     def open_export(self, format: str | None = None, *, timeout: float = 14.0):
         """Return the NX 2606 **File > Export** flyout, or one export dialog.
 
