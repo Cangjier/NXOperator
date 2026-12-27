@@ -2064,6 +2064,34 @@ class NXOperator:
 
         return MakeParallelDialog.open(self, timeout=timeout)
 
+    def open_expressions(self, *, timeout: float = 30.0):
+        """Return the open NX 2606 **Tools > Expressions** window.
+
+        The returned :class:`nxoperator.expressions.ExpressionsDialog` wraps
+        the floating ``Expressions`` window as objects:
+        ``visibility`` (Show / Expression Groups dropdowns, Show Locked Formula
+        Expressions, Enable Advanced Filtering, the funnel **Filter** panel and
+        the ``Displaying N of M expressions`` status), ``actions`` (New
+        Expression, Create/Edit Interpart Expression, Create Multiple
+        Interpart Expressions, Edit Multiple Interpart Expressions, Replace
+        Expressions, Open Referenced Parts, Update for External Change),
+        ``table`` (Name / Formula / Value / Units / Dimensionality / Type /
+        Source columns; ``names()`` / ``count()`` / ``select()`` /
+        ``add()`` / ``edit_formula()`` / ``edit_name()`` / ``delete()``),
+        ``import_export`` (Import Expressions / Export Expressions),
+        ``settings`` (Delay Expression Update, Display Only Pending Changes,
+        Limit External Change to Work Part), ``footer`` (OK / Apply / Cancel
+        plus the ``Cancel Expression Changes`` Yes/No prompt) and
+        ``close_window()``.
+
+        The window is created wider than the free screen area and parked at
+        the right edge, so ``ensure_visible()`` drags it left to expose the
+        table.  See ``docs/nx-expressions-dialog.md``.
+        """
+        from .expressions import ExpressionsDialog
+
+        return ExpressionsDialog.open(self, timeout=timeout)
+
     def open_fit_curve(self, *, timeout: float = 30.0):
         """Return the open NX 2606 Fit Curve dialog, opening it if needed.
 
