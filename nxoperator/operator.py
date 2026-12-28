@@ -1597,6 +1597,47 @@ class NXOperator:
 
         return TrimDialog.open(self, timeout=timeout)
 
+    def open_explosions(self, *, timeout: float = 8.0):
+        """Return the NX 2606 **Explosions** docked panel.
+
+        The returned :class:`nxoperator.explode.ExplosionsPanel` exposes the
+        explosion list (``Name`` / ``Used in Views`` / ``Work``), the eight
+        toolbar actions (New Explosion, Copy to New Explosion, Edit Explosion,
+        Create Traceline, Show Explosion in Work View, Hide Explosion in
+        Visible View, Delete Explosion and Information), the row context menu
+        and the inline rename.  The panel is opened from
+        **Assemblies > Explosions** when it is not already open.  See
+        ``docs/nx-explode-dialog.md``.
+        """
+        from .explode import ExplosionsPanel
+
+        return ExplosionsPanel.open(self, timeout=timeout)
+
+    def open_edit_explosion(self, name: str | None = None, *,
+                            timeout: float = 10.0):
+        """Return the NX 2606 **Edit Explosion** dialog.
+
+        An already open dialog is reused.  Otherwise the Explosions panel is
+        opened and ``name`` selects the explosion row to edit; with no
+        ``name`` a new explosion is created through **New Explosion**.  The
+        returned :class:`nxoperator.explode.EditExplosionDialog` exposes
+        ``select_component_row`` / ``pick_component``, ``explosion_type`` and
+        ``set_explosion_type``, ``show_orientation``, ``move_handles_only``,
+        ``auto_explode_all`` / ``auto_explode_selected``, ``unexpload_selected``
+        / ``unexpload_all`` / ``original_position``, ``explosion_name`` and
+        ``use_additional_directions`` under ``Settings``, and the ``ok`` /
+        ``apply`` / ``cancel`` footer.
+        """
+        from .explode import EditExplosionDialog, ExplosionsPanel
+
+        found = EditExplosionDialog.wait_open(self, timeout=0.8)
+        if found is not None:
+            return found
+        panel = ExplosionsPanel.open(self, timeout=timeout)
+        if name is None:
+            return panel.new_explosion(timeout=timeout)
+        return panel.edit_explosion(name, timeout=timeout)
+
     def open_split_body(self, *, timeout: float = 3.0):
         """Return the open NX Split Body dialog, opening it if needed.
 
