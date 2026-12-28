@@ -41,7 +41,9 @@ titled `Distance`. It contains:
   `count()`, `activate()`, `select_at(x, y)` and `clear()`.
 * `dialog.distance` / `dialog.upper_limit` / `dialog.lower_limit` are
   `TrimValue` objects: `value()` and `set(value)`. The dialog title is also
-  `Distance`, so the `Distance` field uses `occurrence=1`.
+  `Distance`, so the `Distance` field uses `occurrence=1`. `set()` commits the
+  edit with `Tab`, not `Enter`: in this dialog `Enter` is the default OK action
+  and closes the dialog.
 * `dialog.prefer_center_axis`, `dialog.upper_limit_check` and
   `dialog.lower_limit_check` are `TrimCheck` objects: `checked()`,
   `enable()`, `disable()`, `toggle()`.
