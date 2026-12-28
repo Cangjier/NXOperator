@@ -2507,6 +2507,24 @@ class NXOperator:
 
         return AssignMaterialDialog.open(self, timeout=timeout)
 
+    def open_rapid_dimension(self, *, timeout: float = 15.0):
+        """Return the open NX PMI Rapid Dimension dialog, opening it if needed.
+
+        The returned :class:`nxoperator.rapid_dimension.RapidDimensionDialog`
+        exposes the dialog as objects: ``references`` (``Select First Object``
+        / ``Select Second Object`` rows with ``pick_first`` / ``pick_second``),
+        ``origin`` (``Specify Location`` + ``Place Automatically``),
+        ``orientation`` (``Lock Plane`` / ``Alternate Plane`` /
+        ``Specify Plane``), ``associated`` (``Select Object (n)``),
+        ``measurement`` (the nine Method entries and its menu),
+        ``settings`` (the settings window and Select Dimension to Inherit),
+        ``footer`` (Close) and ``dialog_options`` (gear / Reset / Help).
+        See ``docs/nx-rapid-dimension-dialog.md``.
+        """
+        from .rapid_dimension import RapidDimensionDialog, open_rapid_dimension
+
+        return open_rapid_dimension(self, timeout=timeout)
+
     def open_block(self, *, timeout: float = 8.0):
         """Return the open NX Block dialog, opening it if needed.
 
