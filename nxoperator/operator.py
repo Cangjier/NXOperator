@@ -1948,6 +1948,27 @@ class NXOperator:
 
         return OffsetCurveDialog.open(self, timeout=timeout)
 
+    def open_helix(self, *, timeout: float = 25.0):
+        """Return the open NX Helix dialog, opening it if needed.
+
+        The returned :class:`nxoperator.helix.HelixDialog` exposes the
+        NX 2606 Helix command as objects: ``type`` (Along Vector / Along
+        Spine), ``spine`` (the required ``Select Curve`` row with its
+        viewport HUD), ``orientation`` (Inferred / Specified, the
+        ``Specify CSYS`` row with the nested CSYS window and quick palette,
+        and ``angle``), ``size`` (Diameter / Radius, Law Type and the
+        conditional Value / Start / End / equation / law-curve fields),
+        ``pitch`` (the same law model), ``length`` (Limits / Turns and the
+        Along Spine Location combos), ``settings`` (Turn Direction,
+        Distance / Angle Tolerance), ``footer`` (OK / Apply / Cancel),
+        ``dialog_options`` (gear menu, Save Favorite As, Collapse Dialog,
+        Reset, Help, title-bar undo and Close) and the numeric value menu.
+        See ``docs/nx-helix-dialog.md``.
+        """
+        from .helix import HelixDialog
+
+        return HelixDialog.open(self, timeout=timeout)
+
     def open_replace_face(self, *, timeout: float = 8.0):
         """Return the open NX Replace Face dialog, opening it if needed.
 
