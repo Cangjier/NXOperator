@@ -2966,6 +2966,36 @@ class NXOperator:
 
         return drawing_navigator(self)
 
+    def open_assembly_navigator(self):
+        """Open and return the **Assembly Navigator** tree object.
+
+        The :class:`nxoperator.assembly_navigator.AssemblyNavigator` exposes
+        ``rows()``, the parsed row groups (``sections_row()``, ``root_row()``,
+        ``constraints_folder_row()``, ``components()``, ``constraints()``),
+        ``select(name)``, ``expand(name)`` / ``collapse(name)``,
+        ``context_menu(name)`` / ``context_action(name, action)``, the
+        blank-area ``options_menu()`` and ``columns()`` catalogs, the row
+        visibility checkbox (``toggle_visibility(name)``), ``rename()``,
+        ``preview()`` / ``dependencies()`` and the ``Component Properties``
+        window (``properties(name)``).
+        """
+        from .assembly_navigator import AssemblyNavigator
+
+        return AssemblyNavigator(self).open()
+
+    def assemblies_tab(self):
+        """Return the **Assemblies** ribbon tab object.
+
+        The :class:`nxoperator.assembly_navigator.AssembliesTab` records the
+        group and command inventory (``GROUPS`` / ``commands()``), the five
+        ``More`` dropdowns (``more_menu(group)``), the Joints and Couplers
+        gallery (``gallery()``) and helpers to activate the application/tab
+        and to open or close a command dialog.
+        """
+        from .assembly_navigator import AssembliesTab
+
+        return AssembliesTab(self)
+
     def drafting_home(self):
         """Return the Drafting Home tab description/command object."""
         from .drafting import drafting_home
