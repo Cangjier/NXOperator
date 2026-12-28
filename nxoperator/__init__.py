@@ -11,6 +11,13 @@ from .assembly import (
     NewParentAssembly,
     NewParentAssemblyResult,
 )
+from .assembly_constraint import (
+    ASSEMBLY_DISTANCE_GEAR_ITEMS,
+    ASSEMBLY_DISTANCE_TITLE,
+    AssemblyDistanceDialog,
+    AssemblyDistanceFooter,
+    open_assembly_distance,
+)
 from .add_component import (
     ADD_COMPONENT_ANCHORS,
     ADD_COMPONENT_CYCLE_COUNT,
@@ -2787,6 +2794,11 @@ __all__ += [
     "NEW_PARENT_ASSEMBLY",
     "NewParentAssembly",
     "NewParentAssemblyResult",
+    "ASSEMBLY_DISTANCE_GEAR_ITEMS",
+    "ASSEMBLY_DISTANCE_TITLE",
+    "AssemblyDistanceDialog",
+    "AssemblyDistanceFooter",
+    "open_assembly_distance",
     "ADD_COMPONENT_ANCHORS",
     "ADD_COMPONENT_CYCLE_COUNT",
     "ADD_COMPONENT_GEAR_ITEMS",

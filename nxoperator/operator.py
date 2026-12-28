@@ -2859,6 +2859,31 @@ class NXOperator:
         return AddComponentPanel.open(self, timeout=timeout,
                                       use_search=use_search)
 
+    def open_assembly_distance(self, *, timeout: float = 30.0):
+        """Open Assemblies > Position > Distance and return its dialog object.
+
+        The returned
+        :class:`nxoperator.assembly_constraint.AssemblyDistanceDialog`
+        exposes every control as an object:
+
+        * ``motion`` (``Select Motion Object (n)``), ``stationary``
+          (``Select Stationary Object (n)``), ``prefer_center_axis``
+          (``Prefer Center/Axis Over Object``, checked by default);
+        * ``reverse_direction`` (single-direction references) and
+          ``cycle_solution`` (two parallel planar references);
+        * ``distance``, ``upper_limit_check`` / ``upper_limit`` and
+          ``lower_limit_check`` / ``lower_limit``;
+        * ``footer.ok()`` / ``apply()`` / ``cancel()`` and
+          ``dialog_options`` (title-bar gear menu).
+
+        The Assemblies application is enabled automatically when needed; the
+        Position-group icon is clicked first and the Ctrl+Space command search
+        is the fallback.  See ``docs/nx-assembly-distance-dialog.md``.
+        """
+        from .assembly_constraint import AssemblyDistanceDialog
+
+        return AssemblyDistanceDialog.open(self, timeout=timeout)
+
     def open_new_component(self, *, timeout: float = 30.0,
                            use_search: bool = True):
         """Open Assemblies > Base > New Component and return its panel object.
