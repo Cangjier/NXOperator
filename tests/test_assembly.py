@@ -71,7 +71,7 @@ def test_set_application_matches_exact_label_not_advanced_assemblies():
     ])
     set_application(op, "Assemblies")
     assert op.clicks[0] == (1128, 14)   # title-bar application dropdown
-    assert op.clicks[1] == (1028, 194)  # checkbox left of the exact label
+    assert op.clicks[1] == (1064, 194)  # checkbox drawn at the label's left edge
     assert op.clicks[2] == (1192, 592)  # dismisses the dropdown in the viewport
 
 

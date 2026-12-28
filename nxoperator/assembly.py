@@ -102,7 +102,10 @@ def set_application(op, label: str, *, settle: float = 3.0) -> None:
     if not lines:
         raise LookupError("application %r not found in the application dropdown" % label)
     line = lines[0]
-    op.click(int(line.center[0] - 40), int(line.center[1]))
+    # The checkbox is drawn just left of the label text; on the tested NX 2606
+    # layout the OCR line starts at the checkbox edge, so click a few pixels
+    # into the box instead of centre-40 (which lands beside the checkbox).
+    op.click(int(line.x - 4), int(line.y + line.height // 2))
     op.wait(0.5)
     op.click(int(win.rect.x + 1200), int(win.rect.y + 600))  # dismiss the dropdown
     op.wait(settle)
