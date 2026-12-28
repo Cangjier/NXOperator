@@ -392,22 +392,19 @@ class AssignMaterialDialog:
         # ribbon is the reliable entry on NX 2606: command search often needs
         # several seconds before the floating dialog is raised.
         try:
-            op.click(607, 36)   # Tools tab
-            op.wait(0.7)
+            top = op.ocr(full_screen=True)
+            tools_active = any(
+                _key(line.text) == "utilities"
+                and line.x < 420 and line.y < 180 for line in top)
+            if not tools_active:
+                op.click(607, 36)   # Tools tab
+                op.wait(0.7)
             op.click(56, 101)   # Assign Materials
         except Exception:
             pass
-        try:
-            found = next(iter(_assign_windows()), None)
-        except Exception:
-            found = None
-        if found is None:
-            # Fallback: command search; the dialog can take a while to raise.
-            try:
-                op.search("Assign Materials", select="Assign Materials")
-            except Exception:
-                pass
         deadline = _now() + timeout
+        search_after = _now() + min(20.0, max(timeout * 0.4, 5.0))
+        searched = False
         while _now() < deadline:
             found = _assign_windows()
             if found:
@@ -417,6 +414,15 @@ class AssignMaterialDialog:
                 dlg = cls(op, window)
                 dlg.ensure_on_screen()
                 return dlg
+            if not searched and _now() >= search_after:
+                # Fallback: command search; the dialog can take a while to
+                # raise.  Do not type into search while the ribbon command is
+                # still loading: stray keystrokes can start another command.
+                searched = True
+                try:
+                    op.search("Assign Materials", select="Assign Materials")
+                except Exception:
+                    pass
             op.wait(0.5)
         raise RuntimeError("Assign Material dialog did not appear")
 
@@ -567,7 +573,22 @@ class AssignMaterialDialog:
             self.op.click(header.x + 40, _row_y(header))
             self.op.wait(0.8)
 
+    def ensure_material_list(self) -> None:
+        """Expand the outer Material List group when it is collapsed."""
+        for _attempt in range(2):
+            keys = {_key(line.text) for line in self.lines()}
+            if "materials" in keys:
+                return
+            try:
+                header = self.find("Material List")
+            except LookupError:
+                return
+            self.window.focus()
+            self.op.click(header.x + 40, _row_y(header))
+            self.op.wait(0.8)
+
     def material_rows(self) -> list[MaterialRow]:
+        self.ensure_material_list()
         self.ensure_material_table()
         lines = self.lines()
         top, bottom, headers = self._material_region(lines)
@@ -707,6 +728,7 @@ class AssignMaterialDialog:
         return TrimMenu(self, header.y, popup, point)
 
     def material_mode(self) -> str | None:
+        self.ensure_material_list()
         keys = {_key(line.text) for line in self.lines()}
         if "localmaterials" in keys:
             return "Local Materials"
@@ -1149,7 +1171,7 @@ class MaterialDialog:
     # ------------------------------------------------------------ check boxes
     def environment_view_expanded(self) -> bool:
         try:
-            self.find("Coatings", exact=False)
+            self.find("Environment", exact=True)
             return True
         except LookupError:
             return False
@@ -1189,7 +1211,17 @@ class MaterialDialog:
         matches = [line for line in lines
                    if _key(name) in _key(line.text) and line.y < limit]
         if not matches:
-            raise LookupError("material option %r not found" % name)
+            # OCR sometimes drops a check-box label (Coatings) while the row
+            # is still on screen.  Reconstruct its row from the group header.
+            try:
+                header = self.find("Environment - View", contains=True)
+            except LookupError:
+                raise LookupError("material option %r not found" % name)
+            from types import SimpleNamespace
+            y = header.y + (118 if name == "Pedestrian" else 94)
+            return SimpleNamespace(
+                text=name, x=header.x + 20, y=y, width=80, height=20,
+                center=(header.x + 60, y + 10))
         return min(matches, key=lambda item: (item.y, item.x))
 
     def _option_checked(self, line: "OcrLine", name: str | None = None) -> bool:
