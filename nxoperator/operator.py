@@ -2911,6 +2911,46 @@ class NXOperator:
             raise RuntimeError("exit_without_saving: NX is still running after No - Exit")
 
     # ------------------------------------------------------------------- recorder
+    def pick_component(self, label: str, *,
+                       window: Window | str | None = None):
+        """Return the NX 2606 pick component of a ``Select ... (n)`` row.
+
+        The pick component is the shared selection widget of every NX command
+        dialog: the row that shows the picked count, the orange active state,
+        the viewport selection HUD and its rule combo.  ``label`` is the row
+        prompt without the count, e.g. ``"Select Curve"`` or ``"Select Body"``.
+        ``window`` is the command dialog to read the row from; when omitted the
+        whole screen is searched.  See :mod:`nxoperator.pick`.
+        """
+        from .pick import PickComponent
+
+        target = window
+        if isinstance(target, str):
+            target = self.find_window(target, exact=True, timeout=2.0)
+        return PickComponent(self, label, window=target)
+
+    def pick_rows(self, *, window: Window | str | None = None) -> list[dict]:
+        """List the visible ``Select ... (n)`` rows of a dialog or the screen."""
+        from .pick import PICK_ROW_PATTERN, pick_count
+
+        target = window
+        if isinstance(target, str):
+            target = self.find_window(target, exact=True, timeout=2.0)
+        lines = self.ocr(window=target) if target is not None else self.ocr(full_screen=True)
+        rows: list[dict] = []
+        for line in lines:
+            if PICK_ROW_PATTERN.search(line.text):
+                rows.append({
+                    "text": line.text.strip(),
+                    "count": max(0, pick_count(line.text)),
+                    "x": line.x,
+                    "y": line.y,
+                    "width": line.width,
+                    "height": line.height,
+                })
+        rows.sort(key=lambda item: (item["y"], item["x"]))
+        return rows
+
     def record(self, label: str, note: str = "", *, slug: str | None = None,
                full_screen: bool = True, region: ScreenRect | tuple[int, int, int, int] | None = None,
                wait: float = 0.0) -> Shot:
