@@ -40,6 +40,20 @@ from .assembly_navigator import (
     AssemblyNavigator,
     NavigatorRow,
 )
+from .explode import (
+    EDIT_EXPLOSION_TITLE,
+    EXPLOSION_TYPES,
+    EXPLOSIONS_TITLE,
+    INFORMATION_TITLE,
+    PANEL_ACTIONS,
+    ROW_MENU_ITEMS,
+    TRACELINES_TITLE,
+    EditExplosionDialog,
+    ExplosionDialog,
+    ExplosionInformation,
+    ExplosionsPanel,
+    TracelinesDialog,
+)
 from .add_component import (
     ADD_COMPONENT_ANCHORS,
     ADD_COMPONENT_CYCLE_COUNT,
