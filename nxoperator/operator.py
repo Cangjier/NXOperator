@@ -2486,6 +2486,27 @@ class NXOperator:
 
         return ShowHideDialog.open(self, timeout=timeout)
 
+    def open_assign_material(self, *, timeout: float = 90.0):
+        """Return the open NX Assign Material dialog, opening it if needed.
+
+        The returned
+        :class:`nxoperator.assign_material.AssignMaterialDialog` exposes the
+        dialog as objects: ``bodies`` (the ``Select Body (n)`` row),
+        ``select_body_at`` / ``select_all_bodies`` /
+        ``select_bodies_without_material``, ``material_mode`` /
+        ``set_material_mode``, ``show_shortcuts``, the **Libraries** tree
+        (``libraries`` / ``set_library``), the **Materials** table
+        (``material_rows`` / ``select_material`` / ``material_names``), the
+        material-row context menu (``material_context_menu`` /
+        ``material_action``), ``open_find`` and ``new_material`` ->
+        :class:`nxoperator.assign_material.MaterialDialog`, plus ``footer``
+        (OK / Apply / Cancel) and ``dialog_options``.  See
+        ``docs/nx-assign-material-dialog.md``.
+        """
+        from .assign_material import AssignMaterialDialog
+
+        return AssignMaterialDialog.open(self, timeout=timeout)
+
     def open_block(self, *, timeout: float = 8.0):
         """Return the open NX Block dialog, opening it if needed.
 

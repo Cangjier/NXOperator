@@ -295,6 +295,23 @@ from .showhide import (
     ShowHideDialogOptions,
     ShowHideMenu,
 )
+from .assign_material import (
+    ASSIGN_MATERIAL_COLUMNS,
+    ASSIGN_MATERIAL_CONTEXT,
+    ASSIGN_MATERIAL_ENVIRONMENTS,
+    ASSIGN_MATERIAL_GEAR,
+    ASSIGN_MATERIAL_LIBRARIES,
+    ASSIGN_MATERIAL_MODES,
+    ASSIGN_MATERIAL_TITLE,
+    ASSIGN_MATERIAL_TYPES,
+    ASSIGN_MATERIAL_VIEWS,
+    AssignMaterialDialog,
+    MaterialDialog,
+    MaterialFindDialog,
+    MaterialProperty,
+    MaterialRow,
+    open_assign_material,
+)
 from .expressions import (
     EXPRESSIONS_ACTIONS,
     EXPRESSIONS_DIMENSIONALITIES,
@@ -3020,4 +3037,22 @@ __all__ += [
     "AssemblyNavigator",
     "NavigatorRow",
     "AssembliesTab",
+]
+
+__all__ += [
+    "ASSIGN_MATERIAL_TITLE",
+    "ASSIGN_MATERIAL_MODES",
+    "ASSIGN_MATERIAL_COLUMNS",
+    "ASSIGN_MATERIAL_LIBRARIES",
+    "ASSIGN_MATERIAL_CONTEXT",
+    "ASSIGN_MATERIAL_GEAR",
+    "ASSIGN_MATERIAL_TYPES",
+    "ASSIGN_MATERIAL_VIEWS",
+    "ASSIGN_MATERIAL_ENVIRONMENTS",
+    "MaterialRow",
+    "MaterialProperty",
+    "AssignMaterialDialog",
+    "MaterialDialog",
+    "MaterialFindDialog",
+    "open_assign_material",
 ]
