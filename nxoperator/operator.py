@@ -2893,6 +2893,106 @@ class NXOperator:
         return NewComponentDialog.open(self, timeout=timeout,
                                        use_search=use_search)
 
+    # ------------------------------------------------------------- drafting UI
+    #
+    # NX 2606 engineering drawing (Drafting) objects.  See
+    # ``docs/nx-drafting.md``: "Sheet" is the Create Drawing dialog, the Part
+    # Navigator holds the Drawing tree and the Home tab is exposed as groups of
+    # command names plus the command dialogs.
+
+    def open_new_sheet(self, *, timeout: float = 20.0):
+        """Open the Drafting **New Sheet** command and return its dialog.
+
+        Switching to Drafting on a part without a drawing already opens the
+        ``Sheet`` dialog; ``open_new_sheet`` uses the Home > Sheet > New Sheet
+        command instead (the same dialog).  The returned
+        :class:`nxoperator.drafting.SheetDialog` wraps Size mode, Size, Scale,
+        Use Template, Name (Sheets in Drawing, Drawing Sheet Name, Sheet
+        Number, Revision), Settings (Units, Projection, Always Start View
+        Creation, View Creation Wizard / Base View Command) and OK / Apply /
+        Cancel.
+        """
+        from .drafting import open_new_sheet
+
+        return open_new_sheet(self, timeout=timeout)
+
+    def open_edit_sheet(self, *, timeout: float = 20.0):
+        """Open the Drafting **Edit Sheet** command for the current sheet."""
+        from .drafting import open_edit_sheet
+
+        return open_edit_sheet(self, timeout=timeout)
+
+    def open_sheet_dialog(self, *, timeout: float = 20.0):
+        """Return the already-open ``Sheet`` dialog (opened by Drafting entry)."""
+        from .drafting import open_sheet_dialog
+
+        return open_sheet_dialog(self, timeout=timeout)
+
+    def drawing_navigator(self):
+        """Open and return the Drafting Part Navigator / Drawing tree object.
+
+        The :class:`nxoperator.drafting.DrawingNavigator` exposes ``rows()``,
+        ``sheets()``, ``views()``, ``select(name)``, ``context_menu(name)``
+        and ``context_action(row, action)``.  The recorded tree is
+        ``Drawing`` -> ``Sheet "Sheet 1" (Work)`` -> ``Imported "Top@1"`` /
+        ``Out of Date`` and ``Model History``.
+        """
+        from .drafting import drawing_navigator
+
+        return drawing_navigator(self)
+
+    def drafting_home(self):
+        """Return the Drafting Home tab description/command object."""
+        from .drafting import drafting_home
+
+        return drafting_home(self)
+
+    def open_base_view(self, *, timeout: float = 25.0):
+        """Open the Drafting **Base View** dialog.
+
+        The returned :class:`nxoperator.drafting.BaseViewDialog` wraps Model
+        View to Use, Scale, Infer View Scale, Part, Settings (Non-Sectioned),
+        the Orient View Tool and the ``place_at(x, y)`` placement click.
+        """
+        from .drafting import open_base_view
+
+        return open_base_view(self, timeout=timeout)
+
+    def open_projected_view(self, *, timeout: float = 25.0):
+        """Open the Drafting **Projected View** dialog (chained after Base View)."""
+        from .drafting import open_projected_view
+
+        return open_projected_view(self, timeout=timeout)
+
+    def open_update_views(self, *, timeout: float = 25.0):
+        """Open the Drafting **Update Views** dialog."""
+        from .drafting import open_update_views
+
+        return open_update_views(self, timeout=timeout)
+
+    def open_view_boundary(self, *, timeout: float = 25.0):
+        """Open the Drafting **View Boundary** dialog (Update Views menu)."""
+        from .drafting import open_view_boundary
+
+        return open_view_boundary(self, timeout=timeout)
+
+    def open_secondary_geometry(self, *, timeout: float = 25.0):
+        """Open the Drafting **Secondary Geometry in View** dialog."""
+        from .drafting import open_secondary_geometry
+
+        return open_secondary_geometry(self, timeout=timeout)
+
+    def open_drafting_command(self, name: str, *, timeout: float = 25.0):
+        """Invoke any Drafting Home command by its menu name and wrap its dialog.
+
+        Returns a :class:`nxoperator.drafting.DraftingCommandDialog` when the
+        command opens a docked dialog, otherwise ``None``.  Dimensions and
+        annotations can also be opened through ``find_window`` workers.
+        """
+        from .drafting import open_drafting_command
+
+        return open_drafting_command(self, name, timeout=timeout)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
