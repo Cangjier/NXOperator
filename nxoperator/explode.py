@@ -265,7 +265,7 @@ class _DialogPart(_Part):
     """Base for the docked command dialogs (_Edit Explosion, _Tracelines)."""
 
     @classmethod
-    def wait_open(cls, op: "NXOperator", *, timeout: float = 8.0):
+    def wait_open(cls, op: "NXOperator", *, timeout: float = 16.0):
         window = _wait_window(op, cls.TITLE, timeout=timeout)
         if window is None:
             return None
@@ -404,7 +404,11 @@ class EditExplosionDialog(_DialogPart):
         label = self.find("Explosion Type", lines=lines)
         value = self._value_line(label, lines=lines)
         target = value if value is not None else label
-        self._click(target, settle=0.9)
+        # The combo only opens from its arrow at the right edge of the field.
+        self.window.focus()
+        self.op.click(int(self.window.rect.x + self.window.rect.width - 37),
+                      int(target.y + max(4, target.height // 2)))
+        self.op.wait(1.0)
         full = self.op.ocr(full_screen=True)
         rect = self.window.rect
         menu = [line for line in full
@@ -427,7 +431,6 @@ class EditExplosionDialog(_DialogPart):
         if hit is None:
             raise LookupError("Explosion Type menu has no %r: %s"
                               % (wanted, ", ".join(l.text for l in menu)))
-        self.window.focus()
         self.op.click(int(hit.center[0]), int(hit.center[1]))
         self.op.wait(1.0)
         return wanted
@@ -718,7 +721,7 @@ class ExplosionsPanel(_Part):
         self.op.click(*self._icon(action))
         self.op.wait(settle)
 
-    def new_explosion(self, *, timeout: float = 8.0) -> EditExplosionDialog:
+    def new_explosion(self, *, timeout: float = 16.0) -> EditExplosionDialog:
         self.click_action("New Explosion", settle=0.6)
         dlg = EditExplosionDialog.wait_open(self.op, timeout=timeout)
         if dlg is None:
@@ -726,7 +729,7 @@ class ExplosionsPanel(_Part):
         return dlg
 
     def copy_to_new_explosion(self, name: str | None = None, *,
-                              timeout: float = 8.0) -> EditExplosionDialog:
+                              timeout: float = 16.0) -> EditExplosionDialog:
         if name is not None:
             self.select(name)
         self.click_action("Copy to New Explosion", settle=0.6)
@@ -736,7 +739,7 @@ class ExplosionsPanel(_Part):
         return dlg
 
     def edit_explosion(self, name: str | None = None, *,
-                       timeout: float = 8.0) -> EditExplosionDialog:
+                       timeout: float = 16.0) -> EditExplosionDialog:
         if name is not None:
             self.select(name)
         self.click_action("Edit Explosion", settle=0.6)
@@ -746,7 +749,7 @@ class ExplosionsPanel(_Part):
         return dlg
 
     def create_traceline(self, name: str | None = None, *,
-                         timeout: float = 8.0) -> TracelinesDialog:
+                         timeout: float = 16.0) -> TracelinesDialog:
         if name is not None:
             self.select(name)
         self.click_action("Create Traceline", settle=0.6)
@@ -816,10 +819,12 @@ class ExplosionsPanel(_Part):
                           if _key(item) == _key(action)), None)
         if canonical is None:
             raise ValueError("unknown Explosions row action: %r" % action)
+        # Resolve the row before the menu covers the list (its items sit on the
+        # same x range as the Name column).
+        line = self.row_line(name)
         self.context_menu(name)
         full = self.op.ocr(full_screen=True)
         rect = self.window.rect
-        line = self.row_line(name)
         hit = None
         for other in sorted(full, key=lambda item: (item.y, item.x)):
             if not (rect.x + 40 <= other.x <= rect.x + 320):
@@ -836,8 +841,9 @@ class ExplosionsPanel(_Part):
 
     def rename(self, name: str, new_name: str) -> None:
         self.context_action(name, "Rename Explosion")
-        self.window.focus()
-        self.op.wait(0.3)
+        # The Name cell is now an inline editor with its text selected.  Do not
+        # focus the panel window here: that would leave the editor and let the
+        # following Delete key press act on the selected explosion row.
         for key in ("home", "shift+end", "delete"):
             self.op.chord(key)
             self.op.wait(0.05)
