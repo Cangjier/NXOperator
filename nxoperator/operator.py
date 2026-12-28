@@ -2805,6 +2805,39 @@ class NXOperator:
 
         return NewParentAssembly.open(self, settle=settle, timeout=timeout)
 
+    def open_add_component_dialog(self, *, timeout: float = 30.0,
+                                  use_search: bool = True):
+        """Open Assemblies > Base > Add Component and return its panel object.
+
+        The returned :class:`nxoperator.add_component.AddComponentPanel`
+        exposes every control as an object:
+
+        * ``select_part_row`` (``Select Part (n)``), ``loaded_parts``
+          (``rows()`` / ``row()`` / ``expand()``), ``search``,
+          ``view_style`` (List / Tile / Medium / Small / Extra Small /
+          Show Shortcuts), ``open``, ``keep_selected``, ``count``;
+        * ``component_anchor`` (Absolute only), ``assembly_location``
+          (Snap / Absolute - Work Part / Absolute - Displayed Part / WCS),
+          ``select_object``, ``cycle`` (four Cycle Orientation buttons);
+        * ``specify_orientation``, ``move_handles_only``;
+        * ``settings``, ``interaction_options``, ``scatter_components``,
+          ``preview``, ``preview_window``, ``component_name``,
+          ``reference_set`` (Model / Entire Part / Empty), ``layer_option``
+          (Original / Work / As Specified);
+        * ``footer.ok()`` / ``apply()`` / ``cancel()`` - OK and Apply answer
+          the first-component ``Create Fix Constraint`` prompt (``Yes`` by
+          default, pass ``answer_fix=False`` for ``No``);
+        * ``dialog_options`` (the title-bar gear menu).
+
+        The Assemblies application is enabled automatically when needed; the
+        ribbon button is clicked first and the Ctrl+Space command search is the
+        fallback.  See ``docs/nx-add-component-dialog.md``.
+        """
+        from .add_component import AddComponentPanel
+
+        return AddComponentPanel.open(self, timeout=timeout,
+                                      use_search=use_search)
+
     def exit_without_saving(self, *, timeout: float = 12.0) -> None:
         """Alt+F4 and answer the modified-file prompt with ``No - Exit``.
 
