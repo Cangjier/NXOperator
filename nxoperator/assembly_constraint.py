@@ -91,6 +91,36 @@ class AssemblyDistanceFooter(TrimFooter):
         return line
 
 
+class _DistanceValue(TrimValue):
+    """A Distance / limit field.
+
+    The shared :class:`TrimValue` commits with ``Enter``; in the NX 2606
+    Distance dialog ``Enter`` is the default OK action and closes the dialog.
+    This subclass commits the edit with ``Tab`` instead, so the dialog stays
+    open for further edits / Apply.
+    """
+
+    def set(self, value: float | int | str, *, settle: float = 0.3) -> None:
+        lines = self.lines()
+        line = self.find(self.label, index=self.occurrence,
+                         contains=self.contains, lines=lines)
+        value_line = self._value_line(line, lines=lines, numeric=True)
+        if value_line is not None:
+            x, y = int(value_line.center[0]), int(value_line.center[1])
+        else:
+            x, y = int(line.x + 197), self._row_y(line)
+        self.window.focus()
+        self.op.double_click(x, y)
+        self.op.wait(0.12)
+        for key in ("home", "shift+end", "delete"):
+            self.op.chord(key)
+            self.op.wait(0.04)
+        self.op.type_text(str(value))
+        self.op.wait(0.08)
+        self.op.chord("tab")
+        self.op.wait(settle)
+
+
 class AssemblyDistanceDialog(TrimDialog):
     """The whole NX 2606 Distance constraint dialog and its objects."""
 
@@ -106,11 +136,11 @@ class AssemblyDistanceDialog(TrimDialog):
         self.cycle_solution = TrimRowButton(self, "Cycle Solution")
         # The dialog title is also "Distance"; the field label is the second
         # OCR line with that text.
-        self.distance = TrimValue(self, "Distance", occurrence=1)
+        self.distance = _DistanceValue(self, "Distance", occurrence=1)
         self.upper_limit_check = TrimCheck(self, "Upper Limit")
-        self.upper_limit = TrimValue(self, "Upper Limit")
+        self.upper_limit = _DistanceValue(self, "Upper Limit")
         self.lower_limit_check = TrimCheck(self, "Lower Limit")
-        self.lower_limit = TrimValue(self, "Lower Limit")
+        self.lower_limit = _DistanceValue(self, "Lower Limit")
         self.footer = AssemblyDistanceFooter(self)
         self.dialog_options = TrimDialogOptions(self)
 
