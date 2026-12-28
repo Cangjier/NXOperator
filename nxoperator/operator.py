@@ -1929,6 +1929,30 @@ class NXOperator:
 
         return OffsetSurfaceDialog.open(self, timeout=timeout)
 
+    def open_offset_region(self, *, timeout: float = 15.0):
+        """Return the open NX Offset Region dialog, opening it if needed.
+
+        The returned :class:`nxoperator.offset_region.OffsetRegionDialog`
+        exposes the dialog as objects: ``face`` (``Select Face (n)`` row with
+        the nine-rule HUD, its rule menu, the ``...`` Options window and
+        ``select_at`` / ``clear``), ``face_finder`` (Results / Settings /
+        Reference tabs, the Found list, ``Use Face Finder`` and the seven
+        criteria, the ``Reference`` dropdown), ``offset`` (``Distance``, its
+        clear ``X`` and the viewport HUD ``Distance``), ``settings``
+        (``Overflow Behavior``), ``preview`` (``Preview`` / ``Show Result``),
+        ``footer`` (OK / Apply / Cancel) and ``dialog_options`` (gear menu,
+        Less / More, Save Favorite As, Collapse Dialog, Reset, Help, Close).
+        The command is opened from Home > Synchronous Modeling > Offset, with
+        the Ctrl+Space search ``Offset Region`` as fallback.  See
+        ``docs/nx-offset-region-dialog.md``.
+
+        Reverse Direction is not exposed: the NX 2606 dialog group does not
+        show that control and the HUD direction icons are not verified.
+        """
+        from .offset_region import OffsetRegionDialog
+
+        return OffsetRegionDialog.open(self, timeout=timeout)
+
     def open_offset_curve(self, *, timeout: float = 8.0):
         """Return the open NX Offset 3D Curve dialog, opening it if needed.
 
