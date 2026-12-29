@@ -3168,3 +3168,33 @@ __all__ += [
     "OffsetRegionSettings",
     "normalize_gear_item",
 ]
+
+from .sketch_fillet import (
+    SKETCH_FILLET_GEAR_ITEMS,
+    SKETCH_FILLET_METHODS,
+    SKETCH_FILLET_OPTIONS,
+    SKETCH_FILLET_PROMPTS,
+    SKETCH_FILLET_RIBBON,
+    SKETCH_FILLET_TITLE,
+    SketchFilletButton,
+    SketchFilletDialog,
+    SketchFilletMenu,
+    SketchFilletMethodButton,
+    SketchFilletOptionButton,
+    SketchFilletRadius,
+)
+
+__all__ += [
+    "SKETCH_FILLET_GEAR_ITEMS",
+    "SKETCH_FILLET_METHODS",
+    "SKETCH_FILLET_OPTIONS",
+    "SKETCH_FILLET_PROMPTS",
+    "SKETCH_FILLET_RIBBON",
+    "SKETCH_FILLET_TITLE",
+    "SketchFilletButton",
+    "SketchFilletDialog",
+    "SketchFilletMenu",
+    "SketchFilletMethodButton",
+    "SketchFilletOptionButton",
+    "SketchFilletRadius",
+]

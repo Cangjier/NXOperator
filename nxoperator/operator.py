@@ -1845,6 +1845,23 @@ class NXOperator:
 
         return RectangleDialog.open(self, method, timeout=timeout)
 
+    def open_sketch_fillet(self, *, timeout: float = 12.0):
+        """Return the open NX Sketch **Fillet** dialog (opening it if needed).
+
+        The returned :class:`nxoperator.sketch_fillet.SketchFilletDialog`
+        exposes the mini dialog as objects: ``method`` (``Trim`` / ``Untrim``
+        toggle buttons), ``delete_third_curve`` and
+        ``create_alternate_fillet`` option buttons, the viewport ``Radius``
+        HUD, viewport picks (``pick`` / ``hover`` / ``drag``), complement
+        cycling (``complement``), the title-bar gear menu
+        (``Collapse Dialog`` / ``Close``) and whole-fillet helpers
+        (``two_curve_fillet`` / ``three_curve_fillet``).  See
+        ``docs/nx-sketch-fillet-dialog.md``.
+        """
+        from .sketch_fillet import SketchFilletDialog
+
+        return SketchFilletDialog.open(self, timeout=timeout)
+
     def open_polygon(self, *, timeout: float = 15.0, via_ribbon: bool = True):
         """Return the open NX Sketch **Polygon** dialog, opening it if needed.
 
