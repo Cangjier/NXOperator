@@ -39,7 +39,7 @@ import re
 import time
 from typing import TYPE_CHECKING, Iterable, Sequence
 
-from .measure import read_png
+from .measure import Image
 from .pmi import _key
 from .window import Window, windows
 
@@ -303,7 +303,9 @@ class ExtrudeSection(_ExtrudePart):
         self.op.chord("ctrl+f")
         self.op.wait(1.2)
         shot = self.op.screenshot_full()
-        image = read_png(shot.path)
+        # screenshot_full() without a path keeps the pixels in memory and
+        # leaves Shot.path None; decode those pixels instead of a file.
+        image = Image(shot.width, shot.height, shot.rgb)
         main = next((w for w in windows() if "Designcenter Modeling" in w.title),
                     None)
         rect = main.rect if main is not None else self.op.target.rect

@@ -2028,6 +2028,24 @@ class NXOperator:
 
         return OffsetSurfaceDialog.open(self, timeout=timeout)
 
+    def open_extend_sheet(self, *, timeout: float = 12.0):
+        """Return the open NX Extend Sheet dialog, opening it if needed.
+
+        The returned :class:`nxoperator.extend_sheet.ExtendSheetDialog`
+        exposes the dialog as objects: ``edge`` (``Select Edge (n)`` with the
+        rule HUD), ``hud`` (the seven edge rules and the ``...`` Options
+        window), ``limit`` (``Offset`` / ``Until Selected``), ``offset``
+        (Offset distance in mm), ``face`` (``Select Face (n)`` when Limit is
+        ``Until Selected``), ``settings`` (Surface Extension Shape, Edge
+        Extension Shape, Body Output, Copy Original Body, Tolerance),
+        ``footer`` (Preview / Show Result / OK / Apply / Cancel) and
+        ``dialog_options`` (gear menu, Reset, Undo, Help, Close).  See
+        ``docs/nx-extend-sheet-dialog.md``.
+        """
+        from .extend_sheet import ExtendSheetDialog
+
+        return ExtendSheetDialog.open(self, timeout=timeout)
+
     def open_offset_region(self, *, timeout: float = 15.0):
         """Return the open NX Offset Region dialog, opening it if needed.
 
