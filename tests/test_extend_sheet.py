@@ -60,8 +60,12 @@ class _Line:
 
 
 class _Shot:
+    def __init__(self, rect=None, colour=(255, 255, 255)):
+        self.rect = rect
+        self.colour = colour
+
     def pixel(self, x, y):
-        return (255, 255, 255)
+        return self.colour
 
 
 class _FakeOp:
@@ -78,6 +82,9 @@ class _FakeOp:
 
     def screenshot_full(self, path=None):
         return _Shot()
+
+    def screenshot(self, window=None, path=None):
+        return _Shot(self.window.rect)
 
     def focus(self):
         return self.window
@@ -181,9 +188,18 @@ class ExtendSheetObjectTests(unittest.TestCase):
         op = _FakeOp(_settings_lines())
         dialog = ExtendSheetDialog(op, _Win())
         dialog.settings.copy_original_body.toggle()
-        # The OCR label starts with the empty box, so the box centre is 10 px
-        # to the right of the line origin and on the row's vertical centre.
-        self.assertIn(("click", (1271, 319)), op.calls)
+        # The check box is the column 20 px right of the dialog's left edge.
+        self.assertIn(("click", (1255, 319)), op.calls)
+
+    def test_copy_original_body_reads_the_teal_box(self) -> None:
+        class _TealOp(_FakeOp):
+            def screenshot(self, window=None, path=None):
+                return _Shot(self.window.rect, (209, 255, 242))
+
+        dialog = ExtendSheetDialog(_TealOp(_settings_lines()), _Win())
+        self.assertTrue(dialog.settings.copy_original_body.checked())
+        dialog = ExtendSheetDialog(_FakeOp(_settings_lines()), _Win())
+        self.assertFalse(dialog.settings.copy_original_body.checked())
 
     def test_body_output_menu_choice(self) -> None:
         lines = _settings_lines()

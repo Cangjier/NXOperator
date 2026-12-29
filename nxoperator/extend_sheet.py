@@ -86,6 +86,7 @@ __all__ = [
     "ExtendSheetHudOptions",
     "ExtendSheetFold",
     "ExtendSheetCheck",
+    "ExtendSheetValue",
     "ExtendSheetSettings",
     "ExtendSheetFooter",
     "ExtendSheetDialogOptions",
@@ -140,6 +141,32 @@ EXTEND_SHEET_GEAR_ITEMS = (
     "Reset",
     "Help (F1)",
 )
+
+
+def _teal_box_checked(op: "NXOperator", window: Window, line: "OcrLine") -> bool:
+    """Read a check box drawn at the start of *line*.
+
+    NX 2606 fills a checked box with light teal (and draws a dark check
+    mark); an unchecked box is light grey.  OCR sometimes reports a stray
+    mark glyph either way, so the pixels inside the box are authoritative.
+    The box is the column 12..30 px right of the docked dialog's left edge.
+    """
+    shot = op.screenshot(window=window)
+    rect = shot.rect
+    x0 = rect.x + 12
+    x1 = rect.x + 30
+    y0 = line.y - 2
+    y1 = line.y + line.height + 2
+    hits = 0
+    for y in range(max(rect.y, y0), min(rect.y + rect.height - 1, y1) + 1):
+        for x in range(max(rect.x, x0), min(rect.x + rect.width - 1, x1) + 1):
+            try:
+                r, g, b = shot.pixel(x - rect.x, y - rect.y)
+            except Exception:
+                continue
+            if g > r + 20 and b > r + 15 and g > 120:
+                hits += 1
+    return hits >= 20
 
 
 class ExtendSheetMenu(TrimMenu):
@@ -401,16 +428,70 @@ class ExtendSheetFold(TrimFold):
 class ExtendSheetCheck(TrimCheck):
     """A checkbox whose box is drawn at the start of the OCR label line."""
 
+    def checked(self) -> bool:
+        """Read the teal fill of the box."""
+        line = self.line()
+        return _teal_box_checked(self.op, self.window, line)
+
     def toggle(self) -> None:
         line = self.line()
-        # On the Extend Sheet panel the glyph sits ~10 px right of the OCR
-        # line origin (the line either carries a check mark already, or the
-        # empty box is merged into the label box).
-        x = line.x + 10
+        # The check box is the column 20 px right of the dialog's left edge.
+        x = self.window.rect.x + 20
         y = self._row_y(line)
         self.window.focus()
         self.op.click(x, y)
+        # The hover tooltip covers the rows below for a moment; move away.
+        self.op.move(900, 950)
         self.op.wait(0.45)
+
+
+class ExtendSheetValue(TrimValue):
+    """A numeric row whose label OCR is occasionally clipped (``Tol``)."""
+
+    def __init__(self, dialog: "ExtendSheetDialog", label: str, *,
+                 aliases: Sequence[str] = ()) -> None:
+        super().__init__(dialog, label)
+        self.aliases = tuple(aliases) or (label,)
+
+    def line(self, *, lines: Sequence["OcrLine"] | None = None):
+        source = self.lines() if lines is None else list(lines)
+        keys = {_label_key(name) for name in self.aliases}
+        matches = []
+        for item in source:
+            key = _label_key(item.text)
+            if key in keys or (len(key) >= 3 and any(
+                    wanted.startswith(key) for wanted in keys)):
+                matches.append(item)
+        matches.sort(key=lambda item: (item.y, item.x))
+        if not matches:
+            raise LookupError("Extend Sheet label %r not found" % self.label)
+        return matches[0]
+
+    def value(self) -> float | None:
+        lines = self.lines()
+        line = self.line(lines=lines)
+        value_line = self._value_line(line, lines=lines, numeric=True)
+        if value_line is None:
+            return None
+        text = re.sub(r"[^0-9.]", "", value_line.text)
+        try:
+            return float(text)
+        except ValueError:
+            return None
+
+    def set(self, value: float | int | str, *, settle: float = 0.3) -> None:
+        lines = self.lines()
+        line = self.line(lines=lines)
+        value_line = self._value_line(line, lines=lines, numeric=True)
+        if value_line is not None:
+            x, y = int(value_line.center[0]), int(value_line.center[1])
+        else:
+            x = int(line.x + 200)
+            y = line.y + max(4, line.height // 2)
+        self.window.focus()
+        self._set_text_row(self.op, x, y, value, settle=settle)
+        self.op.move(900, 950)
+        self.op.wait(0.2)
 
 
 class ExtendSheetSettings:
@@ -432,7 +513,8 @@ class ExtendSheetSettings:
             aliases=EXTEND_SHEET_BODY_OUTPUT_ALIASES)
         self.copy_original_body = ExtendSheetCheck(
             dialog, "Copy Original Body")
-        self.tolerance = TrimValue(dialog, "Tolerance")
+        self.tolerance = ExtendSheetValue(
+            dialog, "Tolerance", aliases=("Tolerance", "Tol", "Toleranc"))
 
     def expand(self) -> None:
         self.fold.expand()
@@ -466,6 +548,17 @@ class ExtendSheetSettings:
 
 class ExtendSheetFooter(TrimFooter):
     """Footer: Preview, Show Result, OK, Apply, Cancel."""
+
+    def preview_enabled(self) -> bool:
+        line = self.find("Preview")
+        return _teal_box_checked(self.op, self.window, line)
+
+    def toggle_preview(self) -> None:
+        line = self.find("Preview")
+        self.window.focus()
+        self.op.click(self.window.rect.x + 20, self._row_y(line))
+        self.op.move(900, 950)
+        self.op.wait(0.9)
 
     def _wait_busy(self, timeout: float = 30.0) -> None:
         start = time.time()
@@ -638,10 +731,17 @@ class ExtendSheetDialog:
         self.op.wait(0.2)
 
     def read_lines(self) -> list["OcrLine"]:
+        # The docked panel is partially transparent; OCRing its window
+        # bitmap drops rows (Tolerance, Copy Original Body) while a
+        # full-screen pass filtered to the panel rectangle reads all of it.
         lines: list["OcrLine"] = []
-        for _attempt in range(3):
+        for _attempt in range(5):
             self.refresh()
-            lines = self.op.ocr(window=self.window)
+            rect = self.window.rect
+            full = self.op.ocr(full_screen=True)
+            lines = [item for item in full
+                     if rect.x - 5 <= item.x <= rect.x + rect.width + 5
+                     and rect.y - 5 <= item.y <= rect.y + rect.height + 5]
             if len(lines) >= 3:
                 return lines
             self.op.wait(0.3)

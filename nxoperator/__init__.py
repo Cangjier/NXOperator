@@ -259,6 +259,7 @@ from .extend_sheet import (
     ExtendSheetSelection,
     ExtendSheetSelectionRule,
     ExtendSheetSettings,
+    ExtendSheetValue,
 )
 from .thicken import (
     THICKEN_BOOLEANS,
