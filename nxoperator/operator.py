@@ -2664,6 +2664,23 @@ class NXOperator:
 
         return CenterMarkDialog.open(self, timeout=timeout)
 
+    def open_centerline(self, *, timeout: float = 12.0):
+        """Return the open NX PMI Centerline dialog as objects.
+
+        The returned :class:`nxoperator.centerline.CenterlineDialog` exposes
+        every group of the NX 2606 Centerline command: ``face`` (one or more
+        cylindrical / conical faces with a real viewport pick), ``associated``
+        (the Associated Objects row), ``settings`` (``legend``, ``dimensions``
+        - Gap / Short Line Length / Extension / Set Extension Individually -
+        and ``style`` - Color palette / Width list), ``footer`` (OK / Apply /
+        Cancel) and ``dialog_options`` (the title-bar gear menu: Centerline
+        Less / More, Hide Collapsed Groups, Save Favorite As..., Collapse
+        Dialog, Reset, Help).  See ``docs/nx-centerline.md``.
+        """
+        from .centerline import CenterlineDialog
+
+        return CenterlineDialog.open(self, timeout=timeout)
+
     def open_bolt_circle(self, *, timeout: float = 12.0):
         """Return the open NX PMI Bolt Circle Centerline dialog as objects.
 
