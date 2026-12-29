@@ -3221,6 +3221,45 @@ class NXOperator:
 
         return AssembliesTab(self)
 
+    def open_file_menu(self):
+        """Return the **File** tab menu object (``nxoperator.files_pmi.FileMenu``).
+
+        The menu wraps the NX 2606 File tab: ``items()`` (New... / Open... /
+        Close / Save / Preferences / Print... / Plot... / Share / Import /
+        Export / Utilities / Execute / Properties / Help / Exit), the
+        ``Save``, ``Close`` and ``Preferences`` submenus, and the New / Open /
+        Properties dialogs (``open_new()``, ``open_open()``,
+        ``open_properties()``).
+        """
+        from .files_pmi import FileMenu
+
+        return FileMenu(self)
+
+    def open_new_dialog(self):
+        """``File > New...``: the New dialog (Model / Assembly / Drawing templates)."""
+        return self.open_file_menu().open_new()
+
+    def open_file_dialog(self):
+        """``File > Open...``: the Open dialog (``Part Files (*.prt)`` + Options...)."""
+        return self.open_file_menu().open_open()
+
+    def open_part_properties(self):
+        """``File > Properties``: the Displayed Part Properties window."""
+        return self.open_file_menu().open_properties()
+
+    def open_mbd_navigator(self):
+        """Open and return the left-docked **MBD Navigator** object.
+
+        :class:`nxoperator.files_pmi.MbdNavigator` exposes the tree rows
+        (``Model Views`` / ``Standard`` / the standard views / ``PMI`` /
+        ``Section Views``), ``expand()`` / ``collapse()``, ``context_menu()``,
+        ``add_view()``, ``activate_view()``, ``hide_pmi()`` and
+        ``pmi_visible()``.
+        """
+        from .files_pmi import MbdNavigator
+
+        return MbdNavigator(self).open()
+
     def drafting_home(self):
         """Return the Drafting Home tab description/command object."""
         from .drafting import drafting_home
