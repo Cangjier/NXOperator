@@ -2069,6 +2069,28 @@ class NXOperator:
 
         return StudioSurfaceDialog.open(self, timeout=timeout)
 
+    def open_trim_sheet(self, *, timeout: float = 8.0):
+        """Return the open NX 2606 Trim Sheet dialog, opening it if needed.
+
+        The returned :class:`nxoperator.trim_sheet.TrimSheetDialog` exposes
+        the dialog as objects: ``target`` (``Select Sheet Body (n)``),
+        ``boundary`` (``Select Object (n)``), ``allow_target_edges``,
+        ``projection`` (Normal to Face / Normal to Curve Plane / Along Vector),
+        ``vector`` (the ``Specify Vector (n)`` row and its Vector dialog),
+        ``project_both_sides``, ``region`` (``Select Region (n)``),
+        ``region_mode`` (Keep / Discard), ``settings`` (Keep Target, Output
+        Exact Geometry, Extend Boundary Object to Target Edges, Tolerance),
+        ``show_result``, ``footer`` (OK / Apply / Cancel), ``dialog_options``
+        (gear menu: Trim Sheet (Less)/(More), Save Favorite, Save Favorite
+        As..., Collapse Dialog, Reset, Help) and ``hud`` (face rule, curve
+        rule and the ``...`` Options window).  The command is opened from
+        Surface > Combine > Trim Sheet or with the Ctrl+Space search
+        ``Trim Sheet``.  See ``docs/nx-trim-sheet-dialog.md``.
+        """
+        from .trim_sheet import TrimSheetDialog
+
+        return TrimSheetDialog.open(self, timeout=timeout)
+
     def open_offset_region(self, *, timeout: float = 15.0):
         """Return the open NX Offset Region dialog, opening it if needed.
 
