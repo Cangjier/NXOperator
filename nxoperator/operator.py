@@ -1753,6 +1753,25 @@ class NXOperator:
 
         return MassAnalysisDialog.open(self, timeout=timeout)
 
+    def open_measure(self, *, timeout: float = 15.0):
+        """Return the open NX Measure dialog, opening it if needed.
+
+        The command is Analysis tab > Measure group > Measure.  The returned
+        :class:`nxoperator.measure_dialog.MeasureDialog` exposes the dialog as
+        objects: ``object_type`` (Object / Point / Vector / Object Set /
+        Point Set / CSYS), ``method`` (Free / Pairs of Objects / Chain of
+        Objects / From Reference Object), ``selection`` (the pick row and its
+        prompt), ``list`` (picked objects with Remove / Move Up / Move Down),
+        ``results`` (the Displaying counter and the floating result rows),
+        ``filter`` (the seven Result Filter buttons), ``settings`` (Hints /
+        Settings rows), ``footer`` (OK / Apply / Cancel) and ``options``
+        (the title-bar gear menu, Reset and Help).  See
+        ``docs/nx-measure-dialog.md``.
+        """
+        from .measure_dialog import open_measure
+
+        return open_measure(self, timeout=timeout)
+
     def open_loft(self, *, timeout: float = 3.0):
         """Return the open NX Through Curves (Loft) dialog, opening it if needed.
 
