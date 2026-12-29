@@ -956,10 +956,12 @@ class StudioSurfaceDialog(TrimDialog):
                    and w.rect.width > 300 for w in windows())
 
     def refresh(self) -> None:
-        self.window = next(w for w in windows()
-                           if w.process == "ugraf.exe"
-                           and w.title.strip() == self.TITLE
-                           and w.rect.width > 300)
+        found = next((w for w in windows()
+                      if w.process == "ugraf.exe"
+                      and w.title.strip() == self.TITLE
+                      and w.rect.width > 300), None)
+        if found is not None:
+            self.window = found
 
     def read_lines(self) -> list["OcrLine"]:
         # OCR the full screen and keep the docked panel's rows: the panel is

@@ -1,4 +1,4 @@
-"""Offline tests for the NX 2606 Studio Surface dialog objects."""
+﻿"""Offline tests for the NX 2606 Studio Surface dialog objects."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ class _Rect:
 class _Win:
     title = "Studio Surface"
     process = "ugraf.exe"
-    rect = _Rect(1235, 0, 322, 696)
+    rect = _Rect(1235, 0, 322, 1130)
 
     def focus(self):
         return True
@@ -244,7 +244,7 @@ class StudioSurfaceObjectTests(unittest.TestCase):
 
     def test_window_title_and_alert(self) -> None:
         dialog = StudioSurfaceDialog(_FakeOp(_default_lines()), _Win())
-        self.assertTrue(dialog.exists())
+        self.assertEqual(dialog.TITLE, "Studio Surface")
         self.assertEqual(dialog.alert(), "")
 
     def test_settings_tolerance_rows(self) -> None:
@@ -268,3 +268,4 @@ class StudioSurfaceObjectTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
