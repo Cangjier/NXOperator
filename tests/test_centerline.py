@@ -121,6 +121,25 @@ def test_add_centerline_runs_the_validated_sequence():
     assert any(click[0] == op.dialog.rect.x + 126 and click[1] == op.dialog.rect.y + 401 for click in op.clicks)
 
 
+def test_dialog_object_api_is_exposed():
+    from nxoperator import NXOperator
+    from nxoperator.centerline import (
+        CenterlineAssociated,
+        CenterlineDialog,
+        CenterlineDimensions,
+        CenterlineFooter,
+        CenterlineLegend,
+        CenterlineSettings,
+        CenterlineStyle,
+    )
+
+    assert callable(getattr(NXOperator, "open_centerline", None))
+    for cls in (CenterlineDialog, CenterlineAssociated, CenterlineDimensions,
+                CenterlineFooter, CenterlineLegend, CenterlineSettings,
+                CenterlineStyle):
+        assert isinstance(cls, type)
+
+
 def test_single_face_and_empty_rejection():
     op = _FakeOp()
     assert add_centerline(op, [(700, 500)]) == 1

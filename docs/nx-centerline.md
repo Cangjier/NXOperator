@@ -41,6 +41,44 @@ count (falling back to the enabled `< OK >` button when OCR misreads the small b
 `confirm_centerline` clicks the OK line found by OCR and dismisses the dialog with an
 empty viewport click when NX keeps it open for another pick.
 
+## Object API
+
+`op.open_centerline()` returns a `CenterlineDialog`; the same command is available
+through the module functions above.
+
+```python
+from nxoperator import NXOperator
+
+op = NXOperator("Designcenter Modeling")
+dialog = op.open_centerline()
+dialog.face.select([(916, 493)])                 # real viewport pick, immediate preview
+dialog.associated.select((563, 620))             # Associated Objects row
+dialog.settings.dimensions.set_gap(2.5)
+dialog.settings.dimensions.set_short_line_length(4)
+dialog.settings.dimensions.set_extension(7)
+dialog.settings.dimensions.toggle_set_extension_individually()
+dialog.settings.style.choose_width("0.70 mm")
+color = dialog.settings.style.open_color_dialog()
+color.cancel()
+dialog.dialog_options.reset()
+dialog.footer.apply()
+```
+
+| Object | Main methods |
+|---|---|
+| `face` | `count()`, `row()`, `activate()`, `select(points)`, `clear()` |
+| `associated` | `count()`, `row()`, `select(point)` (the second Select Object row) |
+| `settings.legend` | `labels()` (A/B/C) |
+| `settings.dimensions` | `gap()`, `short_line_length()`, `extension()`, `set_gap()`, `set_short_line_length()`, `set_extension()`, `toggle_set_extension_individually()` |
+| `settings.style` | `width()`, `open_width_menu()`, `choose_width()`, `open_color_dialog()` |
+| `footer` | `ok_enabled()`, `apply_enabled()`, `ok()`, `apply()`, `cancel()` |
+| `dialog_options` | `open_menu()`, `choose()`, `hide_collapsed_groups()`, `show_collapsed_groups()`, `save_favorite_as()`, `reset()`, `collapse()`, `help()`, `close()` |
+| dialog itself | `expand(group)`, `collapse(group)`, `selected_count()`, `close()` |
+
+The NX 2606 command refuses to create multiple 3D centerlines while Associated
+Objects is non-empty and shows the alert `Remove all Associated Objects to
+create multiple 3D centerlines`.  Clear the Associated Objects row first.
+
 ## Notes from the NX 2606 live validation
 
 - The docked `Centerline` panel is its own top-level window. NX may open it at a different screen
