@@ -240,6 +240,26 @@ from .offset_surface import (
     OffsetSurfaceSettings,
     OffsetSurfaceValue,
 )
+from .extend_sheet import (
+    EXTEND_SHEET_BODY_OUTPUTS,
+    EXTEND_SHEET_EDGE_SHAPES,
+    EXTEND_SHEET_GEAR_ITEMS,
+    EXTEND_SHEET_LIMITS,
+    EXTEND_SHEET_RULES,
+    EXTEND_SHEET_SURFACE_SHAPES,
+    ExtendSheetCheck,
+    ExtendSheetChoice,
+    ExtendSheetDialog,
+    ExtendSheetDialogOptions,
+    ExtendSheetFold,
+    ExtendSheetFooter,
+    ExtendSheetHud,
+    ExtendSheetHudOptions,
+    ExtendSheetMenu,
+    ExtendSheetSelection,
+    ExtendSheetSelectionRule,
+    ExtendSheetSettings,
+)
 from .thicken import (
     THICKEN_BOOLEANS,
     THICKEN_GEAR_ITEMS,
