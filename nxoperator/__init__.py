@@ -3246,3 +3246,43 @@ __all__ += [
     "SketchPatternSelection",
     "SketchPatternSpacing",
 ]
+
+from .measure_dialog import (
+    MEASURE_GEAR_ITEMS,
+    MEASURE_METHODS,
+    MEASURE_OBJECT_TYPES,
+    MEASURE_PROMPTS,
+    MEASURE_RESULT_TYPES,
+    MEASURE_SETTINGS,
+    MEASURE_TITLE,
+    MeasureChoice,
+    MeasureDialog,
+    MeasureFilters,
+    MeasureFooter,
+    MeasureList,
+    MeasureOptions,
+    MeasureResults,
+    MeasureSelection,
+    MeasureSettings,
+    open_measure,
+)
+
+__all__ += [
+    "MEASURE_GEAR_ITEMS",
+    "MEASURE_METHODS",
+    "MEASURE_OBJECT_TYPES",
+    "MEASURE_PROMPTS",
+    "MEASURE_RESULT_TYPES",
+    "MEASURE_SETTINGS",
+    "MEASURE_TITLE",
+    "MeasureChoice",
+    "MeasureDialog",
+    "MeasureFilters",
+    "MeasureFooter",
+    "MeasureList",
+    "MeasureOptions",
+    "MeasureResults",
+    "MeasureSelection",
+    "MeasureSettings",
+    "open_measure",
+]
