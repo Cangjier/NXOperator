@@ -114,9 +114,13 @@ All rows are located through OCR, so the objects follow the dialog if it moves.
 `dlg.options` - `SketchPatternOptions`:
 
 - `items()` returns the menu entries: `Pattern Curve (Less)`,
-  `Pattern Curve (More)`, `Save Favorite`, `Save Favorite As...`,
-  `Collapse Dialog`, `Reset`, `Help`.
+  `Pattern Curve (More)`, `Hide Collapsed Groups` / `Show Collapsed Groups`,
+  `Save Favorite`, `Save Favorite As...`, `Collapse Dialog`, `Reset`, `Help`.
+  NX shows only one of Hide/Show at a time.
 - `more()` / `less()` - show or hide the full dialog option set.
+- `toggle_collapsed_groups()` - pick whichever of `Hide Collapsed Groups` /
+  `Show Collapsed Groups` the gear menu currently shows (the same toggle as
+  the Rectangle / Trim / Chamfer dialog options).
 - `collapse()` / `expand()` - collapse the dialog to its title bar and
   double-click the title to restore it.
 - `reset()` - NX Reset (returns the dialog to its defaults).

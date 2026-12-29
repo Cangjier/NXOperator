@@ -1876,8 +1876,8 @@ class NXOperator:
         ``from_point`` / ``to_point`` / ``to_csys`` (General), the numeric
         helpers ``set_count`` / ``set_pitch_distance`` / ``set_span_distance`` /
         ``set_pitch_angle`` / ``set_span_angle``, ``footer`` (OK / Apply /
-        Cancel) and ``options`` (title-bar gear menu: Less / More, Save
-        Favorite, Collapse Dialog, Reset, Help).  See
+        Cancel) and ``options`` (title-bar gear menu: Less / More, Hide/Show
+        Collapsed Groups, Save Favorite, Collapse Dialog, Reset, Help).  See
         ``docs/nx-sketch-pattern-dialog.md``.
         """
         from .sketch_pattern import SketchPatternDialog
