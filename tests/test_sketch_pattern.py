@@ -3,6 +3,7 @@ from __future__ import annotations
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -131,6 +132,12 @@ class DialogObjectTests(unittest.TestCase):
     def setUp(self):
         self.op = _Op(_dialog_lines())
         self.dialog = SketchPatternDialog(self.op, _Window())
+        self.window_patch = patch.object(
+            SketchPatternDialog, "_find_window", return_value=_Window())
+        self.window_patch.start()
+
+    def tearDown(self):
+        self.window_patch.stop()
 
     def test_choice_values(self):
         self.assertEqual(self.dialog.layout.value(), "Linear")

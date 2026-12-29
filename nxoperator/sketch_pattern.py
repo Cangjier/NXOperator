@@ -245,8 +245,14 @@ class _PatternPart:
              lines: Sequence["OcrLine"] | None = None) -> "OcrLine":
         key = _row_key(label) if row else _label_key(label)
         source = self.lines() if lines is None else list(lines)
-        matches = [line for line in source
-                   if (_row_key(line.text) if row else _label_key(line.text)) == key]
+        matches: list["OcrLine"] = []
+        for attempt in range(3):
+            matches = [line for line in source
+                       if (_row_key(line.text) if row else _label_key(line.text)) == key]
+            if matches or lines is not None or attempt == 2:
+                break
+            self.op.wait(0.35)
+            source = self.lines()
         matches.sort(key=lambda item: (item.y, item.x))
         if occurrence >= len(matches):
             raise LookupError("Pattern Curve label %r not found (occurrence %d)"
@@ -629,9 +635,9 @@ class SketchPatternFooter(_PatternPart):
 
     def __init__(self, dialog: "SketchPatternDialog") -> None:
         super().__init__(dialog)
-        self.ok = SketchPatternButtonText(dialog, "OK")
-        self.apply = SketchPatternButtonText(dialog, "Apply")
-        self.cancel = SketchPatternButtonText(dialog, "Cancel")
+        self.ok_button = SketchPatternButtonText(dialog, "OK")
+        self.apply_button = SketchPatternButtonText(dialog, "Apply")
+        self.cancel_button = SketchPatternButtonText(dialog, "Cancel")
 
     def click(self, label: str, *, settle: float = 1.0) -> bool:
         lines = self.lines()
@@ -652,6 +658,18 @@ class SketchPatternFooter(_PatternPart):
         self.click("OK", settle=settle)
 
     def press_cancel(self, *, settle: float = 0.8) -> None:
+        self.click("Cancel", settle=settle)
+
+    def ok(self, *, settle: float = 1.0) -> None:
+        """Press the dialog's OK button."""
+        self.click("OK", settle=settle)
+
+    def apply(self, *, settle: float = 1.2) -> None:
+        """Press Apply (creates the pattern, clears the selection, stays open)."""
+        self.click("Apply", settle=settle)
+
+    def cancel(self, *, settle: float = 0.8) -> None:
+        """Press Cancel (ends the command)."""
         self.click("Cancel", settle=settle)
 
 
