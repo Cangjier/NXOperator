@@ -3069,6 +3069,30 @@ class NXOperator:
 
         return ReflectionAnalysisDialog.open(self, timeout=timeout)
 
+    def open_project_curve(self, *, timeout: float = 30.0):
+        """Return the open NX Project Curve dialog, opening it if needed.
+
+        The returned :class:`nxoperator.project_curve.ProjectCurveDialog`
+        exposes the Curve ribbon command as objects: ``curve`` (Select Curve
+        or Point), ``target`` (Select Object / face or plane), ``specify_plane``
+        (the plane-picking row), ``direction`` (Along Face Normal / Toward
+        Point / Toward Line / Along Vector / Angle to Vector), ``vector``
+        (Specify Vector and its Vector dialog), ``projection_option`` (None /
+        Project Both Sides / Equal Arc Length), ``project_nearest``,
+        ``select_line``, ``angle``, ``create_bridge``, ``max_gap_size``,
+        ``associative``, ``input_curves`` (Keep / Hide / Delete / Replace),
+        ``advanced_curve_fit`` with ``acf_method`` / ``degree`` / ``segments``,
+        ``join_curves`` (No / Cubic / General / Quintic), ``tolerance``,
+        ``align_curve_shape``, ``footer`` (Preview / Show Result / OK / Apply /
+        Cancel), ``dialog_options`` (the title-bar gear menu), ``hud`` (the
+        curve and face rule dropdowns and the ``...`` Snap Options popup) and
+        the ``groups`` dictionary of collapsible sections.  See
+        ``docs/nx-project-curve-dialog.md``.
+        """
+        from .project_curve import ProjectCurveDialog
+
+        return ProjectCurveDialog.open(self, timeout=timeout)
+
     def open_extract_geometry(self, *, timeout: float = 25.0):
         """Return the open NX Extract Geometry dialog, opening it if needed.
 
