@@ -93,6 +93,8 @@ SKETCH_PATTERN_CURVE_RULES = (
 SKETCH_PATTERN_GEAR_ITEMS = (
     "Pattern Curve (Less)",
     "Pattern Curve (More)",
+    "Hide Collapsed Groups",
+    "Show Collapsed Groups",
     "Save Favorite",
     "Save Favorite As...",
     "Collapse Dialog",
@@ -731,6 +733,21 @@ class SketchPatternOptions(_PatternPart):
 
     def less(self) -> None:
         self.choose("Pattern Curve (Less)")
+
+    def toggle_collapsed_groups(self) -> None:
+        """Gear -> **Hide Collapsed Groups** / **Show Collapsed Groups**.
+
+        NX shows exactly one of the two entries, depending on whether the
+        collapsed groups are currently hidden.  Pick whichever is present.
+        When neither entry is present the menu is closed and nothing changes.
+        """
+        menu = self.gear_menu()
+        keys = {_row_key(item) for item in menu.items}
+        for name in ("Hide Collapsed Groups", "Show Collapsed Groups"):
+            if _row_key(name) in keys:
+                menu.choose(name)
+                return
+        menu.close()
 
     def collapse(self) -> None:
         self.choose("Collapse Dialog")

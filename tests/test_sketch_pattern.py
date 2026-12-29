@@ -8,6 +8,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from nxoperator.sketch_pattern import (  # noqa: E402
+    SKETCH_PATTERN_GEAR_ITEMS,
     SketchPatternDialog,
     SketchPatternMenu,
     _canonical,
@@ -127,6 +128,17 @@ class KeyTests(unittest.TestCase):
         self.assertEqual(_count_of("Select Curve (12)"), 12)
         self.assertEqual(_count_of("Select Curve"), 0)
 
+    def test_gear_menu_items_include_collapsed_groups(self):
+        self.assertEqual(
+            SKETCH_PATTERN_GEAR_ITEMS,
+            ("Pattern Curve (Less)", "Pattern Curve (More)",
+             "Hide Collapsed Groups", "Show Collapsed Groups",
+             "Save Favorite", "Save Favorite As...",
+             "Collapse Dialog", "Reset", "Help"),
+        )
+        self.assertIn("Hide Collapsed Groups", SKETCH_PATTERN_GEAR_ITEMS)
+        self.assertIn("Show Collapsed Groups", SKETCH_PATTERN_GEAR_ITEMS)
+
 
 class DialogObjectTests(unittest.TestCase):
     def setUp(self):
@@ -179,6 +191,18 @@ class DialogObjectTests(unittest.TestCase):
         x, y = clicks[-1][1], clicks[-1][2]
         self.assertTrue(self.dialog.window.rect.x < x < self.dialog.window.rect.x + 322)
         self.assertEqual(y, 241)
+
+    def test_toggle_collapsed_groups_picks_visible_entry(self):
+        for name in ("Hide Collapsed Groups", "Show Collapsed Groups"):
+            self.op.calls.clear()
+            menu = SketchPatternMenu(
+                self.dialog,
+                [_Line(name, 1270, 60, 140, 22),
+                 _Line("Save Favorite", 1270, 90, 80, 20)],
+            )
+            with patch.object(self.dialog.options, "gear_menu", return_value=menu):
+                self.dialog.options.toggle_collapsed_groups()
+            self.assertIn(("click", 1340, 71), self.op.calls, name)
 
 
 if __name__ == "__main__":
