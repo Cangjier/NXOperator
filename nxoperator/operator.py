@@ -3045,6 +3045,30 @@ class NXOperator:
 
         return DraftAnalysisDialog.open(self, timeout=timeout)
 
+    def open_reflection_analysis(self, *, timeout: float = 25.0):
+        """Return the open NX Reflection Analysis dialog, opening it if needed.
+
+        The returned
+        :class:`nxoperator.reflection_analysis.ReflectionAnalysisDialog`
+        exposes the Analysis ribbon command as objects: ``type`` (Line Images
+        / Scene Images / Image From File and the Show Shortcuts toggle),
+        ``target`` (Select Face or Facet Body), ``image`` (the Black Lines /
+        Black and White Lines / Colored Lines patterns, Number of Lines,
+        Line Orientation, Line Thickness, the 12 Scene Image thumbnails and
+        Select Image File), ``image_orientation`` (Move Horizontal / Move
+        Vertical / Rotate and the slider), ``face_normals`` (Reverse Face
+        Normal, Specify Interior Position, Restore All Face Normals),
+        ``settings`` (Face Reflectivity, Image Size, Display Resolution,
+        Show Facet Edges), ``footer`` (OK / Apply / Cancel) and
+        ``dialog_options`` (the title-bar gear menu: Reflection Analysis
+        (Less)/(More), Hide/Show Collapsed Groups, Save Favorite, Save
+        Favorite As..., Collapse Dialog, Reset, Help).  See
+        ``docs/nx-reflection-analysis-dialog.md``.
+        """
+        from .reflection_analysis import ReflectionAnalysisDialog
+
+        return ReflectionAnalysisDialog.open(self, timeout=timeout)
+
     def open_extract_geometry(self, *, timeout: float = 25.0):
         """Return the open NX Extract Geometry dialog, opening it if needed.
 
