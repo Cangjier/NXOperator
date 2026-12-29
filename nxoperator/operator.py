@@ -2069,6 +2069,33 @@ class NXOperator:
 
         return StudioSurfaceDialog.open(self, timeout=timeout)
 
+    def open_iform(self, *, timeout: float = 15.0):
+        """Return the open NX 2606 **I-Form** dialog, opening it if needed.
+
+        The returned :class:`nxoperator.iform.IFormDialog` exposes every
+        control of **Surface > Edit > I-Form** as objects: ``face`` (the
+        ``Select Face (n)`` row with its ``Single Face`` viewport HUD,
+        Results / Settings / Reference tabs, the face finder options Use
+        Face Finder / Select Symmetric / Select Offset and the Reference
+        choice), ``iso_curve`` (Direction U/V, Location Uniform / Through
+        Points / Between Points and Number), ``shape`` (Insert Handle
+        Uniform / Through Points / Between Points, Number, Select Iso
+        Curves, Edit Iso Curves, Linear Transition, Move Handle along Curve
+        and the handle Direction fold WCS / View / Vector / Plane / Normal),
+        ``surface_shape`` (Local / Global), ``boundary`` (Apply to All and
+        U-min / U-max / V-min / V-max = G0 / G1 / G2 / Free),
+        ``settings`` (Keep Parameterization, Extraction Method Original /
+        Minimum Bounded / Fit to Boundary and Extract Tolerance),
+        ``microposition`` (Rate checkbox + slider, Step Value), ``footer``
+        (OK / Apply / Cancel), ``dialog_options`` (gear menu, Undo, Help,
+        Close) and ``hud`` (face rule dropdown and its ``...`` options).
+        The command is opened from Surface > Edit > I-Form or the Ctrl+Space
+        search ``I-Form``.  See ``docs/nx-i-form-dialog.md``.
+        """
+        from .iform import IFormDialog
+
+        return IFormDialog.open(self, timeout=timeout)
+
     def open_trim_sheet(self, *, timeout: float = 8.0):
         """Return the open NX 2606 Trim Sheet dialog, opening it if needed.
 
