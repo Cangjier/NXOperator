@@ -2046,6 +2046,29 @@ class NXOperator:
 
         return ExtendSheetDialog.open(self, timeout=timeout)
 
+    def open_studio_surface(self, *, timeout: float = 8.0):
+        """Return the open NX Studio Surface dialog, opening it if needed.
+
+        The returned :class:`nxoperator.studio_surface.StudioSurfaceDialog`
+        exposes the dialog as objects: ``sections`` / ``guides`` (``Select
+        Curve (n)`` rows, ``Specify Origin Curve`` rows, ``Add New Section`` /
+        ``Add New Guide`` (+) buttons and the ``Section List`` / ``Guide
+        List``), ``continuity`` (Apply to All, First/Last Section and
+        First/Last Guide G0/G1/G2 with their ``Select Face`` rows, Flow
+        Direction), ``output`` (Alignment, Transition Control, Switch
+        Strings), ``settings`` (Body Type, Split Output along Boundary
+        Curves, Single Selection, Rebuild, Tolerance), ``preview`` (Preview),
+        ``footer`` (Show Result / OK / Apply / Cancel), ``dialog_options``
+        (gear menu, Less/More, Hide Collapsed Groups, Save Favorite, Reset,
+        Help) and ``hud`` (curve rule dropdown and ``...`` options).  The
+        command is opened from Surface > Base > Studio Surface, or with the
+        Ctrl+Space search ``Studio Surface``.  See
+        ``docs/nx-studio-surface-dialog.md``.
+        """
+        from .studio_surface import StudioSurfaceDialog
+
+        return StudioSurfaceDialog.open(self, timeout=timeout)
+
     def open_offset_region(self, *, timeout: float = 15.0):
         """Return the open NX Offset Region dialog, opening it if needed.
 
