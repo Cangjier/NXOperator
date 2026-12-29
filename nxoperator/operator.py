@@ -1862,6 +1862,28 @@ class NXOperator:
 
         return SketchFilletDialog.open(self, timeout=timeout)
 
+    def open_sketch_pattern(self, *, timeout: float = 15.0):
+        """Return the open NX Sketch **Pattern Curve** dialog.
+
+        The returned :class:`nxoperator.sketch_pattern.SketchPatternDialog`
+        exposes the command as objects: ``curves`` (Select Curve row with the
+        curve-rule HUD), ``layout`` (Linear / Circular / General plus Show
+        Shortcuts), ``direction1`` / ``direction2`` (Select Linear Object and
+        Reverse Direction), ``spacing1`` / ``spacing2`` (Count and Pitch /
+        Count and Span / Pitch and Span), ``use_direction2``,
+        ``create_pitch_expressions``, ``create_persistent_relation``,
+        ``scope`` (Relation Finding Scope), ``rotation_point`` (Circular),
+        ``from_point`` / ``to_point`` / ``to_csys`` (General), the numeric
+        helpers ``set_count`` / ``set_pitch_distance`` / ``set_span_distance`` /
+        ``set_pitch_angle`` / ``set_span_angle``, ``footer`` (OK / Apply /
+        Cancel) and ``options`` (title-bar gear menu: Less / More, Save
+        Favorite, Collapse Dialog, Reset, Help).  See
+        ``docs/nx-sketch-pattern-dialog.md``.
+        """
+        from .sketch_pattern import SketchPatternDialog
+
+        return SketchPatternDialog.open(self, timeout=timeout)
+
     def open_polygon(self, *, timeout: float = 15.0, via_ribbon: bool = True):
         """Return the open NX Sketch **Polygon** dialog, opening it if needed.
 
