@@ -40,6 +40,25 @@ from .assembly_navigator import (
     AssemblyNavigator,
     NavigatorRow,
 )
+from .part_navigator import (
+    FILTERS_DIALOG_TITLE,
+    PART_NAVIGATOR_COLUMNS,
+    PART_NAVIGATOR_FEATURE_FILTER_MENU,
+    PART_NAVIGATOR_FEATURE_MENU,
+    PART_NAVIGATOR_FOOTERS,
+    PART_NAVIGATOR_MENU,
+    PART_NAVIGATOR_PROPERTIES,
+    PART_NAVIGATOR_REORDER_MENU,
+    PART_NAVIGATOR_SEARCH_OPTIONS,
+    PART_NAVIGATOR_TITLE,
+    PART_NAVIGATOR_TOP_NODES,
+    PART_NAVIGATOR_USE_FILTER,
+    FiltersDialog,
+    PartNavigator,
+    PartNavigatorPropertiesDialog,
+    PartNavigatorRow,
+    PartNavigatorSearch,
+)
 from .explode import (
     EDIT_EXPLOSION_TITLE,
     EXPLOSION_TYPES,

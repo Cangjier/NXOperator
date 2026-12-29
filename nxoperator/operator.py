@@ -3221,6 +3221,43 @@ class NXOperator:
 
         return AssembliesTab(self)
 
+    def part_navigator(self):
+        """Open and return the **Part Navigator** object.
+
+        :class:`nxoperator.part_navigator.PartNavigator` wraps the NX 2606
+        left-docked Part Navigator tree: its top nodes (``History Modeling
+        Mode`` / ``Model Views`` / ``Cameras`` / ``Model History``) and feature
+        rows, ``select()`` / ``add_select()``, ``expand()`` / ``collapse()``,
+        the row visibility check box (``toggle_visibility()``), the feature
+        context menu and its ``Filter`` / ``Reorder Before`` / ``Reorder After``
+        submenus, the navigator (blank-area) menu (``menu_items()``,
+        ``menu_action()``, ``menu_submenu()``), the ``Columns`` column manager
+        (``columns()``, ``toggle_column()``), ``Use Filter`` / ``Remove Top
+        Nodes`` / ``Filter Settings...``, and the row actions (``edit()`` by
+        double-click, ``suppress()`` / ``unsuppress()``, ``make_current()``,
+        ``make_last_current()``, ``rename()``, ``information()``,
+        ``show_dimensions()``, ``select_whole_branch()``, ``edit_with_rollback()``,
+        ``extract_body_here()``, ``assign_feature_color()``, ``add_to_group()``,
+        ``copy()`` / ``delete()`` / ``browse()`` / ``replace()``).
+
+        The footer panels are exposed too: ``search_panel()`` (input,
+        autocomplete list, previous / next match, clear), ``open_dependencies()``
+        / ``dependency_rows()``, ``open_details()`` / ``details_rows()`` and
+        ``open_preview()`` / ``preview_text()``.  ``properties()`` opens the
+        ``Part Navigator Properties`` window (returned as
+        :class:`nxoperator.part_navigator.PartNavigatorPropertiesDialog`) and
+        ``filter_settings()`` opens the ``Filters`` window
+        (:class:`nxoperator.part_navigator.FiltersDialog`).  ``maximize()`` /
+        ``restore()`` / ``close()`` control the docked panel itself.  The
+        menu catalogs are the module constants ``PART_NAVIGATOR_MENU``,
+        ``PART_NAVIGATOR_FEATURE_MENU``, ``PART_NAVIGATOR_COLUMNS``,
+        ``PART_NAVIGATOR_USE_FILTER``, ``PART_NAVIGATOR_FEATURE_FILTER_MENU``
+        and ``PART_NAVIGATOR_REMOVE_TOP_NODES``.
+        """
+        from .part_navigator import PartNavigator
+
+        return PartNavigator(self).open()
+
     def open_file_menu(self):
         """Return the **File** tab menu object (``nxoperator.files_pmi.FileMenu``).
 
