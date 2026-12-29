@@ -85,6 +85,18 @@ class _Op:
 
 
 class SketchFilletTests(unittest.TestCase):
+    def setUp(self) -> None:
+        # The real dialog lookup goes through nxoperator.sketch_fillet.windows();
+        # stub it so every test runs without NX (and without a Fillet dialog).
+        from nxoperator import sketch_fillet as module
+
+        self.module = module
+        self._windows = module.windows
+        module.windows = lambda: [_Window()]
+
+    def tearDown(self) -> None:
+        self.module.windows = self._windows
+
     def test_command_is_exposed(self) -> None:
         from nxoperator import NXOperator
 
