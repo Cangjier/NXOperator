@@ -257,6 +257,24 @@ from .draft import (
     DraftVariablePoints,
     DraftVectorDialog,
 )
+from .offset_face import (
+    OFFSET_FACE_DEFAULT,
+    OFFSET_FACE_DIALOG_OPTIONS,
+    OFFSET_FACE_ENTRY,
+    OFFSET_FACE_FOOTER,
+    OFFSET_FACE_GEAR_ITEMS,
+    OFFSET_FACE_HUD_OPTIONS,
+    OFFSET_FACE_RULES,
+    OFFSET_FACE_TITLE,
+    OFFSET_FACE_VALUE_MENU,
+    OffsetFaceDialog,
+    OffsetFaceDialogOptions,
+    OffsetFaceFace,
+    OffsetFaceHud,
+    OffsetFaceHudOptions,
+    OffsetFaceOffset,
+    OffsetFaceValue,
+)
 from .offset_surface import (
     OFFSET_GEAR_ITEMS,
     OFFSET_NORMALS,

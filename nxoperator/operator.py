@@ -3181,6 +3181,26 @@ class NXOperator:
 
         return MoveFaceDialog.open(self, timeout=timeout)
 
+    def open_offset_face(self, *, timeout: float = 12.0):
+        """Return the open NX Offset Face dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.offset_face.OffsetFaceDialog` wraps
+        the synchronous-modelling dialog as objects: ``face`` (the
+        ``Select Face (n)`` row), ``hud`` (the viewport face-rule HUD with
+        its eight rules, ``set_rule``, ``confirm`` and the ``...`` Options
+        window with ``Tangent Angle (Degrees)``), ``offset`` (the ``Offset``
+        numeric field with its clear X and value menu), ``preview``
+        (``Preview`` checkbox), ``footer`` (Show Result, OK, Apply, Cancel)
+        and ``dialog_options`` (title-bar gear menu: Offset Face
+        (Less)/(More), Dialog Options, Save Favorite, Save Favorite As...,
+        Collapse Dialog, Reset, Help).  The command is reached through the
+        Ctrl+Space search result ``Offset Face``.  See
+        ``docs/nx-offset-face-dialog.md``.
+        """
+        from .offset_face import OffsetFaceDialog
+
+        return OffsetFaceDialog.open(self, timeout=timeout)
+
     def open_move_object(self, *, timeout: float = 12.0):
         """Return the open NX Move Object dialog, opening the command if needed.
 
