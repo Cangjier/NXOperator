@@ -2106,6 +2106,24 @@ class NXOperator:
 
         return ExtendSheetDialog.open(self, timeout=timeout)
 
+    def open_fill_surface(self, *, timeout: float = 3.0):
+        """Return the open NX Fill Surface dialog, opening it if needed.
+
+        The returned :class:`nxoperator.fill_surface.FillSurfaceDialog`
+        exposes the dialog as objects: ``boundary`` (the ``Select Curve (n)``
+        row, the curve-rule HUD with its ``...`` Options window, and the
+        Curve / Continuity table with the right-click G0 / G1 / G2 / Delete
+        menu), ``shape_control`` (Method None / Fullness / Fit to Curves /
+        Fit to Facet Body, with ``fullness``, ``fit_curves`` and ``facet``
+        sub-objects), ``settings`` (Patch into Part, Default Edge Continuity,
+        G0 Tolerance), ``footer`` (Preview / Show Result / OK / Apply /
+        Cancel) and ``dialog_options`` (gear menu, style, favorites, Reset,
+        Undo, Help, Close).  See ``docs/nx-fill-surface-dialog.md``.
+        """
+        from .fill_surface import FillSurfaceDialog
+
+        return FillSurfaceDialog.open(self, timeout=timeout)
+
     def open_studio_surface(self, *, timeout: float = 8.0):
         """Return the open NX Studio Surface dialog, opening it if needed.
 
