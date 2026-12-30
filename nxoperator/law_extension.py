@@ -261,6 +261,11 @@ def _is_checked(part: _TrimPart, line: "OcrLine") -> bool:
     return part._checkbox_checked(line)
 
 
+def matching_index_ok(index: int, count: int) -> bool:
+    """True when ``index`` is a valid position in a list of ``count`` items."""
+    return 0 <= index < count
+
+
 def _click_center(op, line: "OcrLine", *, wait: float = 0.6,
                   settle: float | None = None) -> None:
     op.click(*line.center)
@@ -287,22 +292,32 @@ class LawExtensionField(TrimValue):
 
     def label_line(self, *, lines: Sequence["OcrLine"] | None = None
                    ) -> "OcrLine":
-        lines = self.lines() if lines is None else list(lines)
-        top, bottom = _group_range(lines, self.window.rect, self.group)
+        explicit = lines is not None
         wanted = _label_key(self.label)
-        candidates = [
-            line for line in lines
-            if ((wanted in _label_key(line.text)) if self.contains
-                else (_label_key(line.text) == wanted))
-            and top < line.y < bottom
-        ]
-        candidates.sort(key=lambda line: (line.y, line.x))
-        if not candidates:
-            raise LookupError(
-                "Law Extension label %r not found in group %s"
-                % (self.label, self.group)
-            )
-        return candidates[0]
+        for attempt in range(1 if explicit else 5):
+            source = list(lines) if explicit else self.lines()
+            try:
+                top, bottom = _group_range(source, self.window.rect, self.group)
+            except LookupError:
+                if explicit:
+                    raise
+                self.op.wait(0.4)
+                continue
+            candidates = [
+                line for line in source
+                if ((wanted in _label_key(line.text)) if self.contains
+                    else (_label_key(line.text) == wanted))
+                and top < line.y < bottom
+            ]
+            candidates.sort(key=lambda line: (line.y, line.x))
+            if candidates:
+                return candidates[0]
+            if not explicit:
+                self.op.wait(0.4)
+        raise LookupError(
+            "Law Extension label %r not found in group %s"
+            % (self.label, self.group)
+        )
 
     def line(self, *, lines: Sequence["OcrLine"] | None = None
              ) -> "OcrLine":
@@ -318,12 +333,16 @@ class LawExtensionField(TrimValue):
     def _number_line(self, lines: Sequence["OcrLine"]
                      ) -> tuple["OcrLine", "OcrLine | None"]:
         label = self.label_line(lines=lines)
-        numbers = [line for line in lines
-                   if line is not label and abs(line.y - label.y) <= 12
-                   and line.x > label.x + 40
-                   and _first_number(line.text) is not None]
+        same_row = [line for line in lines
+                    if line is not label and abs(line.y - label.y) <= 12
+                    and line.x > label.x + 40 and line.text.strip()]
+        numbers = [line for line in same_row
+                   if _first_number(line.text) is not None]
         numbers.sort(key=lambda line: line.x)
-        return label, (numbers[0] if numbers else None)
+        if numbers:
+            return label, numbers[0]
+        same_row.sort(key=lambda line: line.x)
+        return label, (same_row[0] if same_row else None)
 
     def value(self) -> float | None:
         lines = self.lines()
@@ -343,7 +362,7 @@ class LawExtensionField(TrimValue):
             x = number.x + min(number.width // 2, 26) + 6
             y = number.y + max(4, number.height // 2)
         else:
-            x = rect.x + rect.width - 110
+            x = rect.x + rect.width - 62
             y = label.y + max(4, label.height // 2)
         self.window.focus()
         self.op.double_click(x, y)
@@ -367,19 +386,29 @@ class LawExtensionCheck(TrimCheck):
 
     def line(self, *, lines: Sequence["OcrLine"] | None = None
              ) -> "OcrLine":
-        lines = self.lines() if lines is None else list(lines)
-        top, bottom = _group_range(lines, self.window.rect, self.group)
+        explicit = lines is not None
         wanted = _label_key(self.label)
-        candidates = [line for line in lines
-                      if wanted in _label_key(line.text)
-                      and top < line.y < bottom]
-        candidates.sort(key=lambda line: (line.y, line.x))
-        if not candidates:
-            raise LookupError(
-                "Law Extension check box %r not found in group %s"
-                % (self.label, self.group)
-            )
-        return candidates[0]
+        for attempt in range(1 if explicit else 5):
+            source = list(lines) if explicit else self.lines()
+            try:
+                top, bottom = _group_range(source, self.window.rect, self.group)
+            except LookupError:
+                if explicit:
+                    raise
+                self.op.wait(0.4)
+                continue
+            candidates = [line for line in source
+                          if wanted in _label_key(line.text)
+                          and top < line.y < bottom]
+            candidates.sort(key=lambda line: (line.y, line.x))
+            if candidates:
+                return candidates[0]
+            if not explicit:
+                self.op.wait(0.4)
+        raise LookupError(
+            "Law Extension check box %r not found in group %s"
+            % (self.label, self.group)
+        )
 
     def exists(self) -> bool:
         try:
@@ -391,13 +420,29 @@ class LawExtensionCheck(TrimCheck):
     def checked(self) -> bool:
         return _is_checked(self, self.line())
 
+    def toggle(self) -> None:
+        # The square check box sits at the dialog's left margin (about
+        # rect.x + 26) on every Law Extension group row; the OCR label text
+        # may start at the box or after it, so the box is clicked directly.
+        line = self.line()
+        self.window.focus()
+        self.op.click(self.window.rect.x + 26,
+                      line.y + max(4, line.height // 2))
+        self.op.wait(0.6)
+
     def set_checked(self, state: bool) -> None:
         state = bool(state)
-        if self.checked() == state:
-            return
-        self.toggle()
-        self.op.wait(0.35)
-        if self.checked() != state:
+        last = None
+        for _attempt in range(3):
+            if self.checked() == state:
+                return
+            self.toggle()
+            # let the check mark repaint / OCR refresh; moving the pointer
+            # off the box removes the hover highlight which can confuse OCR
+            self.op.move(900, 950)
+            self.op.wait(0.8)
+            last = self.checked()
+        if last != state:
             raise RuntimeError(
                 "Law Extension check box %r did not change to %s (disabled or "
                 "the click missed)" % (self.label, state)
@@ -416,19 +461,42 @@ class LawExtensionChoice(_TrimPart):
 
     def label_line(self, *, lines: Sequence["OcrLine"] | None = None
                    ) -> "OcrLine":
-        lines = self.lines() if lines is None else list(lines)
-        top, bottom = _group_range(lines, self.window.rect, self.group)
+        explicit = lines is not None
         wanted = _label_key(self.label)
-        candidates = [line for line in lines
-                      if _label_key(line.text) == wanted
-                      and top < line.y < bottom]
-        candidates.sort(key=lambda line: (line.y, line.x))
-        if not candidates:
-            raise LookupError(
-                "Law Extension combo label %r not found in group %s"
-                % (self.label, self.group)
-            )
-        return candidates[0]
+        for attempt in range(1 if explicit else 5):
+            source = list(lines) if explicit else self.lines()
+            try:
+                top, bottom = _group_range(source, self.window.rect, self.group)
+            except LookupError:
+                if explicit:
+                    raise
+                self.op.wait(0.4)
+                continue
+            candidates = [line for line in source
+                          if _label_key(line.text) == wanted
+                          and top < line.y < bottom]
+            candidates.sort(key=lambda line: (line.y, line.x))
+            if candidates:
+                return candidates[0]
+            if not explicit:
+                self.op.wait(0.4)
+        # Fallback when the group header itself was missed by OCR: Law Type
+        # appears twice (Length Law, then Angle Law) and Method twice (Spine,
+        # then Miter) in screen order.
+        source = list(lines) if explicit else self.lines()
+        matches = sorted([line for line in source
+                          if _label_key(line.text) == wanted],
+                         key=lambda line: (line.y, line.x))
+        if matches:
+            index = {"Length Law": 0, "Spine": 0, "Angle Law": 1, "Miter": 1}.get(
+                self.group, 0)
+            if matching_index_ok(index, len(matches)):
+                return matches[index]
+            return matches[0]
+        raise LookupError(
+            "Law Extension combo label %r not found in group %s"
+            % (self.label, self.group)
+        )
 
     def value_line(self, *, lines: Sequence["OcrLine"] | None = None
                    ) -> "OcrLine | None":
@@ -450,21 +518,37 @@ class LawExtensionChoice(_TrimPart):
         return _canonical(line.text, self.values)
 
     def open_menu(self) -> TrimMenu:
-        lines = self.lines()
-        label = self.label_line(lines=lines)
+        # label_line() without explicit lines carries the group-header OCR
+        # retry + index fallback (Law Type / Method appear twice in the dialog).
+        label = self.label_line()
         rect = self.window.rect
-        point = (rect.x + rect.width - 26,
-                 label.y + max(4, label.height // 2))
-        self.window.focus()
-        self.op.click(*point)
-        self.op.wait(0.8)
-        full = self.op.ocr(full_screen=True)
         allowed = {_label_key(value) for value in self.values}
         allowed.update({"showshortcuts", "hideshortcuts"})
-        items = [line for line in full
-                 if rect.x - 10 <= line.x <= rect.x + rect.width + 120
-                 and label.y + 2 <= line.y <= label.y + 300
-                 and _label_key(line.text) in allowed]
+        point = (rect.x + rect.width - 26, label.y + max(4, label.height // 2))
+        items: list["OcrLine"] = []
+        # When Show Shortcuts is on the combo is an icon row whose dropdown
+        # arrow sits a little further left; OCR of an early frame can also miss
+        # the owner-drawn popup.  Try a few arrow offsets and poll for items.
+        for offset in (-26, -32, -20, -38):
+            point = (rect.x + rect.width + offset,
+                     label.y + max(4, label.height // 2))
+            self.window.focus()
+            self.op.click(*point)
+            items = []
+            for _attempt in range(6):
+                self.op.wait(0.45)
+                full = self.op.ocr(full_screen=True)
+                items = [line for line in full
+                         if rect.x - 10 <= line.x <= rect.x + rect.width + 140
+                         and label.y + 2 <= line.y <= label.y + 320
+                         and _label_key(line.text) in allowed]
+                if len(items) >= 2:
+                    break
+            if len(items) >= 2:
+                break
+            # dismiss a half-open popup by clicking the dialog title bar
+            self.op.click(rect.x + 40, rect.y + 12)
+            self.op.wait(0.4)
         items.sort(key=lambda line: (line.y, line.x))
         return TrimMenu(self.dialog, label.y, items, point)
 
@@ -564,18 +648,28 @@ class LawExtensionSelection(_TrimPart):
 
     def row(self, *, lines: Sequence["OcrLine"] | None = None
             ) -> "OcrLine":
-        lines = self.lines() if lines is None else list(lines)
-        top, bottom = _group_range(lines, self.window.rect, self.group)
-        candidates = [line for line in lines
-                      if self.pattern.search(line.text)
-                      and top < line.y < bottom]
-        candidates.sort(key=lambda line: (line.y, line.x))
-        if not candidates:
-            raise LookupError(
-                "Law Extension selection row %r not found in group %s"
-                % (self.label, self.group)
-            )
-        return candidates[0]
+        explicit = lines is not None
+        for attempt in range(1 if explicit else 5):
+            source = list(lines) if explicit else self.lines()
+            try:
+                top, bottom = _group_range(source, self.window.rect, self.group)
+            except LookupError:
+                if explicit:
+                    raise
+                self.op.wait(0.4)
+                continue
+            candidates = [line for line in source
+                          if self.pattern.search(line.text)
+                          and top < line.y < bottom]
+            candidates.sort(key=lambda line: (line.y, line.x))
+            if candidates:
+                return candidates[0]
+            if not explicit:
+                self.op.wait(0.4)
+        raise LookupError(
+            "Law Extension selection row %r not found in group %s"
+            % (self.label, self.group)
+        )
 
     def exists(self) -> bool:
         try:
@@ -589,15 +683,47 @@ class LawExtensionSelection(_TrimPart):
         match = re.search(r"\((\d+)\)", text)
         return int(match.group(1)) if match else 0
 
+    def active(self) -> bool:
+        """True when the row is the orange (active) picker of the dialog."""
+        try:
+            lines = self.lines()
+            row = self.row(lines=lines)
+            shot = self.op.screenshot(window=self.window)
+            rect = self.window.rect
+            # Sample the row's orange fill right of the text: x = rect.x+25
+            # would hit the red required asterisk on some OCR frames.
+            x = rect.x + 95
+            y = row.y + max(4, row.height // 2)
+            r, g, b = shot.pixel(x - shot.rect.x, y - shot.rect.y)
+            return r > g > b and r - b > 25
+        except Exception:  # noqa: BLE001
+            return False
+
     def activate(self) -> None:
         line = self.row()
         self.window.focus()
         self.op.click(*line.center)
         self.op.wait(0.7)
 
+    def pick_at(self, x: int, y: int, *, settle: float = 1.0) -> int:
+        """Pick in the viewport without touching the row (row already active)."""
+        self.window.focus()
+        self.op.click(int(x), int(y))
+        self.op.wait(max(settle, 1.0))
+        value = self.count()
+        for _attempt in range(6):
+            if value > 0:
+                break
+            self.op.wait(0.4)
+            value = self.count()
+        return value
+
     def select_at(self, x: int, y: int, *, settle: float = 1.0) -> int:
         before = self.count()
-        self.activate()
+        # Clicking an already-active row toggles it off, so only activate the
+        # row when it is not the orange picker right now.
+        if not self.active():
+            self.activate()
         self.op.click(int(x), int(y))
         self.op.wait(max(settle, 1.0))
         value = self.count()
@@ -612,17 +738,34 @@ class LawExtensionSelection(_TrimPart):
         lines = self.lines()
         row = self.row(lines=lines)
         rect = self.window.rect
+        before = self.count()
+        # The X icon sits on the same row (Curve / Vector) or, for the Face row
+        # and Select Base Line row, one line below next to Reverse Direction.
         clears = [line for line in lines
-                  if line is not row and abs(line.y - row.y) <= 12
-                  and line.x > row.x and line.text.strip() in ("X", "x", "×", "✕", "✖")]
+                  if line is not row
+                  and row.y - 8 <= line.y <= row.y + 52
+                  and line.x > row.x + 100
+                  and line.text.strip() in ("X", "x", "×", "✕", "✖")]
+        clears.sort(key=lambda line: (abs(line.y - row.y), -line.x))
+        points = [tuple(line.center) for line in clears]
+        points += [
+            (rect.x + rect.width - 100, row.y + max(4, row.height // 2)),
+            (rect.x + rect.width - 27, row.y + row.height + 26),
+            (rect.x + rect.width - 100, row.y + row.height + 26),
+        ]
         self.window.focus()
-        if clears:
-            clears.sort(key=lambda line: line.x)
-            self.op.click(*clears[0].center)
-        else:
-            self.op.click(rect.x + rect.width - 100,
-                          row.y + max(4, row.height // 2))
-        self.op.wait(0.7)
+        for point in points:
+            self.op.click(int(point[0]), int(point[1]))
+            self.op.wait(0.8)
+            try:
+                if self.count() < before:
+                    return
+            except LookupError:
+                return
+        # last resort: report through count rather than silently pretending
+        if self.count() >= before:
+            raise RuntimeError(
+                "Law Extension selection row %r could not be cleared" % self.label)
 
 
 class LawExtensionVectorRow(_TrimPart):
@@ -671,11 +814,13 @@ class LawExtensionVectorRow(_TrimPart):
         row = self.row(lines=lines)
         rect = self.window.rect
         clears = [line for line in lines
-                  if line is not row and abs(line.y - row.y) <= 12
-                  and line.x > row.x and line.text.strip() in ("X", "x", "×", "✕", "✖")]
+                  if line is not row
+                  and row.y - 8 <= line.y <= row.y + 52
+                  and line.x > row.x + 100
+                  and line.text.strip() in ("X", "x", "×", "✕", "✖")]
+        clears.sort(key=lambda line: (abs(line.y - row.y), -line.x))
         self.window.focus()
         if clears:
-            clears.sort(key=lambda line: line.x)
             self.op.click(*clears[0].center)
         else:
             self.op.click(rect.x + rect.width - 100,
@@ -693,15 +838,21 @@ class LawExtensionFold(_TrimPart):
     def header(self, *, lines: Sequence["OcrLine"] | None = None
                ) -> "OcrLine":
         lines = self.lines() if lines is None else list(lines)
-        headers = _headers(lines, self.window.rect)
-        header = headers.get(self.label)
-        if header is None:
-            raise LookupError(
-                "Law Extension group header %r not found" % self.label
-            )
-        return header
+        if self.label in LAW_EXTENSION_GROUP_ORDER:
+            headers = _headers(lines, self.window.rect)
+            header = headers.get(self.label)
+            if header is None:
+                raise LookupError(
+                    "Law Extension group header %r not found" % self.label
+                )
+            return header
+        # nested sub-group such as Values along Spine inside a law group
+        return self.dialog.find(self.label, exact=True, lines=lines)
 
     def expanded(self) -> bool:
+        if self.label not in _FOLD_CHILDREN:
+            # nested sub-groups (Values along Spine) have no fixed child label
+            return False
         children = tuple(_label_key(name) for name in _FOLD_CHILDREN[self.label])
         for _attempt in range(3):
             lines = self.lines()
@@ -955,14 +1106,18 @@ class LawExtensionObjectType(_TrimPart):
         point = (rect.x + rect.width - 26, line.y + max(4, line.height // 2))
         self.window.focus()
         self.op.click(*point)
-        self.op.wait(0.8)
-        full = self.op.ocr(full_screen=True)
         allowed = {_label_key(value) for value in LAW_EXTENSION_OBJECT_TYPES}
         allowed.update({"showshortcuts", "hideshortcuts"})
-        items = [item for item in full
-                 if rect.x - 10 <= item.x <= rect.x + rect.width + 40
-                 and line.y + line.height + 2 <= item.y <= line.y + 150
-                 and _label_key(item.text) in allowed]
+        items: list["OcrLine"] = []
+        for _attempt in range(6):
+            self.op.wait(0.5)
+            full = self.op.ocr(full_screen=True)
+            items = [item for item in full
+                     if rect.x - 10 <= item.x <= rect.x + rect.width + 40
+                     and line.y + line.height + 2 <= item.y <= line.y + 150
+                     and _label_key(item.text) in allowed]
+            if items:
+                break
         items.sort(key=lambda item: (item.y, item.x))
         return TrimMenu(self.dialog, line.y, items, point)
 
@@ -1113,19 +1268,25 @@ class LawExtensionHud:
 
     def _arrow_point(self) -> tuple[int, int]:
         line = self.rule_line()
-        return (line.x + line.width + 26, line.y + max(4, line.height // 2))
+        return (line.x + line.width + 55, line.y + max(4, line.height // 2))
 
     def open_rule_menu(self) -> TrimMenu:
         line = self.rule_line()
         point = self._arrow_point()
         self.op.click(*point)
-        self.op.wait(0.8)
-        full = self.op.ocr(full_screen=True)
         allowed = {_label_key(name) for name in LAW_EXTENSION_CURVE_RULES}
-        items = [item for item in full
-                 if line.x - 80 <= item.x <= line.x + line.width + 260
-                 and line.y + 4 <= item.y <= line.y + 340
-                 and _label_key(item.text) in allowed]
+        items: list["OcrLine"] = []
+        # NX paints the owner-drawn dropdown a moment after the click; OCR of
+        # an early frame only sees the HUD, so poll until the items appear.
+        for _attempt in range(6):
+            self.op.wait(0.5)
+            full = self.op.ocr(full_screen=True)
+            items = [item for item in full
+                     if line.x - 80 <= item.x <= line.x + line.width + 300
+                     and line.y + 4 <= item.y <= line.y + 340
+                     and _label_key(item.text) in allowed]
+            if len(items) >= 2:
+                break
         items.sort(key=lambda item: (item.y, item.x))
         return TrimMenu(self.dialog, line.y, items, point)
 
@@ -1140,19 +1301,26 @@ class LawExtensionHud:
 
     def open_options(self) -> LawExtensionOptionsDialog:
         line = self.rule_line()
-        point = (line.x + line.width + 132,
+        point = (line.x + line.width + 180,
                  line.y + max(4, line.height // 2))
-        self.op.click(*point)
-        deadline = time.time() + 5.0
         window = None
-        while time.time() < deadline:
-            window = next((item for item in windows()
-                           if item.process == "ugraf.exe"
-                           and item.title.strip() == LAW_EXTENSION_OPTIONS_TITLE),
-                          None)
+        for _attempt in range(2):
+            self.op.click(*point)
+            deadline = time.time() + 5.0
+            while time.time() < deadline:
+                window = next((item for item in windows()
+                               if item.process == "ugraf.exe"
+                               and item.title.strip() == LAW_EXTENSION_OPTIONS_TITLE),
+                              None)
+                if window is not None:
+                    break
+                time.sleep(0.2)
             if window is not None:
                 break
-            time.sleep(0.2)
+            # the HUD may have shifted after a failed first click
+            line = self.rule_line()
+            point = (line.x + line.width + 180,
+                     line.y + max(4, line.height // 2))
         if window is None:
             raise RuntimeError("Law Extension curve HUD Options window did not open")
         return LawExtensionOptionsDialog(self.dialog, window)
@@ -1167,19 +1335,21 @@ class LawExtensionDialogOptions(TrimDialogOptions):
         window.focus()
         point = (window.rect.x + 14, window.rect.y + 12)
         self.op.click(*point)
-        self.op.wait(0.8)
-        self.op.move(900, 950)
-        self.op.wait(0.3)
-        full = self.op.ocr(full_screen=True)
         known = {_label_key(name) for name in LAW_EXTENSION_GEAR_ITEMS}
         known.update({"dialogoptions", "hidecollapsedgroups",
                       "showcollapsedgroups", "savefavorite",
                       "savefavoriteas", "collapsedialog", "reset",
                       "help", "help(f1)", "f1"})
-        popup = [item for item in full
-                 if window.rect.x - 60 <= item.x <= window.rect.x + 260
-                 and window.rect.y + 14 <= item.y <= window.rect.y + 420
-                 and _label_key(item.text) in known]
+        popup: list["OcrLine"] = []
+        for _attempt in range(6):
+            self.op.wait(0.5)
+            full = self.op.ocr(full_screen=True)
+            popup = [item for item in full
+                     if window.rect.x - 60 <= item.x <= window.rect.x + 260
+                     and window.rect.y + 14 <= item.y <= window.rect.y + 420
+                     and _label_key(item.text) in known]
+            if popup:
+                break
         popup.sort(key=lambda item: (item.y, item.x))
         if not popup:
             raise LookupError("Law Extension Dialog Options menu did not open")
@@ -1284,16 +1454,63 @@ class LawExtensionDialog(TrimDialog):
 
     # ---------------------------------------------------------- selections
     def select_curve(self, x: int, y: int, *, settle: float = 1.0) -> int:
-        return self.curve.select_at(x, y, settle=settle)
+        """Pick the base curve in the viewport.
+
+        After opening or gear > Reset the Curve row is already the active
+        orange picker, so the curve is picked directly; only when that pick
+        does not register is the Select Curve row clicked first (clicking an
+        already-active row would toggle the picker off).
+        """
+        before = self.curve.count()
+        self.op.focus()
+        self.op.click(int(x), int(y))
+        self.op.wait(max(settle, 1.0))
+        value = self.curve.count()
+        for _attempt in range(4):
+            if value > before:
+                return value
+            self.op.wait(0.4)
+            value = self.curve.count()
+        self.curve.activate()
+        self.op.click(int(x), int(y))
+        self.op.wait(max(settle, 1.0))
+        value = self.curve.count()
+        for _attempt in range(6):
+            if value > before:
+                break
+            self.op.wait(0.4)
+            value = self.curve.count()
+        return value
 
     def select_face(self, x: int, y: int, *, settle: float = 1.0) -> int:
         return self.face.select_at(x, y, settle=settle)
 
     def clear_curve(self) -> None:
-        self.curve.clear()
+        """Clear the base curve (and the other selections) through gear > Reset.
+
+        NX 2606's Curve row has no clear X: its two buttons are intent icons
+        (the crossed arrows button and the curve-type button).  Gear > Reset
+        is the documented way to empty both selection rows; it also restores
+        the law values to their defaults.
+        """
+        self.dialog_options.reset()
+        # NX clears the preview first and repaints the selection-row labels a
+        # moment later; give the OCR a settled frame.
+        self.op.move(900, 950)
+        self.op.wait(1.8)
 
     def clear_face(self) -> None:
-        self.face.clear()
+        """Clear the base face selection through gear > Reset.
+
+        NX 2606 shows no clear X on the Face row: the crossed-arrow button
+        under the row belongs to ``Reverse Direction`` and the cube button is
+        the face-type icon.  Switching to Vector and back to Face restores the
+        previous face selection, so Reset (which empties both selection rows
+        and restores the law defaults) is used here as well.
+        """
+        self.dialog_options.reset()
+        self.op.move(900, 950)
+        self.op.wait(1.8)
 
     def reverse_face(self) -> None:
         self.reverse_direction.click()
