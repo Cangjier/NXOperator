@@ -1864,6 +1864,25 @@ class NXOperator:
 
         return RectangleDialog.open(self, method, timeout=timeout)
 
+    def open_line(self, method: str = "Line", *, timeout: float = 12.0):
+        """Return the open NX sketch Line dialog for one of its methods.
+
+        ``method`` is ``Line`` (end-to-end, chain-capable) or ``Line From
+        Midpoint`` (single lines from a midpoint, no chaining).  The returned
+        :class:`nxoperator.line.LineDialog` exposes the dialog as objects:
+        ``location`` (Specify Point or Draw Curve, real viewport picks, drag
+        and Ctrl+drag), ``break_chain``, ``length`` / ``angle`` (value, unit,
+        lock check box), ``settings`` (Chain Curves, Create Reference
+        Geometry, Line Output Type), ``shortcut_menu`` (right-click rows such
+        as Arc, Break Chain, Lock Length, Lock Angle), ``footer`` (Close) and
+        ``dialog_options`` (gear menu - Less/More, Save Favorite (As...),
+        Collapse Dialog, Reset, Help - plus the title-bar reset/help/close
+        icons).  See ``docs/nx-line-dialog.md``.
+        """
+        from .line import LineDialog
+
+        return LineDialog.open(self, method, timeout=timeout)
+
     def open_sketch_fillet(self, *, timeout: float = 12.0):
         """Return the open NX Sketch **Fillet** dialog (opening it if needed).
 
