@@ -3430,6 +3430,7 @@ from .trim_curve import (
     TRIM_CURVE_OBJECT_TYPES,
     TRIM_CURVE_OPERATIONS,
     TRIM_CURVE_SECTIONS,
+    TRIM_CURVE_VECTOR_TYPES,
     TrimCurveDialog,
     TrimCurveDialogOptions,
     TrimCurveGroup,
@@ -3438,6 +3439,8 @@ from .trim_curve import (
     TrimCurveRadio,
     TrimCurveSettings,
     TrimCurveVectorRow,
+    TrimCurveVectorDialog,
+    TrimCurveVectorType,
 )
 
 __all__ += [
@@ -3451,6 +3454,7 @@ __all__ += [
     "TRIM_CURVE_OBJECT_TYPES",
     "TRIM_CURVE_OPERATIONS",
     "TRIM_CURVE_SECTIONS",
+    "TRIM_CURVE_VECTOR_TYPES",
     "TrimCurveDialog",
     "TrimCurveDialogOptions",
     "TrimCurveGroup",
@@ -3459,6 +3463,8 @@ __all__ += [
     "TrimCurveRadio",
     "TrimCurveSettings",
     "TrimCurveVectorRow",
+    "TrimCurveVectorDialog",
+    "TrimCurveVectorType",
 ]
 
 from .project_curve import (

@@ -80,11 +80,14 @@ __all__ = [
     "TRIM_CURVE_FACE_RULES",
     "TRIM_CURVE_SECTIONS",
     "TRIM_CURVE_GEAR_ITEMS",
+    "TRIM_CURVE_VECTOR_TYPES",
     "TrimCurveDialog",
     "TrimCurveGroup",
     "TrimCurveList",
     "TrimCurveSettings",
     "TrimCurveVectorRow",
+    "TrimCurveVectorDialog",
+    "TrimCurveVectorType",
     "TrimCurveDialogOptions",
     "TrimCurveHud",
     "TrimCurveRadio",
@@ -147,6 +150,27 @@ TRIM_CURVE_GEAR_ITEMS = (
     "Collapse Dialog",
     "Reset",
     "Help (F1)",
+)
+
+#: The items of the Trim Curve Vector dialog Type dropdown, in NX 2606 order.
+#: Unlike Project Curve's Vector dialog, Trim Curve also offers ``Fixed``.
+TRIM_CURVE_VECTOR_TYPES = (
+    "Inferred Vector",
+    "Two Points",
+    "At Angle to XC",
+    "Curve/Axis Vector",
+    "On Curve Vector",
+    "Face/Plane Normal",
+    "XC-axis",
+    "YC-axis",
+    "ZC-axis",
+    "-XC-axis",
+    "-YC-axis",
+    "-ZC-axis",
+    "View Direction",
+    "By Coefficients",
+    "By Expression",
+    "Fixed",
 )
 
 #: OCR markers that show a checkbox / radio button as checked.
@@ -355,6 +379,104 @@ class TrimCurveList(_TrimPart):
         self.op.wait(0.6)
 
 
+class TrimCurveVectorType(_TrimPart):
+    """The ``Type`` dropdown at the top of the Trim Curve Vector dialog."""
+
+    def line(self, *,
+             lines: Sequence["OcrLine"] | None = None) -> "OcrLine":
+        source = self.lines() if lines is None else list(lines)
+        keys = {_label_key(name) for name in TRIM_CURVE_VECTOR_TYPES}
+        keys.add("showshortcuts")
+        matches = [item for item in source
+                   if item.y <= self.window.rect.y + 80
+                   and _label_key(item.text) in keys]
+        if not matches:
+            raise LookupError("Trim Curve Vector type row not found")
+        matches.sort(key=lambda item: (item.y, item.x))
+        return matches[0]
+
+    def value(self) -> str | None:
+        raw = self.line().text
+        canonical = _canonical(raw, TRIM_CURVE_VECTOR_TYPES)
+        return canonical if canonical is not None else raw.strip()
+
+    mode = value
+
+    def open_menu(self) -> TrimMenu:
+        line = self.line()
+        point = (self.window.rect.x + self.window.rect.width - 20,
+                 self.dialog._row_y(line))
+        self.window.focus()
+        self.op.click(*point)
+        self.op.wait(0.9)
+        self.op.move(900, 950)
+        self.op.wait(0.35)
+        keys = {_label_key(name) for name in TRIM_CURVE_VECTOR_TYPES}
+        keys.add("showshortcuts")
+        full = self.op.ocr(full_screen=True)
+        rows = [item for item in full
+                if self.window.rect.x - 60 <= item.x <=
+                self.window.rect.x + self.window.rect.width
+                and self.window.rect.y + 20 <= item.y <=
+                self.window.rect.y + 450
+                and _label_key(item.text) in keys]
+        if not rows:
+            raise LookupError("Trim Curve Vector type menu did not open")
+        return TrimMenu(self.dialog, self.window.rect.y, rows, point)
+
+    def set_mode(self, name: str) -> None:
+        canonical = _canonical(name, TRIM_CURVE_VECTOR_TYPES)
+        if canonical is None:
+            raise ValueError("unknown Trim Curve Vector type: %r" % name)
+        self.open_menu().choose(canonical)
+        self.op.wait(0.5)
+
+    set = set_mode
+
+
+class TrimCurveVectorDialog(_TrimPart):
+    """The secondary **Vector** dialog opened from ``Specify Vector``."""
+
+    TITLE = "Vector"
+
+    def __init__(self, dialog: "TrimCurveDialog", window: Window) -> None:
+        super().__init__(dialog)
+        self.window = window
+        self.type = TrimCurveVectorType(self)
+        self.object = TrimSelection(self, "Select Object", "SelectObject")
+        self.reverse = TrimRowButton(self, "Reverse Direction")
+
+    def refresh(self) -> None:
+        found = next((w for w in windows()
+                      if w.process == "ugraf.exe"
+                      and w.title.strip() == self.TITLE), None)
+        if found is not None:
+            self.window = found
+
+    def lines(self) -> list["OcrLine"]:
+        self.refresh()
+        return self.op.ocr(window=self.window)
+
+    def read_lines(self) -> list["OcrLine"]:
+        return self.lines()
+
+    def exists(self) -> bool:
+        return any(w.process == "ugraf.exe" and w.title.strip() == self.TITLE
+                   for w in windows())
+
+    def ok(self) -> None:
+        line = self.find("OK")
+        self.window.focus()
+        self.op.click(*line.center)
+        self.op.wait(0.8)
+
+    def cancel(self) -> None:
+        line = self.find("Cancel")
+        self.window.focus()
+        self.op.click(*line.center)
+        self.op.wait(0.8)
+
+
 class TrimCurveVectorRow(_TrimPart):
     """The ``Specify Vector`` row added by ``Direction: Along Direction``."""
 
@@ -413,10 +535,8 @@ class TrimCurveVectorRow(_TrimPart):
             raise LookupError("vector quick menu did not open")
         return TrimMenu(self.dialog, line.y, popup, point)
 
-    def open_dialog(self, *, timeout: float = 10.0):
+    def open_dialog(self, *, timeout: float = 10.0) -> "TrimCurveVectorDialog":
         """Click the row's ``...`` button and return the Vector dialog."""
-        from .project_curve import ProjectCurveVectorDialog
-
         line = self.row()
         self.window.focus()
         self.op.click(self.window.rect.x + self.window.rect.width - 78,
@@ -429,7 +549,7 @@ class TrimCurveVectorRow(_TrimPart):
             if found is not None:
                 found.focus()
                 self.op.wait(0.3)
-                return ProjectCurveVectorDialog(self.dialog, found)
+                return TrimCurveVectorDialog(self.dialog, found)
             self.op.wait(0.25)
         raise RuntimeError("Trim Curve Vector dialog did not appear")
 

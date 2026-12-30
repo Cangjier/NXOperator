@@ -98,7 +98,23 @@ Distance` or `Along Direction`.
 
 `Specify Vector` has a quick axis dropdown (ZC-axis, ...) and an ellipsis
 button that opens the secondary **Vector** dialog; `tc.vector.open_dialog()`
-returns it, `tc.vector.open_menu()` lists the quick vectors.
+returns it, `tc.vector.open_menu()` lists the quick vectors. The Vector
+dialog is a 322 px wide window titled `Vector`: its `type` dropdown has the
+16 observed kinds `Inferred Vector`, `Two Points`, `At Angle to XC`,
+`Curve/Axis Vector`, `On Curve Vector`, `Face/Plane Normal`, `XC-axis`,
+`YC-axis`, `ZC-axis`, `-XC-axis`, `-YC-axis`, `-ZC-axis`, `View Direction`,
+`By Coefficients`, `By Expression` and `Fixed`; it also has a `Show
+Shortcuts` entry. `Inferred Vector` adds the `Objects to Define Vector` /
+`Select Object` row (`vd.object`). The `Vector Orientation` group contains
+`Reverse Direction` (`vd.reverse`); the footer has `vd.ok()` and
+`vd.cancel()`.
+
+```python
+vd = tc.vector.open_dialog()
+vd.type.set_mode("Inferred Vector")
+vd.reverse.click()
+vd.ok()                       # or vd.cancel()
+```
 
 In `Trim` mode the region row is `Select Region (n)` and the radio pair
 `Keep` / `Discard` is visible. In `Divide` mode the region row becomes
