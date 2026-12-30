@@ -24,6 +24,7 @@ class TrimCurveObjectTests(unittest.TestCase):
             TRIM_CURVE_OBJECT_TYPES,
             TRIM_CURVE_OPERATIONS,
             TRIM_CURVE_SECTIONS,
+            TRIM_CURVE_VECTOR_TYPES,
         )
 
         self.assertEqual(TRIM_CURVE_OBJECT_TYPES, ("Selected Object", "Plane"))
@@ -48,6 +49,9 @@ class TrimCurveObjectTests(unittest.TestCase):
         self.assertIn("Trim Curve (More)", TRIM_CURVE_GEAR_ITEMS)
         self.assertIn("Save Favorite As...", TRIM_CURVE_GEAR_ITEMS)
         self.assertIn("Help (F1)", TRIM_CURVE_GEAR_ITEMS)
+        self.assertEqual(len(TRIM_CURVE_VECTOR_TYPES), 16)
+        self.assertEqual(TRIM_CURVE_VECTOR_TYPES[0], "Inferred Vector")
+        self.assertEqual(TRIM_CURVE_VECTOR_TYPES[-1], "Fixed")
 
     def test_objects_are_importable(self) -> None:
         from nxoperator import (  # noqa: F401
@@ -58,7 +62,9 @@ class TrimCurveObjectTests(unittest.TestCase):
             TrimCurveList,
             TrimCurveRadio,
             TrimCurveSettings,
+            TrimCurveVectorDialog,
             TrimCurveVectorRow,
+            TrimCurveVectorType,
         )
 
     def test_group_children_cover_observed_controls(self) -> None:
