@@ -60,8 +60,11 @@ def _grab(rect: ScreenRect) -> bytes:
     bitmap = gdi32.CreateCompatibleBitmap(screen_dc, width, height)
     old = gdi32.SelectObject(memory_dc, bitmap)
     try:
+        # CAPTUREBLT includes layered (owner-drawn) popups such as the NX face
+        # rule drop-down and predicted-object HUDs in the capture.  Plain
+        # SRCCOPY skips them, which makes them invisible in screenshots and OCR.
         if not gdi32.BitBlt(memory_dc, 0, 0, width, height, screen_dc,
-                            int(rect.x), int(rect.y), SRCCOPY):
+                            int(rect.x), int(rect.y), SRCCOPY | 0x40000000):
             raise OSError("BitBlt failed")
         info = BITMAPINFO()
         info.bmiHeader.biSize = ctypes.sizeof(BITMAPINFOHEADER)
