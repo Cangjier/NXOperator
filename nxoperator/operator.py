@@ -2736,6 +2736,34 @@ class NXOperator:
 
         return SlotDialog.open(self, type, through=through, timeout=timeout)
 
+    def open_replace_component(self, *, timeout: float = 30.0):
+        """Return the NX 2606 **Replace Component** panel (Assemblies).
+
+        The returned :class:`nxoperator.replace_component.ReplaceComponentDialog`
+        wraps every control of the right-docked ``Replace Component`` panel:
+
+        * ``component_to_replace`` (``Select Component (n)`` viewport picker:
+          ``select_at`` / ``clear`` / ``count``; ``select_component`` /
+          ``add_component`` on the dialog),
+        * ``replacement_part`` (``Select Part (n)`` picker, **Loaded Parts**
+          rows / Search / View Style / **Unloaded Parts** rows, ``browse()``
+          and ``browse_to(path)`` opening the ``Part Name`` file dialog),
+        * ``settings`` (``maintain_relationships``,
+          ``replace_all_occurrences`` and the collapsible
+          ``component_properties`` group: ``name_option`` /
+          ``component_name`` / ``reference_set`` / ``layer_option``),
+        * ``footer`` (OK / Apply / Cancel), ``status`` / ``prompt`` /
+          ``selection_total`` and ``alert_text`` / ``close_alerts`` for the
+          floating Alert Dialog.
+
+        The command is reached from **Assemblies > Base > More > Replace
+        Component** or the ``Ctrl+Space`` search query ``Replace Component``.
+        See ``docs/nx-replace-component-dialog.md``.
+        """
+        from .replace_component import ReplaceComponentDialog
+
+        return ReplaceComponentDialog.open(self, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
