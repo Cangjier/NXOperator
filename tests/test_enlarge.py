@@ -13,6 +13,7 @@ from nxoperator.enlarge import (  # noqa: E402
     ENLARGE_GEAR_ITEMS,
     ENLARGE_MODES,
     ENLARGE_PARAMETERS,
+    EnlargeCheck,
     EnlargeDialog,
     EnlargeParameter,
     EnlargeSelection,
@@ -209,6 +210,19 @@ class EnlargeObjectTests(unittest.TestCase):
         dialog = EnlargeDialog(_FakeOp(_settings_lines()), _Win())
         with self.assertRaises(ValueError):
             dialog.settings.set_mode("Cubic")
+
+    def test_set_mode_fails_when_the_radio_does_not_switch(self) -> None:
+        # _FakeOp returns white pixels, so neither radio looks selected; the
+        # setter must not pretend the switch worked.
+        dialog = EnlargeDialog(_FakeOp(_settings_lines()), _Win())
+        with self.assertRaises(RuntimeError):
+            dialog.settings.set_mode("Linear")
+
+    def test_edit_a_copy_check_raises_when_state_does_not_change(self) -> None:
+        dialog = EnlargeDialog(_FakeOp(_settings_lines()), _Win())
+        self.assertIsInstance(dialog.settings.edit_a_copy, EnlargeCheck)
+        with self.assertRaises(RuntimeError):
+            dialog.settings.edit_a_copy.set_checked(True)
 
 
 if __name__ == "__main__":

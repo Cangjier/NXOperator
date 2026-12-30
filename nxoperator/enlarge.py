@@ -34,7 +34,12 @@ Everything is real UI input (OCR + pointer/keyboard); no NX SDK is imported.
   slider below it and an expression menu on its arrow: Measure... /
   Formula... / f(x) Function... / Extended Text... / Reference /
   Make Constant) and ``Reset Resize Parameters``.
-* **Settings** - ``Mode`` (Linear / Natural) and ``Edit a Copy``.
+* **Settings** - ``Mode`` (Linear / Natural) and ``Edit a Copy``.  On the
+  captured NX 2606 session ``Edit a Copy`` was greyed out while a face was
+  selected, and clicking the ``Mode`` radios did not change the screenshot.
+  ``settings.set_mode`` verifies the radio state and ``EnlargeCheck`` makes
+  ``settings.edit_a_copy.set_checked`` raise when the check box does not
+  change, so a disabled control is never reported as applied.
 * **Footer** - Preview, Show Result, OK, Apply, Cancel.
 * **Title bar** - gear menu (Enlarge (Less) / (More), Dialog Options,
   Hide Collapsed Groups, Save Favorite, Save Favorite As..., Collapse
@@ -217,6 +222,29 @@ class EnlargeParameter(TrimValue):
         return EnlargeSlider(self)
 
 
+class EnlargeCheck(TrimCheck):
+    """A check box that refuses to pretend a disabled click worked.
+
+    ``Edit a Copy`` is greyed out on NX 2606 while a face is selected (seen in
+    the captured manual).  The inherited :class:`TrimCheck` toggles and
+    returns silently, which would let a caller think the option was enabled.
+    This subclass re-reads the box after the click and raises when the state
+    did not change, so a disabled control is never reported as applied.
+    """
+
+    def set_checked(self, state: bool) -> None:
+        state = bool(state)
+        if self.checked() == state:
+            return
+        self.toggle()
+        self.op.wait(0.35)
+        if self.checked() != state:
+            raise RuntimeError(
+                "Enlarge check box %r did not change to %s; it is disabled in "
+                "this dialog state or the click missed it" % (self.label, state)
+            )
+
+
 class _EnlargeSettingsFold(TrimFold):
     """Settings group of Enlarge: its first child label is ``Mode``."""
 
@@ -230,7 +258,14 @@ class _EnlargeSettingsFold(TrimFold):
 
 
 class EnlargeSettings:
-    """The collapsible Settings group: Mode (Linear / Natural) and Edit a Copy."""
+    """The collapsible Settings group: Mode (Linear / Natural) and Edit a Copy.
+
+    ``set_mode`` re-reads the selected radio and raises when the click did not
+    switch it.  ``edit_a_copy`` is an :class:`EnlargeCheck`, so
+    ``set_checked`` raises while the box is disabled (it was greyed out with
+    a face selected in the captured NX 2606 session) instead of silently
+    doing nothing.
+    """
 
     def __init__(self, dialog: "EnlargeDialog") -> None:
         self.dialog = dialog
@@ -238,7 +273,7 @@ class EnlargeSettings:
         self._fold = _EnlargeSettingsFold(dialog, "Settings")
         self._linear = TrimCheck(dialog, "Linear")
         self._natural = TrimCheck(dialog, "Natural")
-        self.edit_a_copy = TrimCheck(dialog, "Edit a Copy")
+        self.edit_a_copy = EnlargeCheck(dialog, "Edit a Copy")
 
     def header(self, *, lines: Sequence["OcrLine"] | None = None) -> "OcrLine":
         return self._fold.header(lines=lines)
@@ -253,22 +288,44 @@ class EnlargeSettings:
         self._fold.collapse()
 
     def mode(self) -> str | None:
+        """Read the selected Mode radio.
+
+        A radio's selected state is drawn as a filled dot at the centre of the
+        circle left of its label; an unselected one has a hollow (white)
+        centre.  The dot is sampled at the centre of the 9x9 box around the
+        radio and the two scores are compared.  When neither is clearly
+        selected the result is ``None`` instead of guessing.
+        """
+        scores: dict[str, int] = {}
         for name in ENLARGE_MODES:
             try:
                 line = (self._linear if name == "Linear"
                         else self._natural).line()
                 shot = self.op.screenshot(window=self.dialog.window)
                 rect = self.dialog.window.rect
-                x = line.x - 15 - rect.x
-                y = line.y + line.height // 2 - rect.y
-                r, g, b = shot.pixel(x, y)
+                x = line.x - 15
+                y = line.y + line.height // 2
+                best = 0
+                for dy in range(-4, 5):
+                    for dx in range(-4, 5):
+                        try:
+                            r, g, b = shot.pixel(x + dx - rect.x,
+                                                 y + dy - rect.y)
+                        except Exception:  # noqa: BLE001
+                            continue
+                        # A filled blue radio dot vs a white hollow centre.
+                        score = max(0, b - r) + max(0, 200 - (r + g + b) // 3)
+                        best = max(best, score)
+                scores[name] = best
             except Exception:  # noqa: BLE001
                 continue
-            # A selected radio has a filled blue/dark centre; an unselected
-            # one is hollow (near white).
-            if b > 70 and b >= r - 10 and (r + g + b) < 520:
-                return name
-        return None
+        if not scores:
+            return None
+        best_name = max(scores, key=lambda key: scores[key])
+        other = min(scores.values())
+        if scores[best_name] <= 0 or scores[best_name] - other < 10:
+            return None
+        return best_name
 
     def set_mode(self, mode: str) -> str:
         match = _canonical(str(mode), ENLARGE_MODES)
@@ -278,6 +335,12 @@ class EnlargeSettings:
         if not target.checked():
             target.toggle()
             self.op.wait(0.4)
+        current = self.mode()
+        if current != match:
+            raise RuntimeError(
+                "Enlarge Mode did not switch to %s (current=%r); the radio "
+                "click was not applied" % (match, current)
+            )
         return match
 
     def values(self) -> dict[str, object]:

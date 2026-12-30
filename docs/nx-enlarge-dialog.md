@@ -77,9 +77,18 @@ dialog order.
 `dialog.settings.expand()` / `collapse()` drives the `Settings` group:
 
 - **Mode**: `Linear` / `Natural` radio buttons.  `mode()` reads the selected
-  one, `set_mode("Linear"|"Natural")` clicks it.
-- **Edit a Copy**: `settings.edit_a_copy` check box.
+  one, `set_mode("Linear"|"Natural")` clicks it and then re-reads the radio;
+  it raises `RuntimeError` when the click did not switch the selection.
+- **Edit a Copy**: `settings.edit_a_copy` check box (`EnlargeCheck`).
+  `set_checked` re-reads the box and raises `RuntimeError` when the state did
+  not change, so a disabled control is never reported as applied.
 - `settings.values()` returns `{"mode": ..., "edit_a_copy": ...}`.
+
+Caution from the captured NX 2606 session: with a face selected, `Edit a
+Copy` was **greyed out and unchecked**, and clicking the `Linear` / `Natural`
+radios did not change the screenshot (the three captured frames are
+identical).  Those two settings were therefore not shown to switch in this
+session; the wrapper now fails loudly instead of pretending they did.
 
 ### Footer
 
@@ -120,12 +129,19 @@ Methods: `open_menu()`, `items()`, `style()`, `set_style("Less"|"More")`,
 ## Observed behaviour (NX 2606)
 
 - `OK`/`Apply` are disabled until a face is selected.
-- Enlarging a single planar sheet changes the sheet's U/V extents; the
-  percentage fields and the HUD slider stay in sync.
-- `Linear` extends the underlying surface linearly; `Natural` continues the
-  surface shape naturally.  `Natural` is the default.
-- `Reset Resize Parameters` returns all four percentages to `0`.
-- The `Preview` check box is on by default; `Show Result` re-runs the preview.
+- Selecting a face adds the in-viewport HUD value box and enables
+  `OK`/`Apply`; `Apply` leaves the dialog open and `Cancel` closes it.
+- `All` is a check box above the four percentage fields.  In the captured
+  frames it was checked and the values read 30/30/30/40, then 40/40/40/40; a
+  controlled semantic test of `All` was not performed.
+- `Reset Resize Parameters` was clicked but the four fields still read
+  37.5/37.5/37.5/37.5 in the next capture, so its effect was not verified.
+- `Mode` showed `Natural` selected.  Clicking `Linear` / `Natural` did not
+  change the screenshot; `Edit a Copy` was greyed out with a face selected.
+  Neither setting was shown to switch, and the wrapper now raises when they
+  do not.
+- The `Preview` check box is on by default.  The effect of `Show Result` was
+  not separately verified.
 - The `Settings` group starts collapsed; its first child is `Mode`.
 
 ## Tests
