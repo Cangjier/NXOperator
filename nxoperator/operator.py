@@ -1883,6 +1883,25 @@ class NXOperator:
 
         return LineDialog.open(self, method, timeout=timeout)
 
+    def open_mirror_curve(self, *, timeout: float = 12.0):
+        """Return the NX 2606 sketch **Mirror Curve** dialog as objects.
+
+        The returned :class:`nxoperator.mirror_curve.MirrorCurveDialog` exposes
+        ``curve`` (Select Curve, picked as a connected chain by default),
+        ``centerline`` (Select Centerline: a line, edge, reference line or
+        datum axis), ``settings`` (Create Persistent Relation, Show Ends and
+        the Reference Geometry rows: Convert Input Curves to Reference,
+        Convert Centerline to Reference, Create Reference Geometry), ``hud``
+        (the viewport selection-rule HUD: Single Curve / Connected Curves /
+        Tangent Curves / Curves in Group, plus the ``...`` Options panel with
+        Chain Between and Tangent Angle (Degrees)), ``footer`` (OK / Apply /
+        Cancel) and ``dialog_options`` (gear menu, Reset, Help, Close).  See
+        ``docs/nx-mirror-curve-dialog.md``.
+        """
+        from .mirror_curve import MirrorCurveDialog
+
+        return MirrorCurveDialog.open(self, timeout=timeout)
+
     def open_sketch_fillet(self, *, timeout: float = 12.0):
         """Return the open NX Sketch **Fillet** dialog (opening it if needed).
 
