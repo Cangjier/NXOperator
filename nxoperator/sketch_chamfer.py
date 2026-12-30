@@ -92,7 +92,7 @@ _GEAR = (14, 12)
 _HELP = (274, 12)
 _CLOSE_X = (299, 12)
 _SELECT_ROW = (60, 65)
-_TRIM_BOX = (18, 95)
+_TRIM_BOX = (22, 101)
 _METHOD_COMBO = (260, 159)
 _STATIC_LABEL = (32, 159)
 _DISTANCE_FIELD = (173, 186)
@@ -196,8 +196,8 @@ class SketchChamferCheck:
         shot = self.op.screenshot(window=window)
         ox, oy = self.offset
         dark = 0
-        for dx in range(-7, 8):
-            for dy in range(-7, 8):
+        for dx in range(-4, 5):
+            for dy in range(-4, 5):
                 try:
                     r, g, b = shot.pixel(ox + dx, oy + dy)
                 except Exception:

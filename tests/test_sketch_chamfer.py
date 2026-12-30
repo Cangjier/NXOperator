@@ -107,23 +107,23 @@ class _Op:
         # method combo click opens/closes the dropdown state
         if (x, y) in ((1230 + 260, 159),):
             self.menu_open = True
-        if (x, y) == (1230 + 18, 95):
-            key = (18, 95)
+        if (x, y) == (1230 + 22, 101):
+            key = (22, 101)
             current = self.pixels.get(key, (255, 255, 255))
             self.pixels[key] = ((255, 255, 255) if current[0] < 200
                                 else (20, 20, 20))
         # global pixel for the check box: rewrite the sample to its relative point
-        if self.pixels.get((18, 95)) == (20, 20, 20):
-            self.pixels[(18, 95)] = (20, 20, 20)
+        if self.pixels.get((22, 101)) == (20, 20, 20):
+            self.pixels[(22, 101)] = (20, 20, 20)
 
     def screenshot(self, window=None):
         # _Check.checked samples offsets -7..7 around (18,95); provide dark pixels
         # only in the centre when the check box state is "checked".
         pixels = {}
-        if self.pixels.get((18, 95), (255, 255, 255))[0] < 200:
+        if self.pixels.get((22, 101), (255, 255, 255))[0] < 200:
             for dx in range(-2, 3):
                 for dy in range(-2, 3):
-                    pixels[(18 + dx, 95 + dy)] = (20, 20, 20)
+                    pixels[(22 + dx, 101 + dy)] = (20, 20, 20)
         return _Shot(pixels)
 
     def ocr(self, region=None, **kwargs):
@@ -177,7 +177,7 @@ class SketchChamferTests(unittest.TestCase):
         self.assertEqual(dlg.fields(), ["Distance 1", "Distance 2"])
 
     def test_trim_checkbox_reads_pixels(self):
-        dlg = self.dialog(pixels={(18, 95): (255, 255, 255)})
+        dlg = self.dialog(pixels={(22, 101): (255, 255, 255)})
         self.assertFalse(dlg.trim.checked())
         dlg.trim.toggle()
         self.assertTrue(dlg.trim.checked())
@@ -260,3 +260,4 @@ class SketchChamferTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
