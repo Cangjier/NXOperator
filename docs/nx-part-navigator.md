@@ -179,3 +179,68 @@ filters.close()
 8. 列管理 `Columns` 勾选 `Feature Type` 后表格出现 `Feature…` 列，显示 `DATUM`、
    `CYLINDER`、`SKETCH`、`EXTRUDE`、`BLOCK` 等类型。
 9. `Export to Browser` 在浏览器打开表格；`Export to Spreadsheet` 打开电子表格。
+
+## History Modeling Mode 与 Model Views（nx-must #1033 追加）
+
+### 建模模式（History Modeling Mode）
+
+```python
+nav.modeling_mode()            # "History" / "History-Free"（首行节点标题）
+nav.is_history_free()
+nav.modeling_mode_menu()       # ['History Modeling Mode', 'History-Free Modeling Mode']
+nav.set_modeling_mode("History-Free")                  # 右键 → 选模式 → 确认框 → Yes
+nav.set_modeling_mode("History-Free", confirm=False)   # 回答 No，只返回确认框文本
+```
+
+- 确认框窗口标题 `Modeling Mode`：切到 History-Free 时文案为
+  `Changing the modeling mode to 'History-Free Modeling' will remove parameters from features in the model. Feature edit will not be available and the model will not update. Do you want to continue?`；
+  切回 History 时为 `Changing the modeling mode to 'History Modeling' will remove local features from the model. Do you want to continue?`。
+  `set_modeling_mode()` 返回确认框文本，`ModelingModeDialog` 可单独读文本并 `yes()` / `no()`。
+- 实测后果：切到 History-Free 后窗口标题为 `(History-Free)`，首行节点变为 `History-Free Modeling Mode`，
+  `Model History` 变为 `Model` → `Solid Body "Body (1)"`，特征参数被移除；切回 History 后参数化历史不恢复，
+  只剩 `Body (1)`（`UNPARAMETRIC`）与 `Sketch (2)`。属于破坏性操作。
+- 相关偏好：`Menu → Preferences → Modeling... → General → Feature History → Modeling Mode`（默认 `History`）。
+  `Customer Defaults → Modeling → General → Miscellaneous → Allow Changing to History-Free Modeling Mode`
+  可在站点/组/用户级禁止切换（文档记载）。
+
+### 模型视图（Model Views）
+
+```python
+mv = nav.model_views()
+mv.expand() / mv.collapse() / mv.toggle_expand()
+mv.rows()                      # ModelViewRow(kind="view"/"viewset", name, is_work, is_standard, is_user)
+mv.views() / mv.view_sets() / mv.work_view()
+mv.menu()                      # 节点菜单：Filter/Add View/Add View Set.../Visualization Preferences.../
+                               #           Explicit Sort Order.../[Paste]/[Expand]
+mv.filter_menu()               # Filter 子菜单：Remove Item/Remove All But Item/Remove Non-Displayed/
+                               #                 Remove Displayed/Remove Canned
+mv.add_view()                  # 新增 <当前视图>#1 并成为 Work，返回该 ModelViewRow
+mv.paste()                     # 粘贴已 Copy 的视图（仅剪贴板有视图时菜单才有）
+mv.add_view_set()              # 返回 ViewSetDialog（右侧面板）
+mv.visualization_preferences() # 返回 VisualizationPreferencesDialog
+mv.explicit_sort_order()       # 返回 ExplicitSortOrderDialog
+mv.apply_filter("Remove Canned")
+
+mv.view_menu("Back")           # 视图行右键菜单
+mv.double_click("Front")       # 双击 = Make Work View（等待约 3 s）
+mv.make_work_view("Front")
+mv.save("Front")               # Save：把当前视图状态写入该视图
+mv.reset_orientation("Front")  # Reset Orientation：恢复该视图保存的方向
+mv.copy("Front"); mv.paste_view("Back")
+mv.delete("View A")            # 仅非工作用户视图；无确认框
+mv.rename("View A", "Detail View")
+mv.properties("Back")          # 返回 ModelViewPropertiesDialog（Modeling View Properties）
+```
+
+- 视图行菜单按状态变化：
+  工作视图 `Save / Reset Orientation / Copy / [Paste] / Rename(仅用户视图) / Properties`；
+  非工作标准视图 `Make Work View / Copy / [Paste] / Properties`；
+  非工作用户视图 `Make Work View / Copy / [Paste] / Delete / Rename / Properties`。
+  工作视图没有 Delete；`Delete` 立即删除，无确认对话框；`Paste` 仅在 `Copy` 之后出现。
+- `Rename` 为行内编辑（`Ctrl+A` → 新名 → `Enter`）。`Add View` 结果命名为当前工作视图名加 `#1`
+  （如 `Isometric#1`）；重命名后的视图按名称排序。
+- 对话框对象：`ModelingModeDialog`（`lines()/text()/yes()/no()`）、
+  `ViewSetDialog`（`name()/base_view()/set_name()/ok()/apply()/cancel()`）、
+  `ModelViewPropertiesDialog`（`lines()/tabs()/ok()/apply()/cancel()`）、
+  `ExplicitSortOrderDialog`（`tabs()/name()/close()`）、
+  `VisualizationPreferencesDialog`（`value(label)/ok()/apply()/cancel()`）。
