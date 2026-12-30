@@ -227,11 +227,9 @@ class MirrorCurveMenu:
     def close(self) -> None:
         if not self._open:
             return
-        if self._close_point is not None:
-            self.dialog.op.click(*self._close_point)
-        else:
-            self.dialog.op.chord("escape")
-        self.dialog.op.wait(0.4)
+        # Escape closes the popup only; the docked dialog stays open.
+        self.dialog.op.chord("escape")
+        self.dialog.op.wait(0.5)
         self._open = False
 
     def __enter__(self) -> "MirrorCurveMenu":
@@ -376,52 +374,62 @@ class MirrorCurveSettings(_MirrorCurvePart):
                 self.convert_centerline_to_reference,
                 self.create_reference_geometry)
 
+    def _has_rows(self, rows: Sequence[str]) -> bool:
+        known = {_label_key(row) for row in rows}
+        for _attempt in range(5):
+            lines = self.lines()
+            if any(_label_key(_header_title(line.text)) in known
+                   for line in lines):
+                return True
+            self.op.wait(0.35)
+        return False
+
     def expanded(self) -> bool:
-        lines = self.lines()
-        known = {_label_key(row) for row in MIRROR_CURVE_SETTINGS}
-        return any(_label_key(_header_title(line.text)) in known
-                   for line in lines)
+        return self._has_rows(MIRROR_CURVE_SETTINGS)
 
     def expand(self) -> None:
         if self.expanded():
             return
-        line = self.find(self.HEADER)
-        self.window.focus()
-        self.op.click(line.x, self._row_y(line))
-        self.op.wait(0.6)
-        self.dialog.refresh()
+        for _attempt in range(3):
+            line = self.find(self.HEADER)
+            self.window.focus()
+            self.op.click(line.x + 10, self._row_y(line))
+            self.op.wait(0.7)
+            if self.expanded():
+                return
+        raise RuntimeError("Mirror Curve Settings did not expand")
 
     def collapse(self) -> None:
         if not self.expanded():
             return
         line = self.find(self.HEADER)
         self.window.focus()
-        self.op.click(line.x, self._row_y(line))
+        self.op.click(line.x + 10, self._row_y(line))
         self.op.wait(0.6)
         self.dialog.refresh()
 
     def reference_expanded(self) -> bool:
-        lines = self.lines()
-        known = {_label_key(row) for row in MIRROR_CURVE_REFERENCE_GEOMETRY}
-        return any(_label_key(_header_title(line.text)) in known
-                   for line in lines)
+        return self._has_rows(MIRROR_CURVE_REFERENCE_GEOMETRY)
 
     def expand_reference_geometry(self) -> None:
         self.expand()
         if self.reference_expanded():
             return
-        line = self.find(self.REFERENCE_HEADER)
-        self.window.focus()
-        self.op.click(line.x, self._row_y(line))
-        self.op.wait(0.6)
-        self.dialog.refresh()
+        for _attempt in range(3):
+            line = self.find(self.REFERENCE_HEADER)
+            self.window.focus()
+            self.op.click(line.x + 10, self._row_y(line))
+            self.op.wait(0.7)
+            if self.reference_expanded():
+                return
+        raise RuntimeError("Mirror Curve Reference Geometry did not expand")
 
     def collapse_reference_geometry(self) -> None:
         if not self.reference_expanded():
             return
         line = self.find(self.REFERENCE_HEADER)
         self.window.focus()
-        self.op.click(line.x, self._row_y(line))
+        self.op.click(line.x + 10, self._row_y(line))
         self.op.wait(0.6)
         self.dialog.refresh()
 
@@ -665,10 +673,12 @@ class MirrorCurveHud:
                                    120, line.height + 16))
         ell = next((item for item in full
                     if item.text.strip() in ("…", "...")), None)
-        if ell is None:
-            self.op.click(line.x + line.width + 56, line.y + line.height // 2)
+        if ell is not None:
+            point = ell.center
         else:
-            self.op.click(*ell.center)
+            # The HUD's "..." button sits 74 px right of the rule value.
+            point = (line.x + line.width + 74, line.y + line.height // 2)
+        self.op.click(*point)
         self.op.wait(1.0)
         window = next((w for w in windows()
                        if w.process == "ugraf.exe"
@@ -708,9 +718,7 @@ class MirrorCurveDialogOptions:
                  and _label_key(item.text) in known]
         if not popup:
             raise LookupError("Mirror Curve dialog options menu did not open")
-        return MirrorCurveMenu(
-            self.dialog, popup,
-            close_point=(window.rect.x + 100, window.rect.y + 300))
+        return MirrorCurveMenu(self.dialog, popup)
 
     def items(self) -> list[str]:
         menu = self.open_menu()
@@ -969,11 +977,17 @@ class MirrorCurveDialog:
         main = self.op.focus()
         if x is None or y is None:
             x, y = main.rect.x + 700, main.rect.y + 700
-        self.op.right_click(x, y)
-        self.op.wait(0.9)
-        window = next((w for w in windows()
-                       if w.process == "ugraf.exe"
-                       and "CONTEXT_MENU" in w.title), None)
+        window = None
+        for _attempt in range(3):
+            self.op.right_click(x, y)
+            self.op.wait(1.0)
+            window = next((w for w in windows()
+                           if w.process == "ugraf.exe"
+                           and "CONTEXT_MENU" in w.title), None)
+            if window is not None:
+                break
+            self.op.chord("escape")
+            self.op.wait(0.4)
         if window is None:
             raise LookupError("Mirror Curve shortcut menu did not open")
         full = self.op.ocr(full_screen=True)
