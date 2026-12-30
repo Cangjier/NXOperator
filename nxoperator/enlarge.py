@@ -223,7 +223,8 @@ class _EnlargeSettingsFold(TrimFold):
     def expanded(self) -> bool:
         lines = self.lines()
         header = self.header(lines=lines)
-        return any(_label_key(item.text) == "mode" and item.y > header.y
+        child = {"mode", "linear", "natural", "editacopy"}
+        return any(_label_key(item.text) in child and item.y > header.y
                    and item.y <= header.y + 140 and abs(item.x - header.x) < 120
                    for item in lines)
 
@@ -252,10 +253,21 @@ class EnlargeSettings:
         self._fold.collapse()
 
     def mode(self) -> str | None:
-        if self._linear.checked():
-            return "Linear"
-        if self._natural.checked():
-            return "Natural"
+        for name in ENLARGE_MODES:
+            try:
+                line = (self._linear if name == "Linear"
+                        else self._natural).line()
+                shot = self.op.screenshot(window=self.dialog.window)
+                rect = self.dialog.window.rect
+                x = line.x - 15 - rect.x
+                y = line.y + line.height // 2 - rect.y
+                r, g, b = shot.pixel(x, y)
+            except Exception:  # noqa: BLE001
+                continue
+            # A selected radio has a filled blue/dark centre; an unselected
+            # one is hollow (near white).
+            if b > 70 and b >= r - 10 and (r + g + b) < 520:
+                return name
         return None
 
     def set_mode(self, mode: str) -> str:
@@ -428,6 +440,50 @@ class EnlargeDialog(TrimDialog):
     """The whole NX Enlarge dialog and its group objects."""
 
     TITLE = "Enlarge"
+
+    @classmethod
+    def open(cls, op: "NXOperator", *, timeout: float = 3.0) -> "EnlargeDialog":
+        """Return the open Enlarge dialog, opening the command when needed.
+
+        The Ctrl+Space popup for ``Enlarge`` shows a preview row first, so the
+        command row is selected by name instead of by row index.
+        """
+        existing = next((w for w in windows()
+                         if w.process == "ugraf.exe"
+                         and w.title.strip() == cls.TITLE), None)
+        for _attempt in range(3):
+            if existing is not None:
+                break
+            # A previous search may have opened a suggested command dialog
+            # (Trim Body).  Dismiss it before searching again.
+            for stray in list(windows()):
+                if (stray.process == "ugraf.exe"
+                        and stray.title.strip() in ("Trim Body", "Extrude")):
+                    stray.focus()
+                    op.chord("esc")
+                    op.wait(0.5)
+            op.focus()
+            results = op.search("Enlarge", settle=1.2, timeout=8.0)
+            hit = next((item for item in results
+                        if "enlarg" in item.name.strip().lower()),
+                       None)
+            if hit is None:
+                op.chord("esc")
+                continue
+            op.click(*hit.center)
+            deadline = time.time() + max(timeout, 20.0)
+            while time.time() < deadline:
+                existing = next((w for w in windows()
+                                 if w.process == "ugraf.exe"
+                                 and w.title.strip() == cls.TITLE), None)
+                if existing is not None:
+                    break
+                time.sleep(0.3)
+        if existing is None:
+            raise RuntimeError("Enlarge dialog did not appear")
+        existing.focus()
+        op.wait(0.4)
+        return cls(op, existing)
 
     def __init__(self, op: "NXOperator", window: Window | None = None) -> None:
         self.op = op
