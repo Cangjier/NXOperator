@@ -51,11 +51,29 @@ __all__ = [
     "PART_NAVIGATOR_PROPERTIES",
     "PART_NAVIGATOR_FOOTERS",
     "PART_NAVIGATOR_SEARCH_OPTIONS",
+    "MODELING_MODE_MENU",
+    "MODEL_VIEW_STANDARD_NAMES",
+    "MODEL_VIEWS_MENU",
+    "MODEL_VIEWS_FILTER_MENU",
+    "MODEL_VIEW_WORK_MENU",
+    "MODEL_VIEW_NONWORK_STANDARD_MENU",
+    "MODEL_VIEW_NONWORK_USER_MENU",
+    "MODELING_MODE_DIALOG_TITLE",
+    "MODEL_VIEW_PROPERTIES_TITLE",
+    "EXPLICIT_SORT_ORDER_TITLE",
+    "VISUALIZATION_PREFERENCES_TITLE",
     "FILTERS_DIALOG_TITLE",
     "PartNavigator",
     "PartNavigatorRow",
+    "ModelViewRow",
+    "ModelViews",
     "PartNavigatorSearch",
     "PartNavigatorPropertiesDialog",
+    "ModelingModeDialog",
+    "ViewSetDialog",
+    "ModelViewPropertiesDialog",
+    "ExplicitSortOrderDialog",
+    "VisualizationPreferencesDialog",
     "FiltersDialog",
 ]
 
@@ -81,6 +99,75 @@ PART_NAVIGATOR_TOP_NODES = (
     "Cameras",
     "Model History",
 )
+
+#: The two entries of the *History Modeling Mode* top-node context menu
+#: (nx-must #1033); the current mode carries the check mark.
+MODELING_MODE_MENU = (
+    "History Modeling Mode",
+    "History-Free Modeling Mode",
+)
+
+#: Model Views -> 8 standard (canned) model views of NX 2606, in list order.
+MODEL_VIEW_STANDARD_NAMES = (
+    "Back",
+    "Bottom",
+    "Front",
+    "Isometric",
+    "Left",
+    "Right",
+    "Top",
+    "Trimetric",
+)
+
+#: Model Views node context menu (expanded).  ``Paste`` only appears while a
+#: view is on the clipboard; ``Expand`` only while the node is collapsed.
+MODEL_VIEWS_MENU = (
+    "Filter",
+    "Add View",
+    "Add View Set...",
+    "Visualization Preferences...",
+    "Explicit Sort Order...",
+    "Paste",
+    "Expand",
+)
+
+#: ``Filter`` submenu of the Model Views node (display filter only).
+MODEL_VIEWS_FILTER_MENU = (
+    "Remove Item",
+    "Remove All But Item",
+    "Remove Non-Displayed",
+    "Remove Displayed",
+    "Remove Canned",
+)
+
+#: Model view row context menus, measured on NX 2606.
+MODEL_VIEW_WORK_MENU = (
+    "Save",
+    "Reset Orientation",
+    "Copy",
+    "Paste",
+    "Rename",
+    "Properties",
+)
+MODEL_VIEW_NONWORK_STANDARD_MENU = (
+    "Make Work View",
+    "Copy",
+    "Paste",
+    "Properties",
+)
+MODEL_VIEW_NONWORK_USER_MENU = (
+    "Make Work View",
+    "Copy",
+    "Paste",
+    "Delete",
+    "Rename",
+    "Properties",
+)
+
+MODELING_MODE_DIALOG_TITLE = "Modeling Mode"
+MODEL_VIEW_PROPERTIES_TITLE = "Modeling View Properties"
+EXPLICIT_SORT_ORDER_TITLE = "Explicit Sort Order"
+VISUALIZATION_PREFERENCES_TITLE = "Visualization Preferences"
 
 #: Feature-row context menu, in display order (NX 2606 English UI).  The first
 #: two entries (Hide / Hide Parents) follow the feature's current visibility
@@ -949,6 +1036,91 @@ class PartNavigator:
     def timestamp_order(self, *, settle: float = 1.0) -> None:
         self.apply_filter_time(settle=settle)
 
+    # ------------------------------------------- modeling mode (nx-must #1033)
+    def _mode_row_line(self):
+        for line in self.op.ocr(full_screen=True):
+            low = _plain(line.text).lower()
+            if line.x < 340 and 180 < line.y < 340 and (
+                low.startswith("history-free modeling mode")
+                or low.startswith("history modeling mode")
+            ):
+                return line
+        raise LookupError("History Modeling Mode node not found")
+
+    def modeling_mode(self) -> str:
+        """Current modeling mode: ``"History"`` or ``"History-Free"``.
+
+        The first Part Navigator row is named after the current mode
+        (``History Modeling Mode`` / ``History-Free Modeling Mode``).
+        """
+        text = _plain(self._mode_row_line().text).lower()
+        return "History-Free" if text.startswith("history-free") else "History"
+
+    def is_history_free(self) -> bool:
+        return self.modeling_mode() == "History-Free"
+
+    def modeling_mode_menu(self) -> list[str]:
+        """Read the two-item menu of the History Modeling Mode top node."""
+        line = self._mode_row_line()
+        self.op.right_click(*line.center)
+        self.op.wait(1.0)
+        keys = {_label_key(label) for label in MODELING_MODE_MENU}
+        found = []
+        for entry in self.op.ocr(full_screen=True):
+            value = _plain(entry.text)
+            if entry.x > 150 and line.y - 10 < entry.y < line.y + 140 \
+                    and _label_key(value) in keys and value not in found:
+                found.append(value)
+        self.op.chord("esc")
+        self.op.wait(0.3)
+        self.op.chord("esc")
+        self.op.wait(0.3)
+        return [label for label in MODELING_MODE_MENU
+                if any(_key(label) == _key(item) for item in found)] or found
+
+    def set_modeling_mode(self, mode: str, *, confirm: bool = True,
+                          settle: float = 2.5) -> str:
+        """Switch the part to ``History`` or ``History-Free`` modeling mode.
+
+        NX shows a ``Modeling Mode`` warning dialog first (changing to
+        History-Free removes feature parameters; changing to History removes
+        local features).  ``confirm=False`` answers **No** and returns the
+        dialog text without switching.  Returns the dialog text ("" when the
+        part is already in the requested mode).
+        """
+        raw = str(mode).lower().replace("_", "-")
+        want = "History-Free" if raw.startswith("history-free") or raw == "free" else "History"
+        if self.modeling_mode() == want:
+            return ""
+        label = "History-Free Modeling Mode" if want == "History-Free" \
+            else "History Modeling Mode"
+        line = self._mode_row_line()
+        self.op.right_click(*line.center)
+        self.op.wait(1.0)
+        hit = None
+        for entry in self.op.ocr(full_screen=True):
+            if entry.x > 150 and line.y - 10 < entry.y < line.y + 140 \
+                    and _label_key(entry.text) == _label_key(label):
+                hit = entry
+                break
+        if hit is None:
+            self.op.chord("esc")
+            raise LookupError("modeling mode item %r not found" % label)
+        self.op.click(*hit.center)
+        self.op.wait(2.0)
+        dialog = ModelingModeDialog(self, timeout=8.0)
+        text = dialog.text()
+        if confirm:
+            dialog.yes()
+            self.op.wait(settle)
+        else:
+            dialog.no()
+        return text
+
+    def model_views(self) -> "ModelViews":
+        """Return the Model Views object of this Part Navigator."""
+        return ModelViews(self)
+
 
 class PartNavigatorSearch:
     """The **Search** footer of the Part Navigator."""
@@ -1147,3 +1319,530 @@ class FiltersDialog:
                 return
         self.op.chord("esc")
         self.op.wait(settle)
+
+
+# --------------------------------------------------------------- Model Views
+def _wait_window(op, title: str, timeout: float = 10.0):
+    """Poll ``op.find_window(title, exact=True)`` until the window appears."""
+    import time
+
+    deadline = time.time() + max(0.5, timeout)
+    while time.time() < deadline:
+        try:
+            return op.find_window(title, exact=True, timeout=1.0)
+        except LookupError:
+            op.wait(0.4)
+    raise LookupError("%s window did not open" % title)
+
+
+class ModelViewRow:
+    """One row under the ``Model Views`` node (a model view or a view set)."""
+
+    __slots__ = ("kind", "name", "text", "x", "y", "width", "height", "is_work")
+
+    def __init__(self, kind: str, name: str, text: str, x: int, y: int,
+                 width: int = 0, height: int = 18, is_work: bool = False) -> None:
+        self.kind = kind              # "view" or "viewset"
+        self.name = name
+        self.text = text
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+        self.is_work = is_work
+
+    @property
+    def center(self) -> tuple[int, int]:
+        return self.x + self.width // 2, self.y + self.height // 2
+
+    @property
+    def is_standard(self) -> bool:
+        return self.kind == "view" and self.name in MODEL_VIEW_STANDARD_NAMES
+
+    @property
+    def is_user(self) -> bool:
+        return self.kind == "view" and not self.is_standard
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return "ModelViewRow(%r, %r, work=%s, y=%d)" % (
+            self.kind, self.name, self.is_work, self.y)
+
+
+class ModelViews:
+    """The ``Model Views`` node of the NX 2606 Part Navigator (nx-must #1033).
+
+    An expanded node lists the eight standard model views (``Back`` ...
+    ``Trimetric``), user-defined views (e.g. ``Trimetric#1``) and view sets
+    (``View Set "SET_1"``).  The work view is bold and shows ``(Work)``.
+    """
+
+    TITLE = "Model Views"
+
+    def __init__(self, nav: "PartNavigator") -> None:
+        self.nav = nav
+        self.op = nav.op
+
+    # --------------------------------------------------------------- node
+    def _node_line(self):
+        for line in self.op.ocr(full_screen=True):
+            if _key(_plain(line.text)) == "modelviews" and line.x < 340 \
+                    and 180 < line.y < 360:
+                return line
+        raise LookupError("Model Views node not found")
+
+    def _expand_point(self) -> tuple[int, int]:
+        line = self._node_line()
+        return int(line.center[0] - 65), int(line.center[1])
+
+    def _block(self):
+        node = self._node_line()
+        end_y = None
+        for line in self.op.ocr(full_screen=True):
+            if line.x >= 340 or line.y <= node.y:
+                continue
+            key = _key(_plain(line.text))
+            if key in ("cameras", "modelhistory") or key.startswith("history"):
+                end_y = line.y if end_y is None else min(end_y, line.y)
+        return node, (end_y if end_y is not None else node.y + 300)
+
+    def rows(self) -> list[ModelViewRow]:
+        """The rows under Model Views (views and view sets), top to bottom."""
+        node, end_y = self._block()
+        found: list[ModelViewRow] = []
+        seen: set[tuple[str, int]] = set()
+        for line in sorted(self.op.ocr(full_screen=True), key=lambda item: (item.y, item.x)):
+            value = _plain(line.text)
+            if not value or line.x >= 380 or not (node.y + 5 < line.y < end_y):
+                continue
+            low = value.lower()
+            if "view set" in low:
+                kind = "viewset"
+                name = value.split('"')[1] if '"' in value else value.replace("View Set", "").strip()
+                work = False
+            elif '"' in value:
+                parts = value.split('"')
+                name = parts[1] if len(parts) > 1 and parts[1] else value.strip('"')
+                kind = "view"
+                work = "(work)" in low or "(wo" in low
+            else:
+                continue
+            if not name:
+                continue
+            marker = (name, int(line.y // 6))
+            if marker in seen:
+                continue
+            seen.add(marker)
+            found.append(ModelViewRow(kind, name, value, int(line.x), int(line.y),
+                                      int(getattr(line, "width", 0)),
+                                      int(getattr(line, "height", 18)), work))
+        return found
+
+    def names(self) -> list[str]:
+        return [row.name for row in self.rows()]
+
+    def views(self) -> list[ModelViewRow]:
+        return [row for row in self.rows() if row.kind == "view"]
+
+    def view_sets(self) -> list[ModelViewRow]:
+        return [row for row in self.rows() if row.kind == "viewset"]
+
+    def is_expanded(self) -> bool:
+        return bool(self.rows())
+
+    def expand(self, *, settle: float = 1.2) -> "ModelViews":
+        if not self.rows():
+            self.op.click(*self._expand_point())
+            self.op.wait(settle)
+        return self
+
+    def collapse(self, *, settle: float = 1.2) -> "ModelViews":
+        if self.rows():
+            self.op.click(*self._expand_point())
+            self.op.wait(settle)
+        return self
+
+    def toggle_expand(self, *, settle: float = 1.2) -> "ModelViews":
+        self.op.click(*self._expand_point())
+        self.op.wait(settle)
+        return self
+
+    def view(self, name: str) -> ModelViewRow:
+        key = _label_key(name)
+        for row in self.rows():
+            if row.kind == "view" and key and key == _label_key(row.name):
+                return row
+        for row in self.rows():
+            if row.kind == "view" and key and key in _label_key(row.name):
+                return row
+        raise LookupError("model view %r not found" % name)
+
+    def work_view(self) -> ModelViewRow | None:
+        for row in self.views():
+            if row.is_work:
+                return row
+        return None
+
+    # --------------------------------------------------------- node menu
+    def menu(self) -> list[str]:
+        """Read the Model Views node context menu."""
+        keys = set(self.nav._tree_keys())
+        keys |= {_label_key(row.name) for row in self.rows()}
+        self.op.right_click(*self._node_line().center)
+        self.op.wait(1.0)
+        items = self.nav._menu_items({item for item in keys if item})
+        self.op.chord("esc")
+        self.op.wait(0.3)
+        return items
+
+    def filter_menu(self) -> list[str]:
+        """Open the node's ``Filter`` submenu and read its five entries."""
+        node = self._node_line()
+        self.op.right_click(*node.center)
+        self.op.wait(1.0)
+        parent = None
+        for entry in self.op.ocr(full_screen=True):
+            if entry.x > 100 and _label_key(entry.text) == _label_key("Filter"):
+                parent = entry
+                break
+        if parent is None:
+            self.op.chord("esc")
+            raise LookupError("Filter submenu not found")
+        self.op.click(*parent.center)
+        self.op.wait(0.9)
+        ignore = {_label_key(row.name) for row in self.rows()}
+        ignore |= {_label_key(name) for name in PART_NAVIGATOR_TOP_NODES}
+        items: list[str] = []
+        for entry in self.op.ocr(full_screen=True):
+            value = _plain(entry.text)
+            if entry.x <= parent.x + 170 or entry.y < node.y - 20 \
+                    or entry.y > node.y + 320:
+                continue
+            if not value or value in items:
+                continue
+            if _key(value) in _SUB_HEADER_SKIP or _label_key(value) in ignore:
+                continue
+            if _label_key(value) == _label_key("Filter"):
+                continue
+            items.append(value)
+        self.op.chord("esc")
+        self.op.wait(0.3)
+        self.op.chord("esc")
+        self.op.wait(0.3)
+        return items
+
+    def _menu_action(self, label: str, *, settle: float = 1.2) -> None:
+        self.op.right_click(*self._node_line().center)
+        self.op.wait(1.0)
+        self.nav.context_click_item(label, settle=settle)
+
+    def add_view(self, *, settle: float = 1.8) -> ModelViewRow | None:
+        """``Add View``: new user-defined view from the work view, becomes Work."""
+        self._menu_action("Add View", settle=settle)
+        work = self.work_view()
+        return work
+
+    def paste(self, *, settle: float = 1.5) -> None:
+        """``Paste`` the copied view (only shown while a view is on the clipboard)."""
+        self._menu_action("Paste", settle=settle)
+
+    def add_view_set(self) -> "ViewSetDialog":
+        """``Add View Set...``: open the docked View Set panel."""
+        self._menu_action("Add View Set...", settle=1.5)
+        return ViewSetDialog(self.op)
+
+    def visualization_preferences(self) -> "VisualizationPreferencesDialog":
+        self._menu_action("Visualization Preferences...", settle=1.5)
+        return VisualizationPreferencesDialog(self.op)
+
+    def explicit_sort_order(self) -> "ExplicitSortOrderDialog":
+        self._menu_action("Explicit Sort Order...", settle=1.5)
+        return ExplicitSortOrderDialog(self.op)
+
+    def apply_filter(self, action: str, *, settle: float = 1.5) -> None:
+        """Run one ``Filter`` submenu entry (display filter only)."""
+        node = self._node_line()
+        self.op.right_click(*node.center)
+        self.op.wait(1.0)
+        parent = None
+        for entry in self.op.ocr(full_screen=True):
+            if entry.x > 100 and _label_key(entry.text) == _label_key("Filter"):
+                parent = entry
+                break
+        if parent is None:
+            self.op.chord("esc")
+            raise LookupError("Filter submenu not found")
+        self.op.click(*parent.center)
+        self.op.wait(0.9)
+        self.nav.context_click_item(action, settle=settle)
+
+    # --------------------------------------------------------- view rows
+    def view_menu(self, name: str) -> list[str]:
+        """Read the context menu of one model view row."""
+        row = self.view(name)
+        keys = set(self.nav._tree_keys())
+        keys |= {_label_key(item.name) for item in self.rows()}
+        self.op.right_click(*row.center)
+        self.op.wait(1.0)
+        items = self.nav._menu_items({item for item in keys if item})
+        self.op.chord("esc")
+        self.op.wait(0.3)
+        return items
+
+    def action(self, name: str, label: str, *, settle: float = 1.2) -> None:
+        row = self.view(name)
+        self.op.right_click(*row.center)
+        self.op.wait(1.0)
+        self.nav.context_click_item(label, settle=settle)
+
+    def double_click(self, name: str, *, settle: float = 3.0) -> None:
+        """Double-click a view row: same as ``Make Work View``."""
+        row = self.view(name)
+        self.op.double_click(*row.center)
+        self.op.wait(settle)
+
+    def make_work_view(self, name: str, *, settle: float = 3.0) -> None:
+        row = self.view(name)
+        if not row.is_work:
+            self.action(name, "Make Work View", settle=settle)
+
+    def save(self, name: str, *, settle: float = 1.2) -> None:
+        """``Save``: store the current work-view orientation in this view."""
+        self.action(name, "Save", settle=settle)
+
+    def reset_orientation(self, name: str, *, settle: float = 1.5) -> None:
+        """``Reset Orientation``: restore the view's saved orientation."""
+        self.action(name, "Reset Orientation", settle=settle)
+
+    def copy(self, name: str, *, settle: float = 1.0) -> None:
+        self.action(name, "Copy", settle=settle)
+
+    def paste_view(self, name: str, *, settle: float = 1.2) -> None:
+        self.action(name, "Paste", settle=settle)
+
+    def delete(self, name: str, *, settle: float = 1.5) -> None:
+        """Delete a non-work user-defined view (no confirmation dialog)."""
+        self.action(name, "Delete", settle=settle)
+
+    def rename(self, name: str, new_name: str, *, settle: float = 1.0) -> None:
+        self.action(name, "Rename", settle=0.6)
+        self.op.chord("ctrl+a")
+        self.op.type_text(str(new_name))
+        self.op.wait(0.3)
+        self.op.chord("enter")
+        self.op.wait(settle)
+
+    def properties(self, name: str) -> "ModelViewPropertiesDialog":
+        """Open ``Properties`` of a view (Modeling View Properties window)."""
+        self.action(name, "Properties", settle=2.0)
+        return ModelViewPropertiesDialog(self.op)
+
+
+class ModelingModeDialog:
+    """The ``Modeling Mode`` warning dialog of the mode switch."""
+
+    TITLE = MODELING_MODE_DIALOG_TITLE
+
+    def __init__(self, nav: "PartNavigator", timeout: float = 8.0) -> None:
+        self.nav = nav
+        self.op = nav.op
+        self.window = _wait_window(self.op, self.TITLE, timeout)
+
+    def lines(self) -> list[str]:
+        return [_plain(line.text) for line in self.op.ocr(window=self.window)
+                if _plain(line.text)]
+
+    def text(self) -> str:
+        return " ".join(self.lines())
+
+    def _button(self, label: str, fallback: str) -> bool:
+        for line in self.op.ocr(window=self.window):
+            if _plain(line.text).lower().startswith(label.lower()):
+                self.op.click(*line.center)
+                self.op.wait(1.2)
+                return True
+        self.op.chord(fallback)
+        self.op.wait(0.8)
+        return False
+
+    def yes(self) -> bool:
+        return self._button("Yes", "enter")
+
+    def no(self) -> bool:
+        return self._button("No", "esc")
+
+
+class ViewSetDialog:
+    """The right-docked ``View Set`` panel opened by ``Add View Set...``.
+
+    Fields: ``Name`` (default ``SET_1``), ``Base View`` (default ``Top``),
+    ``Add Views`` list, buttons ``OK`` / ``Apply`` / ``Cancel``.
+    """
+
+    TITLE = "View Set"
+
+    def __init__(self, op) -> None:
+        self.op = op
+
+    def _lines(self) -> list:
+        return [line for line in self.op.ocr(full_screen=True)
+                if line.x > 1180 and _plain(line.text)]
+
+    def lines(self) -> list[str]:
+        return [_plain(line.text) for line in self._lines()]
+
+    def _value(self, label: str) -> str | None:
+        lines = sorted(self._lines(), key=lambda item: (item.y, item.x))
+        for index, line in enumerate(lines):
+            if _label_key(line.text) != _label_key(label):
+                continue
+            for other in lines[index + 1:index + 4]:
+                if abs(other.y - line.y) <= 26 and other.x > line.x + 40:
+                    return _plain(other.text)
+        return None
+
+    def name(self) -> str | None:
+        return self._value("Name")
+
+    def base_view(self) -> str | None:
+        return self._value("Base View")
+
+    def set_name(self, name: str, *, settle: float = 0.6) -> None:
+        for line in self._lines():
+            if _label_key(line.text) == _label_key("Name"):
+                self.op.click(line.x + 150, line.y + 9)
+                self.op.wait(0.3)
+                self.op.chord("ctrl+a")
+                self.op.type_text(str(name))
+                self.op.chord("enter")
+                self.op.wait(settle)
+                return
+        raise LookupError("View Set Name field not found")
+
+    def _button(self, label: str, *, settle: float = 1.2) -> None:
+        for line in self._lines():
+            if _plain(line.text) == label:
+                self.op.click(*line.center)
+                self.op.wait(settle)
+                return
+        raise LookupError("View Set button %r not found" % label)
+
+    def ok(self, *, settle: float = 1.5) -> None:
+        self._button("OK", settle=settle)
+
+    def apply(self, *, settle: float = 1.2) -> None:
+        self._button("Apply", settle=settle)
+
+    def cancel(self, *, settle: float = 1.0) -> None:
+        self._button("Cancel", settle=settle)
+
+
+class ModelViewPropertiesDialog:
+    """The ``Modeling View Properties`` window (Attributes / General tabs)."""
+
+    TITLE = MODEL_VIEW_PROPERTIES_TITLE
+
+    def __init__(self, op, timeout: float = 10.0) -> None:
+        self.op = op
+        self.window = _wait_window(self.op, self.TITLE, timeout)
+
+    def lines(self) -> list[str]:
+        return [_plain(line.text) for line in self.op.ocr(window=self.window)
+                if _plain(line.text)]
+
+    def tabs(self) -> list[str]:
+        values = self.lines()
+        return [tab for tab in ("Attributes", "General") if tab in values]
+
+    def _button(self, label: str, *, settle: float = 1.0) -> None:
+        for line in self.op.ocr(window=self.window):
+            if _plain(line.text) == label:
+                self.op.click(*line.center)
+                self.op.wait(settle)
+                return
+        raise LookupError("Modeling View Properties button %r not found" % label)
+
+    def ok(self, *, settle: float = 1.0) -> None:
+        self._button("OK", settle=settle)
+
+    def apply(self, *, settle: float = 1.0) -> None:
+        self._button("Apply", settle=settle)
+
+    def cancel(self, *, settle: float = 1.0) -> None:
+        self._button("Cancel", settle=settle)
+
+
+class ExplicitSortOrderDialog:
+    """The ``Explicit Sort Order`` window (Current / Saved tabs, Name, Close)."""
+
+    TITLE = EXPLICIT_SORT_ORDER_TITLE
+
+    def __init__(self, op, timeout: float = 10.0) -> None:
+        self.op = op
+        self.window = _wait_window(self.op, self.TITLE, timeout)
+
+    def lines(self) -> list[str]:
+        return [_plain(line.text) for line in self.op.ocr(window=self.window)
+                if _plain(line.text)]
+
+    def tabs(self) -> list[str]:
+        values = self.lines()
+        return [tab for tab in ("Current", "Saved") if tab in values]
+
+    def name(self) -> str | None:
+        lines = sorted(self.op.ocr(window=self.window), key=lambda item: (item.y, item.x))
+        for index, line in enumerate(lines):
+            if _label_key(line.text) == _label_key("Name"):
+                for other in lines[index + 1:index + 3]:
+                    if other.x > line.x + 30:
+                        return _plain(other.text)
+        return None
+
+    def close(self, *, settle: float = 0.8) -> None:
+        for line in self.op.ocr(window=self.window):
+            if _plain(line.text) == "Close":
+                self.op.click(*line.center)
+                self.op.wait(settle)
+                return
+        self.op.chord("esc")
+        self.op.wait(settle)
+
+
+class VisualizationPreferencesDialog:
+    """The ``Visualization Preferences`` window opened from Model Views."""
+
+    TITLE = VISUALIZATION_PREFERENCES_TITLE
+
+    def __init__(self, op, timeout: float = 10.0) -> None:
+        self.op = op
+        self.window = _wait_window(self.op, self.TITLE, timeout)
+
+    def lines(self) -> list[str]:
+        return [_plain(line.text) for line in self.op.ocr(window=self.window)
+                if _plain(line.text)]
+
+    def value(self, label: str) -> str | None:
+        lines = sorted(self.op.ocr(window=self.window), key=lambda item: (item.y, item.x))
+        for index, line in enumerate(lines):
+            if _label_key(line.text) != _label_key(label):
+                continue
+            for other in lines[index + 1:index + 4]:
+                if abs(other.y - line.y) <= 30 and other.x > line.x + 60:
+                    return _plain(other.text)
+        return None
+
+    def _button(self, label: str, *, settle: float = 1.0) -> None:
+        for line in self.op.ocr(window=self.window):
+            if _plain(line.text) == label:
+                self.op.click(*line.center)
+                self.op.wait(settle)
+                return
+        raise LookupError("Visualization Preferences button %r not found" % label)
+
+    def ok(self, *, settle: float = 1.0) -> None:
+        self._button("OK", settle=settle)
+
+    def apply(self, *, settle: float = 1.0) -> None:
+        self._button("Apply", settle=settle)
+
+    def cancel(self, *, settle: float = 1.0) -> None:
+        self._button("Cancel", settle=settle)
