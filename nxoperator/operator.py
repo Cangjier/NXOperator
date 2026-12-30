@@ -2141,6 +2141,27 @@ class NXOperator:
 
         return EnlargeDialog.open(self, timeout=timeout)
 
+    def open_law_extension(self, *, timeout: float = 30.0):
+        """Return the open NX Law Extension dialog, opening it if needed.
+
+        The returned :class:`nxoperator.law_extension.LawExtensionDialog`
+        exposes the dialog as objects: ``object_type`` (Face / Vector),
+        ``curve`` / ``face`` selection rows, ``reverse_direction``,
+        ``length`` / ``angle`` (each with ``type`` / ``value`` / ``start`` /
+        ``end`` / ``parameter`` / ``function`` / ``law_curve`` / ``base_line``
+        / ``reverse_direction`` / ``new_location`` / ``values_along_spine`` /
+        ``toggles``), ``angular_correction``, ``angle_reset``, ``side``,
+        ``spine`` (``method`` / ``curve`` / ``vector``), ``miter``,
+        ``settings`` (four check boxes + ``g0`` / ``g1`` tolerance),
+        ``vector`` (Reference Vector ``Specify Vector`` row), ``footer``
+        (Preview / Show Result / OK / Apply / Cancel), ``hud`` (curve rule
+        combo + Options window) and ``dialog_options`` (gear menu, style,
+        favorites, Reset, Help, Close).  See ``docs/nx-law-extension-dialog.md``.
+        """
+        from .law_extension import LawExtensionDialog
+
+        return LawExtensionDialog.open(self, timeout=timeout)
+
     def open_surface_finish(self, *, timeout: float = 3.0):
         """Return the open NX Surface Finish (PMI) dialog, opening it if needed.
 
