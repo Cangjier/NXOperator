@@ -2124,6 +2124,23 @@ class NXOperator:
 
         return FillSurfaceDialog.open(self, timeout=timeout)
 
+    def open_enlarge(self, *, timeout: float = 3.0):
+        """Return the open NX Enlarge dialog, opening it if needed.
+
+        The returned :class:`nxoperator.enlarge.EnlargeDialog` exposes the
+        dialog as objects: ``select_face`` (the ``Select Face (n)`` row),
+        ``all`` (the Resize Parameters check box), the four percentage fields
+        ``u_start`` / ``u_end`` / ``v_start`` / ``v_end`` (each with a
+        ``slider`` and an expression ``menu``), ``reset_parameters``,
+        ``settings`` (Mode Linear / Natural and Edit a Copy), ``footer``
+        (Preview / Show Result / OK / Apply / Cancel), ``hud`` (the
+        in-viewport value box) and ``dialog_options`` (gear menu, style,
+        Reset, Help, Close).  See ``docs/nx-enlarge-dialog.md``.
+        """
+        from .enlarge import EnlargeDialog
+
+        return EnlargeDialog.open(self, timeout=timeout)
+
     def open_studio_surface(self, *, timeout: float = 8.0):
         """Return the open NX Studio Surface dialog, opening it if needed.
 
