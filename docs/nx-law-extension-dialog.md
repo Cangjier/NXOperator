@@ -82,8 +82,16 @@ empty viewport space clears the active selection row (`Select Curve (0)`).
 `Reverse Direction` is greyed until a base face is selected and is enabled
 once `Select Face (n)` is set.
 
-`le.curve.select_at(x, y)` / `le.face.select_at(x, y)` return the new count.
-`le.clear_curve()` / `le.clear_face()` use the row's `X` icon.
+`le.select_curve(x, y)` picks directly when the Curve row is already the
+active picker (after open / Reset) and only clicks the row first when the
+pick does not register; `le.select_face(x, y)` always activates the Face row
+first.  `le.curve.select_at(x, y)` / `le.face.select_at(x, y)` return the new
+count.  NX 2606 shows no clear `X` on either row (the boxed crossed-arrow
+button under the Face row belongs to `Reverse Direction`; the cube/curve
+buttons are type icons); `le.clear_curve()` and `le.clear_face()` therefore
+use gear > `Reset`, which empties both rows and restores the law defaults
+(The Reset repaint may lag: the preview disappears first, the row labels a
+moment later).  `le.reverse_face()` toggles `Reverse Direction`.
 
 The row's right-hand icons are at fixed offsets from the dialog edge:
 `X` (clear) at width-100, the type icon at width-58 (Vector row: `X`,
@@ -218,6 +226,18 @@ at the right end of the Angle Law group is `le.angle_reset`.
   wrapper's `select_curve`/`state()` tolerate it; set `le.set_mode("Face")`
   explicitly for a deterministic Face-mode capture.  `Dialog Options > Reset`
   resets the law values/selections but not the top combo.
+* NX also remembers the Settings check boxes (and whether Settings was
+  expanded) between sessions; when `Advanced Curve Fit` is checked it reveals
+  `Method` (Degree and Segment / etc.), `Degree` and `Segments` fields inside
+  the Tolerance area.  `state()`/`settings.values()` read the current values;
+  force the desired state explicitly for repeatable captures.
+* `Apply` updates the model immediately (the preview becomes the committed
+  surface) and leaves the dialog open with the selections intact; `OK`
+  confirms and closes the dialog, after which the Part Navigator lists the
+  new `Law Extension (n)` feature.  Screenshots are taken after a short wait
+  because the Part Navigator row can lag the model update.
+* The `Values along Spine` sub-group lives inside a law group (no fixed
+  child-key set); `le.length.values_along_spine.click()` toggles it directly.
 * Selecting `By Equation` leaves `Function = ft`, which is not valid, so
   `OK`/`Apply` stay greyed until a function such as `10*t` is typed.
 * `By Law Curve` requires `Select Law Curve` (the base line is optional and
