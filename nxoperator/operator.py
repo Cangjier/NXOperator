@@ -1919,6 +1919,28 @@ class NXOperator:
 
         return SketchFilletDialog.open(self, timeout=timeout)
 
+    def open_sketch_chamfer(self, *, timeout: float = 15.0):
+        """Return the open NX Sketch **Chamfer** dialog (opening it if needed).
+
+        The returned :class:`nxoperator.sketch_chamfer.SketchChamferDialog`
+        exposes the 322-px-wide docked dialog as objects: ``trim``
+        (``Trim Input Curves`` check box), ``method()`` / ``set_method()`` /
+        ``method_menu()`` (``Symmetric`` / ``Asymmetric`` / ``Offset and
+        Angle``), ``field(name)`` (``Distance`` / ``Distance 1`` /
+        ``Distance 2`` / ``Angle`` value, unit and point), ``units()``,
+        ``locked()``, ``location`` (``mode`` / ``menu`` / ``specify_point`` /
+        ``clear_point``), ``groups`` (the three collapsible group headers),
+        ``gear_menu()`` / ``gear_items()`` / ``reset()``, ``close_button`` /
+        ``close()`` / ``close_x()`` / ``cancel()`` and the workflows
+        ``configure()`` / ``create()`` / ``pick_first()`` / ``pick_second()``
+        / ``pick_location()``.  The command asks for three viewport picks: two
+        lines and a location point (``Select object to infer point``); the
+        preview commits on Enter.  See ``docs/nx-sketch-chamfer-dialog.md``.
+        """
+        from .sketch_chamfer import SketchChamferDialog
+
+        return SketchChamferDialog.open(self, timeout=timeout)
+
     def open_sketch_pattern(self, *, timeout: float = 15.0):
         """Return the open NX Sketch **Pattern Curve** dialog.
 
