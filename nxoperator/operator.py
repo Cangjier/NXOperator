@@ -2141,6 +2141,27 @@ class NXOperator:
 
         return EnlargeDialog.open(self, timeout=timeout)
 
+    def open_surface_finish(self, *, timeout: float = 3.0):
+        """Return the open NX Surface Finish (PMI) dialog, opening it if needed.
+
+        The returned
+        :class:`nxoperator.surface_finish.SurfaceFinishDialog` exposes the
+        dialog as objects: ``origin`` / ``specify_location``, ``orientation``
+        (``lock_plane`` / ``alternate_plane`` / ``specify_plane``), ``leader``
+        (``select_terminating_object`` / ``specify_jog_position`` /
+        ``leader_type`` / ``apply_style_to_all``), ``associated_objects``
+        (``select_object``), ``attributes`` (``material_removal``,
+        ``upper_text``, ``lower_text``, ``production_process``, ``waviness``,
+        ``lay_symbol``, ``machining``, ``cutoff``, ``secondary_roughness``,
+        ``machining_tolerance`` / ``machining_tolerance_style``),
+        ``inherit`` (``select_inherited``), ``settings``
+        (``settings_button`` / ``angle`` / ``parentheses``) and
+        ``close_button``.  See ``docs/nx-surface-finish-dialog.md``.
+        """
+        from .surface_finish import SurfaceFinishDialog
+
+        return SurfaceFinishDialog.open(self, timeout=timeout)
+
     def open_studio_surface(self, *, timeout: float = 8.0):
         """Return the open NX Studio Surface dialog, opening it if needed.
 

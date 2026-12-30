@@ -3639,6 +3639,24 @@ from .pmi_creation import (
     parse_pmi_rows,
 )
 
+from .surface_finish import (
+    SURFACE_FINISH_GROUPS,
+    SURFACE_FINISH_LAY_SYMBOLS,
+    SURFACE_FINISH_MACHINING_VALUES,
+    SURFACE_FINISH_MATERIAL_REMOVAL,
+    SURFACE_FINISH_TITLE,
+    SURFACE_FINISH_TOLERANCE_STYLES,
+    SurfaceFinishDialog,
+    SurfaceFinishChoice,
+    SurfaceFinishFold,
+    SurfaceFinishLaySymbol,
+    SurfaceFinishNumber,
+    SurfaceFinishRow,
+    SurfaceFinishText,
+    SurfaceFinishToleranceStyle,
+    open_surface_finish,
+)
+
 __all__ += [
     "PMI_CONTEXT_FIELDS",
     "PMI_CONTEXT_GROUPS",
@@ -3660,4 +3678,19 @@ __all__ += [
     "parse_pmi_context",
     "parse_pmi_item_menu",
     "parse_pmi_rows",
+    "SURFACE_FINISH_GROUPS",
+    "SURFACE_FINISH_LAY_SYMBOLS",
+    "SURFACE_FINISH_MACHINING_VALUES",
+    "SURFACE_FINISH_MATERIAL_REMOVAL",
+    "SURFACE_FINISH_TITLE",
+    "SURFACE_FINISH_TOLERANCE_STYLES",
+    "SurfaceFinishDialog",
+    "SurfaceFinishChoice",
+    "SurfaceFinishFold",
+    "SurfaceFinishLaySymbol",
+    "SurfaceFinishNumber",
+    "SurfaceFinishRow",
+    "SurfaceFinishText",
+    "SurfaceFinishToleranceStyle",
+    "open_surface_finish",
 ]
