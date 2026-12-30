@@ -3419,6 +3419,48 @@ __all__ += [
     "open_measure",
 ]
 
+from .trim_curve import (
+    TRIM_CURVE_CURVE_RULES,
+    TRIM_CURVE_DIALOG_TITLE,
+    TRIM_CURVE_DIRECTIONS,
+    TRIM_CURVE_EXTENSIONS,
+    TRIM_CURVE_FACE_RULES,
+    TRIM_CURVE_GEAR_ITEMS,
+    TRIM_CURVE_INPUT_CURVES,
+    TRIM_CURVE_OBJECT_TYPES,
+    TRIM_CURVE_OPERATIONS,
+    TRIM_CURVE_SECTIONS,
+    TrimCurveDialog,
+    TrimCurveDialogOptions,
+    TrimCurveGroup,
+    TrimCurveHud,
+    TrimCurveList,
+    TrimCurveRadio,
+    TrimCurveSettings,
+    TrimCurveVectorRow,
+)
+
+__all__ += [
+    "TRIM_CURVE_CURVE_RULES",
+    "TRIM_CURVE_DIALOG_TITLE",
+    "TRIM_CURVE_DIRECTIONS",
+    "TRIM_CURVE_EXTENSIONS",
+    "TRIM_CURVE_FACE_RULES",
+    "TRIM_CURVE_GEAR_ITEMS",
+    "TRIM_CURVE_INPUT_CURVES",
+    "TRIM_CURVE_OBJECT_TYPES",
+    "TRIM_CURVE_OPERATIONS",
+    "TRIM_CURVE_SECTIONS",
+    "TrimCurveDialog",
+    "TrimCurveDialogOptions",
+    "TrimCurveGroup",
+    "TrimCurveHud",
+    "TrimCurveList",
+    "TrimCurveRadio",
+    "TrimCurveSettings",
+    "TrimCurveVectorRow",
+]
+
 from .project_curve import (
     PROJECT_CURVE_ADVANCED_FIT_METHODS,
     PROJECT_CURVE_CURVE_RULES,

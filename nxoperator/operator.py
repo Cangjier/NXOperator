@@ -3093,6 +3093,28 @@ class NXOperator:
 
         return ProjectCurveDialog.open(self, timeout=timeout)
 
+    def open_trim_curve(self, *, timeout: float = 30.0):
+        """Return the open NX Trim Curve dialog, opening it if needed.
+
+        The returned :class:`nxoperator.trim_curve.TrimCurveDialog` wraps
+        the Curve ribbon command as objects: ``curve`` (Select Curve and its
+        HUD rules), ``object_type`` (Selected Object / Plane), ``bounding``
+        (Select Object), ``specify_plane``, ``add_new_set``, ``list``
+        (bounding-set rows with ``remove``), ``operation`` (Trim / Divide),
+        ``direction`` (Shortest 3D Distance / Along Direction), ``vector``
+        (Specify Vector with its quick menu and Vector dialog),
+        ``reverse_direction``, ``regions`` / ``divide_locations``, ``keep``
+        / ``discard``, ``settings`` (Associative, Input Curves, Make Input
+        Curves Dashed, Curve Extension, Trim Bounding Curves, Extended
+        Intersection Calculation, Single Selection), ``footer`` (OK / Apply
+        / Cancel), ``dialog_options`` (gear menu) and ``hud``.  The
+        collapsible groups are in ``groups``.  See
+        ``docs/nx-trim-curve-dialog.md``.
+        """
+        from .trim_curve import TrimCurveDialog
+
+        return TrimCurveDialog.open(self, timeout=timeout)
+
     def open_extract_geometry(self, *, timeout: float = 25.0):
         """Return the open NX Extract Geometry dialog, opening it if needed.
 
