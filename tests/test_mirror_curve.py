@@ -122,7 +122,8 @@ class MirrorCurveObjectTests(unittest.TestCase):
 
         menu = MirrorCurveMenu(FakeDialog(), [], close_point=(10, 20))
         menu.close()
-        self.assertEqual(FakeDialog.op.calls, [(10, 20)])
+        # Escape closes the popup only and keeps the docked dialog open.
+        self.assertEqual(FakeDialog.op.calls, [("escape",)])
 
 
 if __name__ == "__main__":
