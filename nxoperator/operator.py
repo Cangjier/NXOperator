@@ -3202,6 +3202,32 @@ class NXOperator:
 
         return MoveObjectDialog.open(self, timeout=timeout)
 
+    def open_move_component(self, *, timeout: float = 30.0):
+        """Return the NX 2606 **Move Component** dialog (Assemblies).
+
+        The returned :class:`nxoperator.move_component.MoveComponentDialog`
+        wraps the whole command as objects: ``component`` (``Select
+        Component (n)`` picker: ``select_at`` / ``count`` / ``clear``),
+        ``transform`` (Motion dropdown with the ten modes Distance, Angle,
+        Point to Point, Rotate by Three Points, Align Axis to Vector, CSYS
+        to CSYS, Dynamic, By Constraints, Delta XYZ and Projected Distance,
+        the ``Specify Orientation`` icon, ``Move Handles Only``, ``Reference``,
+        ``Reverse Direction``, the dynamic vector / point / CSYS rows with
+        their standard dialogs, numeric ``Distance`` / ``Angle`` / ``XC`` /
+        ``YC`` / ``ZC`` values and the 12-icon ``constraints`` gallery),
+        ``copy`` (Mode No Copy / Copy / Manual Copy, Components to Copy,
+        Selection After Copy, Intermediate Copies / Total Number of Copies,
+        Create Copy and Repeat Transformation), ``settings`` (Move Selected
+        Components Only, Animation Steps), ``manipulator`` (Dynamic X/Y/Z
+        HUD, ``enter``, ``drag``, Snap Options), ``footer`` (OK / Apply /
+        Cancel), ``cancel_and_confirm(keep=...)`` for the unapplied-changes
+        confirmation and ``dialog_options`` (title-bar gear menu).
+        See ``docs/nx-move-component-dialog.md``.
+        """
+        from .move_component import MoveComponentDialog
+
+        return MoveComponentDialog.open(self, timeout=timeout)
+
     def open_pull_face(self, *, timeout: float = 25.0):
         """Return the open NX Pull Face dialog, opening the command if needed.
 
