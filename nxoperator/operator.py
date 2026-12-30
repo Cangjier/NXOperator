@@ -2704,6 +2704,38 @@ class NXOperator:
 
         return PocketDialog.open(self, type, timeout=timeout)
 
+    def open_slot(self, type: str = "Rectangular", *, through: bool = False,
+                  timeout: float = 20.0):
+        """Return the NX 2606 **Slot (Legacy)** command panel.
+
+        Slot is a legacy command removed from the ribbon by default; open it
+        through the Ctrl+Space search query ``Slot`` and pick the
+        ``Slot (Legacy)`` row.  The returned
+        :class:`nxoperator.slot.SlotDialog` exposes the whole command:
+        ``chooser()`` (``Rectangular`` / ``Ball-End`` / ``U-Slot`` / ``T-Slot``
+        / ``Dove-Tail`` and the ``Through Slot`` check box),
+        ``select_type(name)``, ``name()``, ``placement()`` (``Solid Face`` /
+        ``Datum Plane`` rows and ``select_at`` / ``select_face``),
+        ``parameters()`` (Length / Width / Depth, Ball Diameter, Corner
+        Radius, Top Width / Top Depth / Bottom Width / Bottom Depth, Angle;
+        Length is omitted for a Through Slot), ``reference()`` (Horizontal /
+        Vertical Reference rows ``End Point`` / ``Solid Face`` /
+        ``Datum Axis`` / ``Datum Plane`` / opposite reference),
+        ``select_object()`` (the ``Select Object`` pick window),
+        ``positioning()`` (nine method icons ``Horizontal`` / ``Vertical`` /
+        ``Parallel`` / ``Perpendicular`` / ``Parallel at Distance`` /
+        ``Angular`` / ``Point onto Point`` / ``Point onto Line`` /
+        ``Line onto Line``, ``reverse_normal``, footer), ``method()`` (the
+        method windows with ``Identify Solid Face``, ``ok()`` and ``pick``)
+        and ``footer()`` (OK / Back / Cancel).  ``prompt`` / ``warning`` /
+        ``underspecified`` / ``message`` read the status bar and the modal
+        messages, with ``through=True`` ticking Through Slot before the type
+        row.  See ``docs/nx-slot-dialog.md``.
+        """
+        from .slot import SlotDialog
+
+        return SlotDialog.open(self, type, through=through, timeout=timeout)
+
     def open_thicken(self, *, timeout: float = 15.0):
         """Return the open NX Thicken dialog, opening it if needed.
 
