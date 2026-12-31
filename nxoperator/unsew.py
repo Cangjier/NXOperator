@@ -37,7 +37,13 @@ SDK is imported.  The complete NX 2606 surface observed on this machine:
   (five): ``Single Edge``, ``Connected Edges``, ``Tangent Edges`` (default),
   ``Face Edges``, ``Outer Edges of Faces``.  Switching Tool Option inside a
   dialog leaves the other tool's greyed dropdown visible beside the active
-  one; a fresh dialog shows only the active tool's dropdown.
+  one; a fresh dialog shows only the active tool's dropdown.  On a 2-face
+  sheet: ``Single Face`` / ``Tangent Faces`` select the clicked face (1),
+  ``Adjacent Faces`` selects the face adjacent to the clicked one (1),
+  ``Feature Faces`` selects both faces of the same feature (2).  The two
+  region rules first collect boundary faces (count stays 0, status
+  ``Select boundary faces for region, or press MB2 to finish the region``)
+  and finish on MB2, after which the count is 1.
 * **Settings** - collapsible group: ``Keep Original`` check box (off by
   default; the unsew is applied to a copy, so the original body survives) and
   the ``Output`` dropdown (Face tool only): ``One Body for Connected Faces``
