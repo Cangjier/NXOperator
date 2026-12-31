@@ -3483,6 +3483,69 @@ class NXOperator:
 
         return PatchDialog.open(self, timeout=timeout)
 
+    def open_clearance_set(self, *, timeout: float = 20.0):
+        """Return the NX 2606 **Clearance Set** dialog (interference check).
+
+        The command is ``Perform Analysis`` (Analysis > Assembly Clearance >
+        Perform Analysis, also through Ctrl+Space search).  It opens the
+        docked Clearance Set dialog together with the floating Clearance
+        Browser window.  The returned
+        :class:`nxoperator.clearance.ClearanceSetDialog` exposes the dialog
+        as objects: ``clearance_between`` (Components / Bodies),
+        ``collections`` (One / Two), ``collection_one`` / ``collection_two``
+        (All Objects / All Visible Objects / Selected Objects / All But
+        Selected Objects), ``exceptions`` (Exclude Pairs Within Selected
+        Subassemblies, ``unit_subassemblies``, Exclude Pairs Within Same
+        Subassembly, ``pair_to`` Exclude / Include, ``pair_objects``,
+        ``pair_text``, Add New Pairs, List), ``zones`` (Default Clearance
+        Zone, Specify Zone Between Pairs / Around Objects, Name, Distance,
+        Select Objects, Add New Clearance Zone, List, Report Effective Zones
+        Between Pairs, Report Zones Around Objects), ``settings``
+        (Interference Geometry: Save Interference Geometry / Layer /
+        Interference Color; Calculate Using Lightweight / Exact if Loaded /
+        Exact; Calculate Penetration Depth; Perform Analysis on OK) and
+        ``footer`` (OK / Apply / Cancel).  ``set_name`` / ``name`` edit the
+        Clearance Set Name.  See ``docs/nx-clearance-analysis-dialog.md``.
+        """
+        from .clearance import ClearanceSetDialog
+
+        return ClearanceSetDialog.open(self, timeout=timeout)
+
+    def open_clearance_browser(self, *, timeout: float = 15.0):
+        """Return the NX 2606 **Clearance Browser** window and its actions.
+
+        The returned :class:`nxoperator.clearance.ClearanceBrowser` exposes
+        the results tree (``rows()`` / ``exclusions()`` with Selected
+        Component / Interfering Component / Type), row selection, the row
+        context menu (``study``, ``redraw``, ``reanalyze``,
+        ``do_solid_check``, ``create_interference_geometry``,
+        ``calculate_penetration_depth``, ``ignore``, ``set_status`` /
+        ``set_resolved`` / ``set_irrelevant`` / ``set_pending`` /
+        ``set_undetermined``, ``hide_left``, ``wireframe_left``,
+        ``flip_shading``) and the Clearance Set root context menu
+        (``perform_analysis``, ``edit_clearance_set``, New... / Copy... /
+        Delete..., ``summary``, ``report``, ``save_report_to``,
+        ``save_bookmark_to``, ``study_clearance_violations``,
+        ``redraw_studied_nodes``, ``reset_all_nodes``,
+        ``store_component_visibility``, ``restore_component_visibility``,
+        ``batch``, ``export_to_browser``, ``export_to_spreadsheet``,
+        ``clear_results``).  See ``docs/nx-clearance-analysis-dialog.md``.
+        """
+        from .clearance import ClearanceBrowser
+
+        return ClearanceBrowser.open(self, timeout=timeout)
+
+    def open_clearance_analysis(self, *, timeout: float = 20.0):
+        """Perform Analysis through the Clearance Browser root menu.
+
+        Returns the open :class:`nxoperator.clearance.ClearanceBrowser`.
+        """
+        from .clearance import ClearanceBrowser
+
+        browser = ClearanceBrowser.open(self, timeout=timeout)
+        browser.perform_analysis()
+        return browser
+
     def open_move_component(self, *, timeout: float = 30.0):
         """Return the NX 2606 **Move Component** dialog (Assemblies).
 
