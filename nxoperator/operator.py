@@ -3038,6 +3038,24 @@ class NXOperator:
 
         return IsoclineCurveDialog.open(self, timeout=timeout)
 
+    def open_intersection_curve(self, *, timeout: float = 20.0):
+        """Return the open NX Intersection Curve dialog, opening it if needed.
+
+        The returned :class:`nxoperator.intersection_curve.IntersectionCurveDialog`
+        exposes ``set1`` / ``set2`` (each: ``face`` Select Face picker with
+        the seven face rules, ``plane`` Specify Plane row, ``keep_selected``
+        check box), ``settings`` (Associative, Advanced Curve Fit, Method
+        Degree and Segments / Degree and Tolerance / Auto Fit, Degree,
+        Segments, Minimum/Maximum Degree, Maximum Segments, Distance
+        Tolerance), ``preview`` check box, ``footer`` (OK / Apply / Cancel)
+        and ``dialog_options`` (gear menu, Less/More, Save Favorite As,
+        Collapse Dialog, Reset, Help).  Open it from the Curve ribbon tab
+        (Derived group).  See ``docs/nx-intersection-curve-dialog.md``.
+        """
+        from .intersection_curve import IntersectionCurveDialog
+
+        return IntersectionCurveDialog.open(self, timeout=timeout)
+
     def open_draft_body(self, *, timeout: float = 15.0):
         """Return the open NX Draft Body dialog, opening it if needed.
 
