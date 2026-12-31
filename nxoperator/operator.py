@@ -3022,6 +3022,28 @@ class NXOperator:
 
         return SphereDialog.open(self, timeout=timeout)
 
+    def open_draft_body(self, *, timeout: float = 15.0):
+        """Return the open NX Draft Body dialog, opening it if needed.
+
+        The returned :class:`nxoperator.draft_body.DraftBodyDialog` exposes
+        the whole Base > Draft Body command as objects: ``type`` (Edge /
+        Face), ``parting`` (Use Drafted Body as Parting Object checkbox and
+        Select Parting Object row), ``draw_direction`` (Specify Vector row
+        with the inline Vector dialog and quick palette), ``face`` (Select
+        Face row), ``hud`` (seven face rules, Selection Scene Bar and the
+        ellipsis Options window), ``stationary`` (Edge type Location and
+        Select Edges above/below Parting rows), ``angle`` (Angle value with
+        its value menu), ``match`` (Match Type / Match Scope / Repair Parting
+        Edges / Fillet Radius / Extreme Face Point), ``move_faces`` and
+        ``move_edges`` accordions, ``settings`` (Draft Method and Tolerance),
+        ``preview``, ``footer`` (OK / Apply / Cancel) and ``dialog_options``
+        (Less/More, Hide Collapsed Groups, favorites, Collapse Dialog, Reset,
+        Help).  See ``docs/nx-draft-body-dialog.md``.
+        """
+        from .draft_body import DraftBodyDialog
+
+        return DraftBodyDialog.open(self, timeout=timeout)
+
     def open_thread(self, *, timeout: float = 12.0):
         """Return the open NX Thread dialog, opening it if needed.
 
