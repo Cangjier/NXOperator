@@ -3531,6 +3531,32 @@ class NXOperator:
 
         return SectionCurveDialog.open(self, timeout=timeout)
 
+    def open_variational_sweep(self, *, timeout: float = 40.0):
+        """Return the NX 2606 **Variational Sweep** dialog, opening it if needed.
+
+        The command is opened through the real Ctrl+Space command search
+        (``Variational Sweep``); the Home ribbon has no button for it.  The
+        returned :class:`nxoperator.variational_sweep.VariationalSweepDialog`
+        wraps the whole dialog as objects: ``section`` (Select Curve picker,
+        the HUD selection rule of seven values, Sketch Section), ``limits``
+        (Start / End: % Arc Length, Arc Length, Through Point with Specify
+        Point), ``secondary`` (Add New Set, Position Method, expression list),
+        ``boolean`` (None / Unite / Subtract / Intersect / Sew), ``review``
+        (Review Sections at Path Increments, Path Increment Method / value,
+        playback step), ``settings`` (Merge Faces if Possible, Show Sketch
+        Dimensions, Re-Project Curves to Each Fitting Section, Fitting Section
+        Method Automatic / User Specified + number, Body Type Solid / Sheet,
+        Distance / Angle Tolerance), ``footer`` (Preview, Show Result / Undo
+        Result, OK / Apply / Cancel) and ``dialog_options`` (Variational Sweep
+        Less / More, Save Favorite As..., Collapse Dialog, Reset, Help).
+        ``section.sketch_section()`` opens the Create Sketch on-path dialog
+        (:class:`SketchOnPathDialog`).  See
+        ``docs/nx-variational-sweep-dialog.md``.
+        """
+        from .variational_sweep import VariationalSweepDialog
+
+        return VariationalSweepDialog.open(self, timeout=timeout)
+
     def open_clearance_set(self, *, timeout: float = 20.0):
         """Return the NX 2606 **Clearance Set** dialog (interference check).
 
