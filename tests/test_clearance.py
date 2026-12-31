@@ -242,7 +242,11 @@ class ParsedBrowserRowsTests(unittest.TestCase):
 
     def test_browser_object_rows(self):
         op = FakeOp(window_lines=self.LINES)
-        browser = ClearanceBrowser(op, FakeWindow("Clearance Browser", 174, 150, 608, 539))
+        window = FakeWindow("Clearance Browser", 174, 150, 608, 539)
+        patcher = patch("nxoperator.clearance._ugraf_window", return_value=window)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        browser = ClearanceBrowser(op, window)
         rows = browser.rows()
         self.assertEqual(len(rows), 3)
         self.assertEqual(browser.exclusions()[0]["interfering"],
