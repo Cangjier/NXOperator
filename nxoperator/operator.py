@@ -3223,6 +3223,32 @@ class NXOperator:
 
         return OffsetFaceDialog.open(self, timeout=timeout)
 
+    def open_point(self, *, timeout: float = 30.0):
+        """Return the open NX Point dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.point.PointDialog` wraps the NX 2606
+        ``Point`` command (Home > Datum/Point > Point, or Ctrl+Space search
+        ``Point`` -> Suggested Commands ``+ Point``).  The command first opens
+        as a 24 px title-bar HUD; :meth:`PointDialog.open` expands it.
+
+        Objects: ``type`` (15 point methods: Inferred Point, Cursor Location,
+        Existing Point, End Point, Control Point, Intersection Point,
+        Arc/Ellipse/Sphere Center, Angle on Arc/Ellipse, Quadrant Point,
+        Point on Curve/Edge, Point on Face, Between Two Points, Pole, Spline
+        Defining Point, By Expression), ``cursor`` (``Specify Cursor
+        Location``), ``inferred``/``object`` (``Select Object (n)``),
+        ``intersection``, ``angle_on_arc``, ``point_on_curve``,
+        ``point_on_face``, ``between``, ``by_expression``, ``output``
+        (Reference + X/Y/Z), ``offset`` (None / Rectangular / Cylindrical /
+        Spherical / Along Vector with their fields and the Vector dialog),
+        ``settings`` (Associative), ``footer`` (OK / Apply / Cancel) and
+        ``header`` (collapsed HUD toggle, reset, help, close).  See
+        ``docs/nx-point-dialog.md``.
+        """
+        from .point import PointDialog
+
+        return PointDialog.open(self, timeout=timeout)
+
     def open_resize_face(self, *, timeout: float = 12.0):
         """Return the open NX Resize Face dialog, opening it if needed.
 
