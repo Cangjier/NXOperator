@@ -3201,6 +3201,29 @@ class NXOperator:
 
         return OffsetFaceDialog.open(self, timeout=timeout)
 
+    def open_resize_face(self, *, timeout: float = 12.0):
+        """Return the open NX Resize Face dialog, opening it if needed.
+
+        The returned :class:`nxoperator.resize_face.ResizeFaceDialog` wraps
+        the synchronous-modelling dialog as objects: ``face`` (the
+        ``Select Face (n)`` row, ``select_at``/``count``/``clear``),
+        ``hud`` (the viewport rule dropdown whose only entry is
+        ``Single Face``, plus the ``...`` Options window with ``Chain
+        Between``, ``Tangent Angle (Degrees)`` 0.5000 and ``Close``),
+        ``face_finder`` (``Results``/``Settings``/``Reference`` tabs,
+        ``found`` list, ``Use Face Finder``, ``Select Equal Radius``,
+        ``Select Symmetric``, the Reference dropdown), ``diameter`` (the
+        ``Diameter`` mm field with its value menu), ``footer`` (Show
+        Result, OK, Apply, Cancel) and ``dialog_options`` (gear menu:
+        Resize Face (Less)/(More), Save Favorite, Save Favorite As...,
+        Collapse Dialog, Reset, Help).  The command is reached through the
+        Ctrl+Space search result ``Resize Face``.  See
+        ``docs/nx-resize-face-dialog.md``.
+        """
+        from .resize_face import ResizeFaceDialog
+
+        return ResizeFaceDialog.open(self, timeout=timeout)
+
     def open_move_object(self, *, timeout: float = 12.0):
         """Return the open NX Move Object dialog, opening the command if needed.
 
