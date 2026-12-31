@@ -3557,6 +3557,32 @@ class NXOperator:
 
         return VariationalSweepDialog.open(self, timeout=timeout)
 
+    def open_divide_curve(self, *, timeout: float = 90.0):
+        """Return the NX 2606 **Divide Curve** dialog, opening it if needed.
+
+        The command is opened through the real Ctrl+Space command search
+        (``Divide Curve``).  The returned
+        :class:`nxoperator.divide_curve.DivideCurveDialog` wraps the dialog as
+        objects: ``curve`` (Select Curve picker, picking a Studio Spline
+        answers its two creation-parameter prompts), ``segments`` (Equal
+        Segments: Segment Length Equal Parameter / Equal Arc Length and Number
+        of Segments), ``arc`` (Arc Length Segments: Arc Length, derived Number
+        of Segments and Partial Length), ``knots`` (At Knot Point: Method By
+        Knot Number / Select Knot Point / All Knot Points, Knot Number,
+        Select Point picker), ``corners`` (At Corners: Method By Corner Number
+        / Select Corner / All Corners, Corner Number, Select Point picker),
+        ``bounding`` (By Bounding Objects: Object combo with Existing Curve /
+        Project Point / Line by 2 Points / Point and Vector / By Plane, Select
+        Object, Specify Intersection, List), ``footer`` (OK / Apply / Cancel)
+        and ``title_bar`` (Undo / Help / Close).  ``set_mode`` chooses one of
+        the five top modes and ``toggle_show_shortcuts`` switches the selector
+        between the text combo and the five icon shortcut buttons.  See
+        ``docs/nx-divide-curve-dialog.md``.
+        """
+        from .divide_curve import DivideCurveDialog
+
+        return DivideCurveDialog.open(self, timeout=timeout)
+
     def open_clearance_set(self, *, timeout: float = 20.0):
         """Return the NX 2606 **Clearance Set** dialog (interference check).
 
