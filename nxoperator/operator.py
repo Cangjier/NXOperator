@@ -3335,6 +3335,28 @@ class NXOperator:
 
         return UnsewDialog.open(self, timeout=timeout)
 
+
+    def open_optimize_face(self, *, timeout: float = 30.0):
+        """Return the NX 2606 **Optimize Face** dialog, opening it if needed.
+
+        The returned :class:`nxoperator.optimize_face.OptimizeFaceDialog`
+        wraps the Home / Synchronous Modeling command as objects: ``face``
+        (``Select Face (n)`` picker, ``select_at`` / ``count`` /
+        ``find_interesting_faces``), ``hud`` (eight face rules, ``rule`` /
+        ``set_rule`` / ``rules`` and the ``...`` Options window with
+        ``Chain Between`` / ``Tangent Angle (Degrees)``), ``settings``
+        (``Emphasize Faces and Edges``, ``Check Faces``, ``Clean Body before
+        Optimize``, ``Report`` check boxes, ``Tolerance`` value, High/Medium
+        Interest colour swatches -> ``Object Color`` dialog,
+        ``body_last_cleaned``) and ``footer`` (``OK`` / ``Apply`` /
+        ``Cancel``), plus ``alert_text`` / ``dismiss_alert``.  The command
+        is reached through the Ctrl+Space search result ``Optimize Face``.
+        See ``docs/nx-optimize-face-dialog.md``.
+        """
+        from .optimize_face import OptimizeFaceDialog
+
+        return OptimizeFaceDialog.open(self, timeout=timeout)
+
     def open_move_component(self, *, timeout: float = 30.0):
         """Return the NX 2606 **Move Component** dialog (Assemblies).
 
