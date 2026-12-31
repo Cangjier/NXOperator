@@ -3314,6 +3314,27 @@ class NXOperator:
 
         return MoveEdgeDialog.open(self, timeout=timeout)
 
+    def open_unsew(self, *, timeout: float = 30.0):
+        """Return the open NX Unsew dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.unsew.UnsewDialog` wraps the NX 2606
+        Surface **Unsew** command.  Objects: ``tool`` (Tool Option Face /
+        Edge, its menu incl. Show Shortcuts and the ``Select Face (n)`` /
+        ``Select Edge (n)`` row), ``hud`` (six Face rules, five Edge rules,
+        ``rule`` / ``set_rule`` / ``rules``), ``settings`` (Keep Original
+        check box and Output: One Body for Connected Faces / One Body for
+        Each Face), ``footer`` (OK / Apply / Cancel) plus dialog-level
+        ``option`` / ``set_option`` / ``count`` / ``select_at`` / ``rule`` /
+        ``set_rule`` / ``keep_original`` / ``set_keep_original`` /
+        ``output`` / ``set_output`` / ``ok`` / ``apply`` / ``cancel`` /
+        ``alert_text`` / ``dismiss_alert``.  The command is reached through
+        the Ctrl+Space search result ``Unsew``.  See
+        ``docs/nx-unsew-dialog.md``.
+        """
+        from .unsew import UnsewDialog
+
+        return UnsewDialog.open(self, timeout=timeout)
+
     def open_move_component(self, *, timeout: float = 30.0):
         """Return the NX 2606 **Move Component** dialog (Assemblies).
 

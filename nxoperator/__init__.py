@@ -4150,3 +4150,37 @@ __all__ += [
     "MoveEdgeFavoriteDialog",
     "MoveEdgeMenu",
 ]
+
+from .unsew import (
+    UNSEW_TITLE,
+    UNSEW_TOOL_OPTIONS,
+    UNSEW_TOOL_MENU,
+    UNSEW_FACE_RULES,
+    UNSEW_EDGE_RULES,
+    UNSEW_OUTPUTS,
+    UNSEW_ERRORS,
+    UnsewDialog,
+    UnsewTool,
+    UnsewHud,
+    UnsewRuleMenu,
+    UnsewSettings,
+    UnsewFooter,
+    UnsewMenu,
+)
+
+__all__ += [
+    "UNSEW_TITLE",
+    "UNSEW_TOOL_OPTIONS",
+    "UNSEW_TOOL_MENU",
+    "UNSEW_FACE_RULES",
+    "UNSEW_EDGE_RULES",
+    "UNSEW_OUTPUTS",
+    "UNSEW_ERRORS",
+    "UnsewDialog",
+    "UnsewTool",
+    "UnsewHud",
+    "UnsewRuleMenu",
+    "UnsewSettings",
+    "UnsewFooter",
+    "UnsewMenu",
+]
