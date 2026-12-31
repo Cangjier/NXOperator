@@ -4583,3 +4583,43 @@ __all__ += [
     "VariationalSweepSettings",
     "open_variational_sweep",
 ]
+
+from .divide_curve import (
+    DIVIDE_CURVE_TITLE,
+    DIVIDE_CURVE_MODES,
+    DIVIDE_CURVE_SEGMENT_LENGTH_METHODS,
+    DIVIDE_CURVE_KNOT_METHODS,
+    DIVIDE_CURVE_CORNER_METHODS,
+    DIVIDE_CURVE_BOUNDING_OBJECT_TYPES,
+    DIVIDE_CURVE_MESSAGES,
+    DivideCurveBounding,
+    DivideCurveCorners,
+    DivideCurveCurve,
+    DivideCurveDialog,
+    DivideCurveFooter,
+    DivideCurveKnots,
+    DivideCurveSegments,
+    DivideCurveArcSegments,
+    DivideCurveTitleBar,
+    open_divide_curve,
+)
+
+__all__ += [
+    "DIVIDE_CURVE_TITLE",
+    "DIVIDE_CURVE_MODES",
+    "DIVIDE_CURVE_SEGMENT_LENGTH_METHODS",
+    "DIVIDE_CURVE_KNOT_METHODS",
+    "DIVIDE_CURVE_CORNER_METHODS",
+    "DIVIDE_CURVE_BOUNDING_OBJECT_TYPES",
+    "DIVIDE_CURVE_MESSAGES",
+    "DivideCurveBounding",
+    "DivideCurveCorners",
+    "DivideCurveCurve",
+    "DivideCurveDialog",
+    "DivideCurveFooter",
+    "DivideCurveKnots",
+    "DivideCurveSegments",
+    "DivideCurveArcSegments",
+    "DivideCurveTitleBar",
+    "open_divide_curve",
+]
