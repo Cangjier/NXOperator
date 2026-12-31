@@ -3293,6 +3293,27 @@ class NXOperator:
 
         return MoveObjectDialog.open(self, timeout=timeout)
 
+    def open_move_edge(self, *, timeout: float = 30.0):
+        """Return the open NX Move Edge dialog, opening the command if needed.
+
+        The returned :class:`nxoperator.move_edge.MoveEdgeDialog` wraps the
+        NX 2606 Synchronous Modeling ``Move Edge`` command.  Objects:
+        ``edge`` (``Select Edge (n)`` with ``select_at``/``count``/``clear``
+        and the viewport rule helpers), ``hud`` (five edge rules,
+        ``toggle_dialog`` and the ``Options`` window with ``Chain Between``
+        and ``Tangent Angle (Degrees)``), ``transform`` (nine Motion modes,
+        dynamic ``Specify ...`` rows with vector constructor chooser /
+        Reverse Direction, and Distance / Angle / Delta XYZ values with
+        their value menu), ``settings`` (End Face Behavior Extend/Morph,
+        Preview, Show Result), ``footer`` (OK / Apply / Cancel) and
+        ``dialog_options`` (gear menu: styles, favorites, Collapse Dialog,
+        Reset, Help, Close).  The command is reached through the Ctrl+Space
+        search result ``Move Edge``.  See ``docs/nx-move-edge-dialog.md``.
+        """
+        from .move_edge import MoveEdgeDialog
+
+        return MoveEdgeDialog.open(self, timeout=timeout)
+
     def open_move_component(self, *, timeout: float = 30.0):
         """Return the NX 2606 **Move Component** dialog (Assemblies).
 
