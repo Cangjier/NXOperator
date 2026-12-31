@@ -73,6 +73,7 @@ from .trim import (
     TrimChoice,
     TrimFooter,
     TrimMenu,
+    TrimRowButton,
     TrimSelection,
     TrimValue,
     _TrimPart,
@@ -106,6 +107,8 @@ __all__ = [
     "IntersectionPoint",
     "AngleOnArc",
     "PointOnCurve",
+    "PointLocationChoice",
+    "LocationParameter",
     "PointOnFace",
     "BetweenTwoPoints",
     "ByExpression",
@@ -365,16 +368,125 @@ class PointFieldValue(TrimValue):
         return super()._value_line(label, lines=lines, numeric=numeric)
 
 
+def _pct_key(text: str) -> str:
+    return re.sub(r"[^%0-9a-z]", "", str(text).lower())
+
+
+class PointLocationChoice(TrimChoice):
+    """The ``Location`` dropdown of Point on Curve/Edge.
+
+    Its values are ``Arc Length``, ``% Arc Length`` and ``% Parameter``; NX
+    renders the current value of the last two with a ``u=`` prefix and a
+    double ``%`` in the menu (OCR ``%% Arc Length`` / ``U= % Parameter``).
+    """
+
+    def value_line(self, *, lines: Sequence["OcrLine"] | None = None
+                   ) -> "OcrLine | None":
+        source = self.lines() if lines is None else list(lines)
+        label = self.label_line(lines=source)
+        candidates = [other for other in self._same_row(label, lines=source)
+                      if other.x > label.x + 40]
+        for candidate in candidates:
+            k = _pct_key(candidate.text)
+            for value in POINT_LOCATIONS:
+                wanted = _pct_key(value)
+                if k == wanted or k.endswith(wanted):
+                    if value == "Arc Length" and k.startswith("%"):
+                        continue
+                    return candidate
+        return super().value_line(lines=source)
+
+    def mode(self) -> str | None:
+        line = self.value_line()
+        if line is None:
+            return None
+        k = _pct_key(line.text)
+        for value in POINT_LOCATIONS:
+            wanted = _pct_key(value)
+            if k == wanted or k.endswith(wanted):
+                if value == "Arc Length" and k.startswith("%"):
+                    continue
+                return value
+        return line.text.strip()
+
+    def set_mode(self, mode: str) -> str:
+        name = str(mode).strip()
+        wanted = _pct_key(name)
+        menu = self.open_menu()
+        target = None
+        for line in sorted(menu._lines, key=lambda item: (item.y, item.x)):
+            k = _pct_key(line.text)
+            if k == wanted or k.endswith(wanted):
+                if not name.startswith("%") and k.startswith("%"):
+                    continue
+                target = line
+                break
+        if target is None:
+            menu.close()
+            raise LookupError("Point location item %r not found" % mode)
+        self.op.click(*target.center)
+        self.op.move(900, 950)
+        self.op.wait(0.8)
+        self.refresh()
+        return name
+
+    set = set_mode
+
+
+class LocationParameter(_TrimPart):
+    """The numeric ``% Parameter`` field shown for the % Parameter location."""
+
+    def _row(self, *, lines: Sequence["OcrLine"] | None = None) -> "OcrLine":
+        source = self.lines() if lines is None else list(lines)
+        label = self.find("Location", exact=True, lines=source)
+        try:
+            limit = self.find("Output Coordinates", lines=source).y
+        except LookupError:
+            limit = None
+        rect = self.window.rect
+        rows = [item for item in source
+                if item.y > label.y + 8
+                and (limit is None or item.y < limit)
+                and item.center[0] > rect.x + rect.width * 0.45
+                and _first_number(item.text) is not None
+                and any(ch.isdigit() for ch in item.text)]
+        rows.sort(key=lambda item: (item.y, item.x))
+        if not rows:
+            raise LookupError("Location parameter field not found")
+        return rows[0]
+
+    def value(self) -> float | None:
+        try:
+            return _first_number(self._row().text)
+        except LookupError:
+            return None
+
+    def set(self, value: float | int | str, *, settle: float = 0.4) -> None:
+        row = self._row()
+        self.window.focus()
+        _set_cell(self.op, int(row.center[0]), int(row.center[1]),
+                  value, settle=settle)
+        self.op.wait(0.3)
+
+
 class PointOnCurve(_TrimPart):
-    """The **Point on Curve/Edge** group: curve picker, location, length."""
+    """The **Point on Curve/Edge** group: curve picker, location, length.
+
+    The group shows ``Select Curve (n)``, ``Location Reference`` (Start of
+    Curve / Start Point), ``Location`` (Arc Length / % Arc Length /
+    % Parameter) and the ``Curve Length`` field.  Choosing % Parameter or
+    % Arc Length adds a ``Reverse Direction`` row and a numeric % field.
+    """
 
     def __init__(self, dialog: "PointDialog") -> None:
         super().__init__(dialog)
         self.curve = PointPicker(dialog, "Select Curve")
         self.location_reference = TrimChoice(
             dialog, "Location Reference", POINT_LOCATION_REFERENCES)
-        self.location = TrimChoice(dialog, "Location", POINT_LOCATIONS)
+        self.location = PointLocationChoice(dialog, "Location", POINT_LOCATIONS)
         self.curve_length = TrimValue(dialog, "Curve Length")
+        self.parameter = LocationParameter(dialog)
+        self.reverse = TrimRowButton(dialog, "Reverse Direction")
 
     def location_menu(self) -> TrimMenu:
         return self.location.open_menu()
