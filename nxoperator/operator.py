@@ -3357,6 +3357,27 @@ class NXOperator:
 
         return OptimizeFaceDialog.open(self, timeout=timeout)
 
+    def open_patch(self, *, timeout: float = 30.0):
+        """Return the NX 2606 **Patch** dialog, opening it if needed.
+
+        The returned :class:`nxoperator.patch.PatchDialog` wraps the Surface
+        > Combine > More > Patch command as objects: ``target`` (``Select
+        Body (n)`` row), ``tool`` (``Select Sheet Body (n)`` row), ``region``
+        (``Reverse Direction`` + clear ``X``), ``direction_face``
+        (``Tool Direction Face`` fold with its ``Select Face (n)`` row),
+        ``settings`` (``Make Hole in Solid Target`` check box, ``Tolerance``
+        numeric field, ``Show Result`` button), ``footer`` (OK / Apply /
+        Cancel) and ``dialog_options`` (gear menu: Patch (Less)/(More),
+        Hide Collapsed Groups, Save Favorite (As...), Collapse Dialog,
+        Reset, Help F1).  ``alert_text`` / ``dismiss_alert`` cover the
+        modal validation / loop alerts.  The command is also reachable via
+        the Ctrl+Space search result ``Patch``.  See
+        ``docs/nx-patch-dialog.md``.
+        """
+        from .patch import PatchDialog
+
+        return PatchDialog.open(self, timeout=timeout)
+
     def open_move_component(self, *, timeout: float = 30.0):
         """Return the NX 2606 **Move Component** dialog (Assemblies).
 
