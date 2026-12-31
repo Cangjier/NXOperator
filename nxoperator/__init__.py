@@ -1016,6 +1016,23 @@ from .isocline import (
     IsoclineVector,
     IsoclineVectorDialog,
 )
+from .intersection_curve import (
+    INTERSECTION_CURVE_TITLE,
+    INTERSECTION_FACE_RULES,
+    INTERSECTION_FIT_METHODS,
+    INTERSECTION_GEAR_ITEMS,
+    IntersectionCurveCheck,
+    IntersectionCurveDialog,
+    IntersectionCurveMenu,
+    IntersectionCurveSettings,
+    IntersectionDialogOptions,
+    IntersectionFace,
+    IntersectionFaceHud,
+    IntersectionFavoriteDialog,
+    IntersectionFooter,
+    IntersectionPlane,
+    IntersectionSet,
+)
 from .thread import (
     THREAD_GEAR_ITEMS,
     THREAD_HANDS,
