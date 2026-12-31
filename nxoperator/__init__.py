@@ -275,6 +275,27 @@ from .offset_face import (
     OffsetFaceOffset,
     OffsetFaceValue,
 )
+from .resize_face import (
+    RESIZE_FACE_DIALOG_OPTIONS,
+    RESIZE_FACE_ERRORS,
+    RESIZE_FACE_FACE_FINDER_CRITERIA,
+    RESIZE_FACE_FOOTER,
+    RESIZE_FACE_GEAR_ITEMS,
+    RESIZE_FACE_HUD_OPTIONS,
+    RESIZE_FACE_REFERENCES,
+    RESIZE_FACE_RULES,
+    RESIZE_FACE_TABS,
+    RESIZE_FACE_TITLE,
+    RESIZE_FACE_VALUE_MENU,
+    ResizeFaceDialog,
+    ResizeFaceDialogOptions,
+    ResizeFaceDiameter,
+    ResizeFaceFaceFinder,
+    ResizeFaceFavoriteDialog,
+    ResizeFaceHud,
+    ResizeFaceOptions,
+    ResizeFaceSelection,
+)
 from .offset_surface import (
     OFFSET_GEAR_ITEMS,
     OFFSET_NORMALS,
