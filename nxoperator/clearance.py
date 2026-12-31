@@ -123,6 +123,7 @@ __all__ = [
     "parse_limits",
     "ClearanceFold",
     "ClearanceSelection",
+    "ClearanceChoice",
     "ClearanceText",
     "ClearanceCheck",
     "ClearanceFooter",
@@ -322,11 +323,15 @@ def _rows_between(lines: Sequence[_UiLine], y0: float, y1: float,
         key=lambda item: (item.y, item.x),
     )
     rows: list[list[_UiLine]] = []
+    starts: list[float] = []
     for line in picked:
-        if rows and abs(line.y - rows[-1][0].y) <= 9:
+        # Cluster by distance from the FIRST line of the row: OCR y jitter
+        # inside one row must not chain two adjacent 18-px rows together.
+        if rows and line.y - starts[-1] <= 10:
             rows[-1].append(line)
         else:
             rows.append([line])
+            starts.append(line.y)
     for row in rows:
         row.sort(key=lambda item: item.x)
     return rows
@@ -382,20 +387,31 @@ def parse_browser_rows(lines: Sequence[_UiLine]) -> dict:
         # A component cell carries its instance number in parentheses
         # (``nx_ac_base (25)``); icon glyphs such as ``ry`` / ``☐`` are not
         # cells and are ignored.
-        cell_rows = []
-        for row in rows:
-            cells = [item for item in row if re.search(r"\(\d+\)", item.text)]
-            if len(cells) >= 2:
-                cell_rows.append((row, cells))
-        if name == "Interferences":
-            for row, cells in cell_rows:
-                selected = cells[0]
-                interfering = cells[1]
-                rest = [item for item in row
-                        if item is not selected and item is not interfering
-                        and item.text.strip()]
-                rest.sort(key=lambda item: item.x)
-                kind = rest[-1].text.strip() if rest else ""
+        # Re-cluster the component cells on their own y so that two adjacent
+        # rows whose OCR boxes overlap vertically are still split apart.
+        cell_lines = [item for row in rows for item in row
+                      if re.search(r"\(\d+\)", item.text)]
+        cell_lines.sort(key=lambda item: (item.y, item.x))
+        clusters: list[list[_UiLine]] = []
+        starts: list[float] = []
+        for item in cell_lines:
+            if clusters and item.y - starts[-1] <= 9:
+                clusters[-1].append(item)
+            else:
+                clusters.append([item])
+                starts.append(item.y)
+        for cluster in clusters:
+            if len(cluster) < 2:
+                continue
+            selected, interfering = cluster[0], cluster[1]
+            others = [item for row in rows for item in row
+                      if item.x > interfering.x + 30
+                      and abs(item.y - selected.y) <= 16
+                      and item.text.strip()
+                      and not re.search(r"\(\d+\)", item.text)]
+            others.sort(key=lambda item: item.x)
+            kind = others[-1].text.strip() if others else ""
+            if name == "Interferences":
                 result["interferences"].append({
                     "selected": selected.text.strip(),
                     "interfering": interfering.text.strip(),
@@ -403,10 +419,7 @@ def parse_browser_rows(lines: Sequence[_UiLine]) -> dict:
                     "x": int(selected.x),
                     "y": int(selected.y),
                 })
-        elif name == "Exclusions":
-            for row, cells in cell_rows:
-                selected = cells[0]
-                interfering = cells[1]
+            elif name == "Exclusions":
                 result["exclusions"].append({
                     "selected": selected.text.strip(),
                     "interfering": interfering.text.strip(),
@@ -540,11 +553,16 @@ class ClearanceMenu:
         return [line.text.strip() for line in self.lines() if line.text.strip()]
 
     def line(self, text: str, *, exact: bool = False, index: int = 0):
-        ranked = []
-        for line in self.lines():
-            rank = _menu_match(text, line.text)
-            if rank:
-                ranked.append((rank, line))
+        ranked: list = []
+        for attempt in range(3):
+            ranked = []
+            for line in self.lines():
+                rank = _menu_match(text, line.text)
+                if rank:
+                    ranked.append((rank, line))
+            if ranked:
+                break
+            self.op.wait(0.35 + 0.2 * attempt)
         if not ranked:
             raise LookupError("Clearance menu item %r not found; visible: %s"
                               % (text, ", ".join(self.items)[:300]))
@@ -589,6 +607,13 @@ class ClearanceFold(TrimFold):
         source = self.lines() if lines is None else list(lines)
         matches = [line for line in source if _label_key(line.text) == wanted]
         matches.sort(key=lambda item: (item.y, item.x))
+        if len(matches) <= self.occurrence and lines is None:
+            reveal = getattr(self.dialog, "_reveal", None)
+            if callable(reveal) and reveal(wanted):
+                source = self.lines()
+                matches = [line for line in source
+                           if _label_key(line.text) == wanted]
+                matches.sort(key=lambda item: (item.y, item.x))
         if len(matches) <= self.occurrence:
             raise LookupError("Clearance Set group %r not found" % self.label)
         return matches[self.occurrence]
@@ -643,6 +668,67 @@ class ClearanceSelection(TrimSelection):
         if len(matches) <= self.occurrence:
             raise LookupError("Clearance Set row %r not found" % self.label)
         return matches[self.occurrence]
+
+
+class ClearanceChoice(TrimChoice):
+    """A Clearance dialog dropdown; clicking the value field opens the list.
+
+    The dialog grows/shrinks and gains a scroll bar, so the right edge of the
+    combo box is not a fixed distance from the window edge.  NX opens the
+    list when the value text itself is clicked, which is used here.
+    """
+
+    def _open_dropdown(self, label: str, *, occurrence: int = 0,
+                       contains: bool = False, y_span: int = 320,
+                       x_frac: float = 0.40) -> TrimMenu:
+        self.window.focus()
+        self.op.wait(0.2)
+        lines = self.lines()
+        line = self.find(label, index=occurrence, contains=contains, lines=lines)
+        value = self._value_line(line, lines=lines)
+        if value is not None:
+            point = (int(value.center[0]), int(value.center[1]))
+        else:
+            point = (self._arrow_x, self._row_y(line))
+        self.op.click(*point)
+        self.op.wait(0.9)
+        self.op.move(900, 950)
+        self.op.wait(0.35)
+        popup = self._popup_lines(line.y, y_span=y_span, x_frac=x_frac)
+        if not popup:
+            self.op.wait(0.4)
+            popup = self._popup_lines(line.y, y_span=y_span, x_frac=x_frac)
+        if not popup:
+            raise LookupError("Clearance menu for %r did not open" % label)
+        return TrimMenu(self.dialog, line.y, popup, point)
+
+    def set_mode(self, mode: str) -> None:
+        """Choose an item; falls back to keyboard navigation when OCR misses
+        a popup row (RapidOCR occasionally drops a row of the owner-drawn
+        combo list)."""
+        if not self.values:
+            super().set_mode(mode)
+            return
+        index = next((i for i, value in enumerate(self.values)
+                      if value.lower() == str(mode).strip().lower()), None)
+        if index is None:
+            raise ValueError("unknown %s value: %r (expected %s)"
+                             % (self.label, mode, ", ".join(self.values)))
+        menu = self.open_menu()
+        try:
+            menu._line(mode, exact=True, index=0)
+        except LookupError:
+            self.op.chord("home")
+            self.op.wait(0.15)
+            for _ in range(index):
+                self.op.chord("down")
+                self.op.wait(0.12)
+            self.op.chord("enter")
+            self.op.wait(0.5)
+            self.op.move(900, 950)
+            self.op.wait(0.2)
+        else:
+            menu.choose(mode)
 
 
 class ClearanceText(TrimValue):
@@ -748,14 +834,14 @@ class ClearanceSetDialog(_ClearanceDialog):
     def __init__(self, op: "NXOperator", window: Window | None = None) -> None:
         super().__init__(op, window)
         # Clearance Set Properties
-        self.clearance_between = TrimChoice(
+        self.clearance_between = ClearanceChoice(
             self, "Clearance Between", CLEARANCE_BETWEEN)
         # Objects to Analyze
-        self.collections = TrimChoice(
+        self.collections = ClearanceChoice(
             self, "Collections", CLEARANCE_COLLECTIONS)
-        self.collection_one = TrimChoice(
+        self.collection_one = ClearanceChoice(
             self, "Collection One", CLEARANCE_COLLECTION_SCOPES)
-        self.collection_two = TrimChoice(
+        self.collection_two = ClearanceChoice(
             self, "Collection Two", CLEARANCE_COLLECTION_SCOPES)
         # Exceptions
         self.exceptions = ClearanceFold(self, "Exceptions")
@@ -765,7 +851,7 @@ class ClearanceSetDialog(_ClearanceDialog):
             self, "Select Unit Subassemblies", "SelectUnitSubassemblies", 0)
         self.exclude_within_same_subassembly = ClearanceCheck(
             self, "Exclude Pairs Within Same Subassembly")
-        self.pair_to = TrimChoice(
+        self.pair_to = ClearanceChoice(
             self, "Specify Pair To", CLEARANCE_PAIR_TO)
         self.pair_objects = ClearanceSelection(
             self, "Select Objects", "SelectObjects", 0)
@@ -776,7 +862,7 @@ class ClearanceSetDialog(_ClearanceDialog):
         self.zones = ClearanceFold(self, "Clearance Zones")
         self.default_clearance_zone = TrimValue(
             self, "Default Clearance Zone")
-        self.zone_type = TrimChoice(
+        self.zone_type = ClearanceChoice(
             self, "Specify Zone", CLEARANCE_ZONE_TYPES)
         self.zone_name = ClearanceText(self, "Name")
         self.zone_distance = TrimValue(self, "Distance")
@@ -795,7 +881,7 @@ class ClearanceSetDialog(_ClearanceDialog):
         self.save_interference_geometry = ClearanceCheck(
             self, "Save Interference Geometry")
         self.layer = TrimValue(self, "Layer")
-        self.calculate_using = TrimChoice(
+        self.calculate_using = ClearanceChoice(
             self, "Calculate Using", CLEARANCE_CALCULATE_USING)
         self.penetration_depth = ClearanceCheck(
             self, "Calculate Penetration Depth", contains=True)
@@ -808,13 +894,18 @@ class ClearanceSetDialog(_ClearanceDialog):
         """Return the open Clearance Set dialog, opening Perform Analysis if needed."""
         existing = _ugraf_window(cls.TITLE)
         if existing is None and _ugraf_window(CLEARANCE_BROWSER_TITLE) is not None:
-            # The Clearance Browser is already open: Perform Analysis would
-            # only raise the browser, so edit the set from its root menu.
+            # The Clearance Browser is already open with a tree: Perform
+            # Analysis would only raise the browser, so edit the set from its
+            # root menu.  An empty browser belongs to a cancelled Perform
+            # Analysis command; close it and run the command again.
             browser = ClearanceBrowser(op, _ugraf_window(CLEARANCE_BROWSER_TITLE))
-            try:
-                return browser.edit_clearance_set(timeout=timeout)
-            except Exception:
-                existing = _ugraf_window(cls.TITLE)
+            if browser.has_tree():
+                try:
+                    return browser.edit_clearance_set(timeout=timeout)
+                except Exception:
+                    existing = _ugraf_window(cls.TITLE)
+            if existing is None:
+                browser.close()
         if existing is None:
             op.focus()
             op.wait(0.3)
@@ -1012,7 +1103,7 @@ class StudyClearanceViolationsDialog(_ClearanceDialog):
 
     def __init__(self, op: "NXOperator", window: Window | None = None) -> None:
         super().__init__(op, window)
-        self.display_type = TrimChoice(self, "Display Type", None)
+        self.display_type = ClearanceChoice(self, "Display Type", None)
         self.lower_limit = TrimValue(self, "Lower Limit")
         self.upper_limit = TrimValue(self, "Upper Limit")
         self.lock_range = TrimCheck(self, "Lock upper and Lower Limit Range")
@@ -1181,6 +1272,26 @@ class ClearanceBrowser:
             return ""
         return " ".join(line.text for line in lines)
 
+    def has_tree(self) -> bool:
+        """Whether the Clearance Set root row is shown (analysis results loaded)."""
+        try:
+            self._root_line()
+            return True
+        except LookupError:
+            return False
+
+    def close(self) -> None:
+        """Close the floating Clearance Browser window (title-bar X)."""
+        self.refresh()
+        try:
+            self.window.focus()
+            self.op.wait(0.2)
+        except Exception:
+            pass
+        rect = self.window.rect
+        self.op.click(rect.x + rect.width - 17, rect.y + 14)
+        self.op.wait(0.9)
+
     # --------------------------------------------------------------- rows
     def _parsed(self) -> dict:
         return parse_browser_rows(self.lines())
@@ -1210,9 +1321,11 @@ class ClearanceBrowser:
         return min(matches, key=lambda item: item.x)
 
     def _root_line(self):
-        for line in self.lines():
-            if "clearanceset" in _label_key(line.text):
-                return line
+        for attempt in range(4):
+            for line in self.lines():
+                if "clearanceset" in _cell_key(line.text):
+                    return line
+            self.op.wait(0.3 + 0.2 * attempt)
         raise LookupError("Clearance Set root row not found in Clearance Browser")
 
     def _group_line(self, name: str):
@@ -1237,6 +1350,10 @@ class ClearanceBrowser:
     def expand_group(self, name: str) -> None:
         line = self._group_line(name)
         self.focus()
+        # Already expanded when a component row sits right below the header.
+        for other in self.lines():
+            if 4 < other.y - line.y <= 24 and re.search(r"\(\d+\)", other.text):
+                return
         self.op.click(int(self.window.rect.x + 20), int(line.y + max(4, line.height // 2)))
         self.op.wait(0.8)
 
@@ -1297,7 +1414,9 @@ class ClearanceBrowser:
 
     def clearance_set_menu(self) -> ClearanceMenu:
         """Root menu > Clearance Set submenu (New... / Copy... / Delete...)."""
-        menu = self.root_menu()
+        existing = next((window for window in windows()
+                         if "CONTEXT_MENU" in window.title), None)
+        menu = ClearanceMenu(self.op, existing) if existing is not None else self.root_menu()
         before = {window.handle for window in windows()}
         item = menu.line("Clearance Set")
         self.op.click(*item.center)

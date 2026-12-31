@@ -135,6 +135,11 @@ below their labels), `export_script_button` / `run_now_button`
   displayed part are excluded from the analysis."); `Specify Pair To` =
   `Exclude` / `Include`; `Select Objects (n)`, `Text`, `Add New Pairs` (+
   disabled until Text is filled), `List`.
+  Filling `Text` and pressing Enter opens NX **Class Selection** (Objects:
+  Select Objects (0) / Select All / Invert Selection; Other Selection
+  Methods: Select by Name = the typed text / Select Chain / Up One Level;
+  Filters; OK / Cancel); cancelling Class Selection closes the whole
+  Perform Analysis command.
 * **Clearance Zones** — `Default Clearance Zone` numeric (mm); `Specify Zone`
   = `Between Pairs` / `Around Objects`; `Name`, `Distance` (mm), `Select
   Objects (n)`, `Add New Clearance Zone` (+ disabled until the zone is
@@ -160,6 +165,11 @@ below their labels), `export_script_button` / `run_now_button`
   Create Interference Geometry / Calculate Penetration Depth run
   `Performing clearance analysis.` (Work in Progress) and add a result body /
   penetration depth graphics (a `~<value>` callout) to the part.
+  `Set Resolved` / `Set Irrelevant` / `Set Pending` / `Set Undetermined` only
+  change the row icon (the Type column keeps `New/Existing (Hard/Soft)`);
+  `Set Undetermined` is greyed until a status was set.  `Study Interference`
+  isolates the pair (red interference outline) and enables Hide Left /
+  Wireframe Left / Flip Shading.
 * **Root context menu** — Perform Analysis, Edit Clearance Set, Clearance Set
   > New... / Copy... / Delete..., Summary, Report, Save Report..., Save
   Clearance Bookmark..., Study Clearance Violations..., Redraw Studied Nodes,
@@ -181,3 +191,15 @@ below their labels), `export_script_button` / `run_now_button`
   (`Send Mail When Complete`, `Divide Assembly into Zones`), OK / Cancel.
 * **Export to Spreadsheet** — alert `Spreadsheet: Excel is not installed on
   this machine`.
+* **Touching / Soft** — the default fixture (2x nx_ac_base, nx_ac_post,
+  nx_ac_cap) gives 3 `New (Hard)` rows with clearance zone 0 mm; setting
+  `Default Clearance Zone` = 60 mm and answering `Analyze Ignored Pair`
+  (`Yes - Reanalyze`) adds a `New (Soft)` row for the two same-part base
+  instances (distance < 60 mm).  Cancel/close of Clearance Set discards the
+  results; when the root row is gone, re-run `Perform Analysis` (or `New
+  Clearance Set`) instead of `Edit Clearance Set`.
+* **Dropdowns** — clicking the value field opens the list (the combo right
+  edge is not a fixed distance from the window edge because the dialog width
+  changes with visible groups / scroll bar); `ClearanceChoice.set_mode`
+  falls back to keyboard navigation (Home / Down / Enter) when OCR misses an
+  owner-drawn list row.
