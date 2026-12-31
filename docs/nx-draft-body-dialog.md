@@ -73,7 +73,7 @@ edge and 555 px high in the default **More** style (474 px in **Less** style).
   Parting Only`, `Below Parting Only`), `Select Edges above Parting (n)`,
   `Select Edges below Parting (n)`.
 * **Edges to Move to Drafted Face** — accordion revealing `Select Edge (n)`.
-* `Draft Method` defaults to `True Draft` in Edge mode; the `Match Type`
+* `Draft Method` may keep its current value when switching from Face to Edge (True Draft was observed on a fresh switch in one session, Isocline Draft in another); set it explicitly. The `Match Type`
   values are `None` and `From Edges`.
 
 Choosing a matching type shows `Match Scope` and `Repair Parting Edges`.

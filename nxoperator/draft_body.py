@@ -341,15 +341,18 @@ class DraftBodyGapCheck(TrimCheck):
             return False
         rect = self.window.rect
         hits = 0
-        for y in range(line.y + 3, line.y + max(4, line.height - 3)):
-            for x in range(rect.x + 23, rect.x + 35):
+        # Only the white interior (box border is rel. x 15..31, y 108..122
+        # on an unchecked row): sampling the border / focus dashes made an
+        # unchecked box read as checked and flipped it on.
+        for y in range(line.y + 4, line.y + max(5, line.height - 4)):
+            for x in range(rect.x + 18, rect.x + 29):
                 try:
                     r, g, b = shot.pixel(x - shot.rect.x, y - shot.rect.y)
                 except Exception:
                     continue
-                if (r < 140 and g < 140 and b < 160) or (g > 80 and b > 90 and r < 120):
+                if r < 120 and g < 120 and b < 140:
                     hits += 1
-        return hits >= 4
+        return hits >= 2
 
 
 class DraftBodyFold(_TrimPart):
@@ -574,7 +577,10 @@ class DraftBodyVectorDialog(RevolveVectorDialog):
             if DraftBodyDialog._dialog_window() is not None:
                 break
             self.op.wait(0.25)
-        self.op.wait(0.5)
+        # The docked Draft Body window is re-created after the inline Vector
+        # dialog closes; its rows paint a couple of seconds after the HWND
+        # appears (observed with OCR on NX 2606).
+        self.op.wait(2.5)
         self.dialog.refresh()
 
     def ok(self) -> None:
@@ -677,11 +683,15 @@ class DraftBodySelection(TrimSelection):
         return sorted(matches, key=lambda item: (item.y, item.x))
 
     def row(self, *, lines: Sequence["OcrLine"] | None = None) -> "OcrLine":
-        matches = self.rows(lines=lines)
-        if len(matches) <= self.occurrence:
-            raise LookupError("Draft Body row %r not found (occurrence %d)"
-                              % (self.label, self.occurrence))
-        return matches[self.occurrence]
+        matches: list["OcrLine"] = []
+        for attempt in range(3 if lines is None else 1):
+            matches = self.rows(lines=lines)
+            if len(matches) > self.occurrence:
+                return matches[self.occurrence]
+            if lines is None:
+                self.op.wait(0.35)
+        raise LookupError("Draft Body row %r not found (occurrence %d)"
+                          % (self.label, self.occurrence))
 
     def select_points(self, points: Sequence[tuple[int, int]], *,
                       settle: float = 1.0) -> int:
