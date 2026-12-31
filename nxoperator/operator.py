@@ -3056,6 +3056,77 @@ class NXOperator:
 
         return IntersectionCurveDialog.open(self, timeout=timeout)
 
+    def open_motion(self, *, timeout: float = 40.0) -> bool:
+        """Switch NX to the **Motion** application (``Designcenter Motion``).
+
+        Uses the real Ctrl+Space command ``Motion`` and waits for the Motion
+        ribbon (Mechanism / Solution).  Returns True on success.
+        """
+        from .motion import open_motion
+
+        return open_motion(self, timeout=timeout)
+
+    def open_motion_new_simulation(self, *, timeout: float = 40.0):
+        """Return the NX **New Simulation** dialog (Motion > Home > New Simulation).
+
+        The returned :class:`nxoperator.motion.MotionNewSimulationDialog`
+        exposes ``template()``, ``name()`` / ``set_name()``, ``folder()`` /
+        ``set_folder()``, ``part_to_reference()``, ``ok()`` and ``cancel()``.
+        See ``docs/nx-motion-simulation.md``.
+        """
+        from .motion import MotionNewSimulationDialog
+
+        return MotionNewSimulationDialog.open(self, timeout=timeout)
+
+    def open_motion_environment(self, *, timeout: float = 300.0):
+        """Return the **Environment** dialog of a new motion simulation.
+
+        The returned :class:`nxoperator.motion.MotionEnvironmentDialog`
+        exposes ``solver_option()`` / ``set_solver_option()`` (Simcenter 3D
+        Motion / Designcenter Motion), ``component_based()`` /
+        ``set_component_based()`` / ``toggle_component_based()``,
+        ``start_joint_wizard()`` / ``set_start_joint_wizard()`` /
+        ``toggle_start_joint_wizard()``, ``ok()`` and ``cancel()``.
+        """
+        from .motion import MotionEnvironmentDialog
+
+        return MotionEnvironmentDialog.wait(self, timeout=timeout)
+
+    def open_motion_joint_wizard(self, *, timeout: float = 300.0):
+        """Return the **Motion Joint Wizard** dialog.
+
+        The returned :class:`nxoperator.motion.MotionJointWizardDialog` moves
+        the window on-screen, lists the constraint rows (``rows()``), selects
+        a row (``select_row(index)``), reads its state (``row_state(index)`` ->
+        active / inactive), toggles it (``toggle_active_status()``) and presses
+        ``ok()`` / ``cancel()``.
+        """
+        from .motion import MotionJointWizardDialog
+
+        return MotionJointWizardDialog.wait(self, timeout=timeout)
+
+    def open_motion_grounding_prompt(self, *, timeout: float = 300.0):
+        """Return the grounding prompt shown during constraint conversion.
+
+        The returned :class:`nxoperator.motion.MotionGroundingPrompt` exposes
+        ``text()``, ``motion_body()``, ``yes()`` and ``no()``.
+        """
+        from .motion import MotionGroundingPrompt
+
+        return MotionGroundingPrompt.wait(self, timeout=timeout)
+
+    def open_motion_body_dialog(self, *, timeout: float = 10.0):
+        """Return the open floating **Motion Body** dialog.
+
+        The returned :class:`nxoperator.motion.MotionBodyDialog` exposes
+        ``selection_count()``, ``mass_properties_option()``, ``name()``,
+        ``fix_without_joint()`` / ``set_fix_without_joint()``, ``ok()`` and
+        ``cancel()``.
+        """
+        from .motion import MotionBodyDialog
+
+        return MotionBodyDialog.open(self, timeout=timeout)
+
     def open_draft_body(self, *, timeout: float = 15.0):
         """Return the open NX Draft Body dialog, opening it if needed.
 
