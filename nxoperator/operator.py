@@ -3504,6 +3504,33 @@ class NXOperator:
 
         return OffsetEdgeDialog.open(self, timeout=timeout)
 
+    def open_section_curve(self, *, timeout: float = 30.0):
+        """Return the NX 2606 **Section Curve** dialog, opening it if needed.
+
+        The command is on the Curve ribbon tab (Derived group, ``More`` ->
+        ``Section Curve``); command-search rows do not activate reliably.
+        The returned :class:`nxoperator.section_curve.SectionCurveDialog`
+        wraps the dialog as objects: ``mode`` (Selected Planes / Parallel
+        Planes / Radial Planes / Planes Perpendicular to Curve plus
+        Show/Hide Shortcuts), ``object_to_section`` (``Select Object (n)``,
+        viewport faces or a Part Navigator solid body), ``select_plane``
+        (``Select Plane (n)``), ``specify_plane`` (Specify Plane row: in-place
+        planar face pick, live Distance HUD, secondary Plane dialog),
+        ``location`` (Start / End / Step), ``radial`` (Radial Axis Specify
+        Vector, Point on Reference Plane Specify Point, location),
+        ``perpendicular`` (Select Curve or Edge, Spacing, Start / End,
+        Number of Copies), ``settings`` (Associative, Advanced Curve Fit,
+        Join Curves No/Cubic/General/Quintic, Distance Tolerance, Method
+        Degree and Segments / Degree and Tolerance / Auto Fit),
+        ``footer`` (Show Result / Undo Result, OK / Apply / Cancel) and
+        ``dialog_options`` (Section Curve Less / More, Save Favorite As...,
+        Collapse Dialog, Reset, Help).  See
+        ``docs/nx-section-curve-dialog.md``.
+        """
+        from .section_curve import SectionCurveDialog
+
+        return SectionCurveDialog.open(self, timeout=timeout)
+
     def open_clearance_set(self, *, timeout: float = 20.0):
         """Return the NX 2606 **Clearance Set** dialog (interference check).
 
