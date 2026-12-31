@@ -3022,6 +3022,22 @@ class NXOperator:
 
         return SphereDialog.open(self, timeout=timeout)
 
+    def open_isocline_curve(self, *, timeout: float = 20.0):
+        """Return the open NX Isocline Curve dialog, opening it if needed.
+
+        The returned :class:`nxoperator.isocline.IsoclineCurveDialog` exposes
+        ``face`` (Select Face), ``direction`` (Specify Vector and its quick
+        palette / Vector dialog), ``angle_mode`` (Single / Multiple),
+        ``angle`` (Angle), ``settings`` (Associative, Optimize Curve,
+        Advanced Curve Fit, Join Curves and Distance Tolerance), ``footer``
+        (Preview, Show Result, OK, Apply, Cancel) and ``dialog_options``
+        (gear menu, Reset, Help, Close).  See
+        ``docs/nx-isocline-curve-dialog.md``.
+        """
+        from .isocline import IsoclineCurveDialog
+
+        return IsoclineCurveDialog.open(self, timeout=timeout)
+
     def open_draft_body(self, *, timeout: float = 15.0):
         """Return the open NX Draft Body dialog, opening it if needed.
 

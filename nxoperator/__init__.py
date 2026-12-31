@@ -994,6 +994,28 @@ from .sphere import (
     SphereSettings,
     SphereType,
 )
+from .isocline import (
+    ISOCLINE_ANGLE_MODES,
+    ISOCLINE_CURVE_TITLE,
+    ISOCLINE_FACE_RULES,
+    ISOCLINE_FIT_METHODS,
+    ISOCLINE_GEAR_ITEMS,
+    ISOCLINE_JOIN_CURVES,
+    IsoclineAngle,
+    IsoclineAngleMode,
+    IsoclineCurveCheck,
+    IsoclineCurveDialog,
+    IsoclineCurveMenu,
+    IsoclineCurveSettings,
+    IsoclineDialogOptions,
+    IsoclineDirection,
+    IsoclineFace,
+    IsoclineFaceHud,
+    IsoclineFavoriteDialog,
+    IsoclineFooter,
+    IsoclineVector,
+    IsoclineVectorDialog,
+)
 from .thread import (
     THREAD_GEAR_ITEMS,
     THREAD_HANDS,
