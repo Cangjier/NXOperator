@@ -324,6 +324,34 @@ class PointDialogTests(unittest.TestCase):
         dlg.cursor.activate()
         self.assertIn("click", [c[0] for c in op.calls])
 
+    def test_point_on_curve_percent_parameter_state(self) -> None:
+        from nxoperator.point import PointDialog
+
+        lines = [
+            _Line("Point", 1259, 5, 60, 18),
+            L("Point on Curve/Edge", 99, 49, 160),
+            L("Curve", 49, 87, 50),
+            L("Select Curve (1)", 79, 120, 140),
+            L("Reverse Direction", 66, 150, 130),
+            L("Location on Curve", 90, 186, 130),
+            L("Location Reference", 70, 217, 130), L("Start of Curve", 180, 217, 120),
+            L("Location", 39, 245, 60), L("u=", 180, 249, 20), L("% Parameter", 220, 245, 100),
+            L("% Parameter", 52, 273, 100), L("49.70637907", 180, 272, 100),
+            L("Output Coordinates", 96, 309, 150),
+            L("Reference", 44, 340, 70), L("Absolute - Work Part", 170, 340, 130),
+            L("X", 18, 367, 12), L("0", 180, 366, 20),
+            L("Y", 18, 394, 12), L("0", 180, 393, 20),
+            L("Z", 18, 421, 12), L("0", 180, 420, 20),
+            L("Offset", 50, 456, 50), L("Offset Option", 54, 488, 90), L("None", 180, 488, 40),
+            L("Settings", 56, 525, 60), L("Associative", 64, 553, 80),
+            L("OK", 126, 609, 30),
+        ]
+        dlg = PointDialog(_FakeOp(lines))
+        self.assertEqual(dlg.point_on_curve.location.mode(), "% Parameter")
+        self.assertEqual(dlg.point_on_curve.location_reference.mode(), "Start of Curve")
+        self.assertTrue(dlg.point_on_curve.reverse.exists())
+        self.assertAlmostEqual(dlg.point_on_curve.parameter.value(), 49.70637907)
+
     def test_title_bar_expand_and_collapse(self) -> None:
         from nxoperator.point import PointDialog
 

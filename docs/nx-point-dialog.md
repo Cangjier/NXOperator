@@ -59,7 +59,10 @@ title bar has reset, help (`?`) and close (`X`) — there is no gear menu.
   `Select Object (1)` pick with the expected coordinates.
 * `Angle on Arc/Ellipse`: typing `Angle = 45` moved the point on the ellipse.
 * `Point on Curve/Edge`: picking the line gives `Start of Curve` / `Arc Length` /
-  `Curve Length 29.82382744 mm` and a point at the curve start.
+  `Curve Length 29.82382744 mm` and a point at the curve start. Choosing
+  `% Parameter` adds a `Reverse Direction` row and a numeric `% Parameter` field
+  (49.70637907 after the pick); NX shows the Location value as `u= % Parameter` and
+  the menu OCR reads `%% Arc Length` / `U= % Parameter`.
 * `Point on Face`: picking the block top face gives U/V parameters; setting U=0.5, V=0.5
   moves the point to the face centre (50, 30, 100 on the 100×60×40 block at z=60..100).
 * `Between Two Points`: picking the line's two endpoints gives 50 % → the midpoint
@@ -90,7 +93,7 @@ title bar has reset, help (`?`) and close (`X`) — there is no gear menu.
 | `inferred` / `object` | `PointPicker` | `count()`, `activate()`, `select_at(x, y)`, `clear()` |
 | `intersection` | `IntersectionPoint` | `object`, `curve` (`PointPicker`) |
 | `angle_on_arc` | `AngleOnArc` | `arc`, `angle` (`TrimValue`), `angle_menu()` |
-| `point_on_curve` | `PointOnCurve` | `curve`, `location_reference`, `location`, `curve_length` |
+| `point_on_curve` | `PointOnCurve` | `curve`, `location_reference`, `location`, `curve_length`, `parameter` (% field), `reverse` (Reverse Direction row) |
 | `point_on_face` | `PointOnFace` | `face`, `u_parameter`, `v_parameter` |
 | `between` | `BetweenTwoPoints` | `point1`, `point2`, `percent` |
 | `by_expression` | `ByExpression` | `expressions()`, `create_expression()`, `choose_expression(text)` |
