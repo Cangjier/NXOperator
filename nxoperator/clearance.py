@@ -75,6 +75,7 @@ from __future__ import annotations
 
 import re
 import time
+import unicodedata
 from typing import TYPE_CHECKING, Sequence
 
 from .trim import (
@@ -331,11 +332,21 @@ def _rows_between(lines: Sequence[_UiLine], y0: float, y1: float,
     return rows
 
 
+def _fold(text: str) -> str:
+    """ASCII-fold OCR accents (``Interferències`` -> ``Interferences``)."""
+    folded = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return folded or text
+
+
+def _cell_key(text: str) -> str:
+    return _label_key(_fold(text))
+
+
 def _group_line(lines: Sequence[_UiLine], name: str) -> _UiLine | None:
     """The tree group label line (``Interferences`` ...), if visible."""
-    wanted = _label_key(name)
+    wanted = _cell_key(name)
     for line in sorted(lines, key=lambda item: (item.y, item.x)):
-        key = _label_key(line.text)
+        key = _cell_key(line.text)
         if key == wanted or key.endswith(wanted) and len(key) <= len(wanted) + 2:
             return line
     return None
@@ -352,12 +363,14 @@ def parse_browser_rows(lines: Sequence[_UiLine]) -> dict:
     group_names = list(CLEARANCE_BROWSER_GROUPS)
     found: dict[str, _UiLine] = {}
     for line in sorted(lines, key=lambda item: (item.y, item.x)):
-        key = _label_key(line.text)
+        key = _cell_key(line.text)
         for name in group_names:
             if name in found:
                 continue
-            wanted = _label_key(name)
-            if key == wanted or key.endswith(wanted):
+            wanted = _cell_key(name)
+            if (key == wanted or key.endswith(wanted)
+                    or (wanted == "interferences" and key.startswith("interfer")
+                        and len(key) <= len(wanted) + 6)):
                 found[name] = line
                 break
     ordered = sorted(found.items(), key=lambda item: item[1].y)
@@ -366,28 +379,39 @@ def parse_browser_rows(lines: Sequence[_UiLine]) -> dict:
         result["groups"][name] = {"y": int(line.y), "x": int(line.x)}
         next_y = ordered[index + 1][1].y if index + 1 < len(ordered) else line.y + 400
         rows = _rows_between(lines, line.y + 8, next_y - 2)
+        # A component cell carries its instance number in parentheses
+        # (``nx_ac_base (25)``); icon glyphs such as ``ry`` / ``☐`` are not
+        # cells and are ignored.
+        cell_rows = []
+        for row in rows:
+            cells = [item for item in row if re.search(r"\(\d+\)", item.text)]
+            if len(cells) >= 2:
+                cell_rows.append((row, cells))
         if name == "Interferences":
-            for row in rows:
-                if len(row) < 2:
-                    continue
-                interfering = row[1].text.strip()
-                kind = row[-1].text.strip() if len(row) >= 3 else ""
+            for row, cells in cell_rows:
+                selected = cells[0]
+                interfering = cells[1]
+                rest = [item for item in row
+                        if item is not selected and item is not interfering
+                        and item.text.strip()]
+                rest.sort(key=lambda item: item.x)
+                kind = rest[-1].text.strip() if rest else ""
                 result["interferences"].append({
-                    "selected": row[0].text.strip(),
-                    "interfering": interfering,
+                    "selected": selected.text.strip(),
+                    "interfering": interfering.text.strip(),
                     "type": kind,
-                    "x": int(row[0].x),
-                    "y": int(row[0].y),
+                    "x": int(selected.x),
+                    "y": int(selected.y),
                 })
         elif name == "Exclusions":
-            for row in rows:
-                if len(row) < 2:
-                    continue
+            for row, cells in cell_rows:
+                selected = cells[0]
+                interfering = cells[1]
                 result["exclusions"].append({
-                    "selected": row[0].text.strip(),
-                    "interfering": row[-1].text.strip(),
-                    "x": int(row[0].x),
-                    "y": int(row[0].y),
+                    "selected": selected.text.strip(),
+                    "interfering": interfering.text.strip(),
+                    "x": int(selected.x),
+                    "y": int(selected.y),
                 })
     return result
 
@@ -1138,6 +1162,12 @@ class ClearanceBrowser:
 
     def lines(self):
         self.refresh()
+        # The browser is owner-drawn translucent while inactive; activate it
+        # first so the OCR reads its own pixels, not the window behind it.
+        try:
+            self.window.focus()
+        except Exception:
+            pass
         return self.op.ocr(window=self.window)
 
     def text(self) -> str:
