@@ -3483,6 +3483,27 @@ class NXOperator:
 
         return PatchDialog.open(self, timeout=timeout)
 
+    def open_offset_edge(self, *, timeout: float = 20.0):
+        """Return the NX 2606 **Offset Edge** dialog, opening it if needed.
+
+        The returned :class:`nxoperator.offset_edge.OffsetEdgeDialog` wraps
+        the synchronous-modeling Offset Edge command as objects: ``edge``
+        (``Select Edge (n)``), ``method`` / ``offset_method`` (Along Face /
+        Along Plane of Edge), ``change_face``, ``reverse_direction``,
+        ``distance``, ``settings`` (End Face Behavior Extend / Morph),
+        ``preview``, ``show_result_button``, ``footer`` (OK / Apply / Cancel),
+        ``dialog_options`` (Offset Edge Less / More, Save Favorite, Collapse
+        Dialog, Reset, Help) and ``hud`` (five selection rules plus the
+        ``...`` Options window with Chain Between and Tangent Angle).
+        Convenience methods include ``select_type``, ``set_method``,
+        ``set_distance``, ``change_offset_face``, ``reverse``, ``show_result``,
+        ``toggle_preview``, ``read_state``, ``alert_text``.  See
+        ``docs/nx-offset-edge-dialog.md``.
+        """
+        from .offset_edge import OffsetEdgeDialog
+
+        return OffsetEdgeDialog.open(self, timeout=timeout)
+
     def open_clearance_set(self, *, timeout: float = 20.0):
         """Return the NX 2606 **Clearance Set** dialog (interference check).
 
