@@ -104,6 +104,14 @@ Settings 语义（NX 2606 实机验证）：
   将视图选择过滤器设为 `Sheet Body` 后 Ctrl+A，状态栏对象数由 `1 objects selected` 变为
   `2 objects selected`，证明片体被拆为 2 个 Sheet Body。
 - `Adjacent Faces` 规则在 2 面片体上点击一个面，会选中所点击面的相邻面（`Select Face (1)`）。
+- `Feature Faces` 规则在 2 面片体（同一个 `Extrude (2)` 特征）上点击一个面，会选中该特征的全部两个面
+  （`Select Face (2)`）。
+- `Region Faces` / `Tangent Region Faces` 是区域选择规则：点击边界种子面后计数仍为 0，状态栏提示
+  `Select boundary faces for region, or press MB2 to finish the region`；按鼠标中键（MB2）完成区域后
+  才得到 `Select Face (1)`。封装本身不替调用方按 MB2，可按需用 `op.click(x, y, button="middle")`。
+- 切换 Tool Option 后同一对话框内会同时看到另一工具灰显的规则下拉（如 Edge 模式下灰显的
+  `Tangent Faces` 与活动的 `Tangent Edges` / 上次记忆的 `Face Edges`）；规则、工具、Keep Original、
+  Output 都会被 NX 跨打开记忆。
 - Edge 模式：
   - 单条脊边（`Single Edge` / `Tangent Edges`）→ Apply 弹出模态错误
     `The edges do not form a closed loop.`（OK 关闭，不生成特征）。
