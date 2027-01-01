@@ -24,8 +24,10 @@ cos.footer.ok()                            # creates the curve on surface featur
 
 * Ribbon: `Curve` tab → `Base` group → **Curve on Surface** button (icon at
   window-relative `(330, 92)` on the 1832×1026 desktop).
-* The NX **command search (Ctrl+Space) does not return "Curve on Surface"**
-  on this build, so `CurveOnSurfaceDialog.open()` clicks the ribbon button.
+* Ctrl+Space command search with **Curve on Surface** lists it under
+  Commands (together with *Blend Curve on Surface*); the first search of a
+  freshly started session may show an empty popup before results load.
+  `CurveOnSurfaceDialog.open()` clicks the ribbon button.
 * The dialog is a 322 px wide right-docked window titled *Curve on Surface*.
   After `Save Favorite As...` the dialog title becomes the favorite name;
   `find_curve_on_surface_window()` still locates it by OCR content.
@@ -100,7 +102,9 @@ Other menu items / helpers:
   (`Yes` / `No`); `ok()` accepts the overwrite. After saving, the dialog is
   retitled to the favorite name and the favorite appears in the gear menu.
 * `Collapse Dialog` ↔ `Expand Dialog` — `collapse()`, `expand()`, `collapsed()`.
-* `Reset` — `reset()` clears picks and restores defaults.
+* `Reset` — `reset()` restores the default dialog layout/options; observed on
+  NX 2606 it reduces the dialog to the Face + Spline Constraints groups while
+  keeping the current face/point picks.
 * `Help` / `Help (F1)` — `help()`.
 * Title bar: `undo_titlebar()` clicks the Undo arrow (first click ends the
   point-picking step and hides the preview; a second click clears the points

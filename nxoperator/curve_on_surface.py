@@ -1,8 +1,9 @@
 """Objects for the NX 2606 **Curve on Surface** dialog.
 
 The command is reached from the **Curve** ribbon tab -> **Base** group ->
-**Curve on Surface** (the command-name search does *not* index it).  It opens
-the docked *Curve on Surface* window on the right edge (322 px wide)::
+**Curve on Surface** (Ctrl+Space search of the same name also lists it under
+Commands once the search results have loaded).  It opens the docked *Curve on
+Surface* window on the right edge (322 px wide)::
 
     from nxoperator import NXOperator
 
