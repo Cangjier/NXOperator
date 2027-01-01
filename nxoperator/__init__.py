@@ -4880,3 +4880,8 @@ from .milling_tool import *  # noqa: E402,F401,F403
 from . import milling_tool as _milling_tool
 
 __all__ += list(_milling_tool.__all__)
+
+from .face_mill_midpass import *  # noqa: E402,F401,F403
+from . import face_mill_midpass as _face_mill_midpass
+
+__all__ += list(_face_mill_midpass.__all__)

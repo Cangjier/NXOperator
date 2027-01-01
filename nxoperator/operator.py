@@ -1775,6 +1775,41 @@ class NXOperator:
 
         return MillingToolDialog.open(self, timeout=timeout)
 
+    def open_face_mill_midpass(self, *, row: tuple[int, int] | None = None,
+                               timeout: float = 45.0):
+        """Return the open NX 2606 CAM Face Mill - Mid Pass operation dialog.
+
+        Open the CAM part in the Manufacturing application; the operation is
+        ``mill_planar`` / ``FACE_MILL_MIDPASS``.  The method double-clicks the
+        ``FACE_MILL_MIDPASS`` row in the Operation Navigator (or accepts its
+        ``row`` point).  The returned
+        :class:`nxoperator.face_mill_midpass.FaceMillDialog` exposes every
+        page as an object: ``main`` (Tool, Specify Cut Area, Use Final Floor
+        Stock Same As Part, Blank, Floor Blank Thickness + unit, Cut Levels
+        Mode, Depth Per Cut + unit, Pattern Type, Extension Distance, Pattern
+        Offset, Reverse Direction), ``geometry`` (Geometry group, Specify
+        Part, Part Stock, Select Check Wall, Wall Stock, Specify Check, Check
+        Stock, Ignore Holes, Hole Size <= + unit, Holes, Exclude Edges),
+        ``axis_avoidance`` (Avoidance Type), ``feeds_speeds`` (Set Machining
+        Data, Surface Speed, Feed per Tooth, Reset from Table, Spindle Speed,
+        Output Mode, Direction, Range Status, Text Status, Cut, Output,
+        Approach, Engage, First Cut, Set Non Cut Units, Set Cut Units,
+        Automatic Feed Rate Optimization and the More group toggles),
+        ``strategy`` (Cut Order Between Levels, Region Sequencing),
+        ``non_cutting_moves`` (``engage_retract``, ``traverse``,
+        ``region_start_point``, ``avoidance_points`` and ``show(name)``),
+        ``tol_clearance`` (Method, Intol, Outol, Tool Holder / Shank / Neck
+        clearances), ``tool_program_machine`` (Program, Start/End of Path
+        Events, Motion Output Type, Output, Tool Change Settings, Description,
+        Notes), ``options`` (Edit Display, Customize Dialog, Preview),
+        ``actions`` (Generate, Replay, Display Resulting IPW, Check Tool
+        Path, List, Select Tool Path) and ``footer`` (OK / Cancel).
+        See ``docs/nx-face-mill-midpass-dialog.md``.
+        """
+        from .face_mill_midpass import FaceMillDialog
+
+        return FaceMillDialog.open(self, row=row, timeout=timeout)
+
     def open_curve_analysis(self, *, curve: tuple[int, int] | None = None,
                             timeout: float = 30.0):
         """Return the open NX Curve Analysis dialog (opening it if needed).
