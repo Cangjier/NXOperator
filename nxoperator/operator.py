@@ -3153,6 +3153,37 @@ class NXOperator:
 
         return IsoclineCurveDialog.open(self, timeout=timeout)
 
+    def open_curve_on_surface(self, *, timeout: float = 20.0):
+        """Return the open NX **Curve on Surface** dialog (Curve tab > Base).
+
+        The returned :class:`nxoperator.curve_on_surface.CurveOnSurfaceDialog`
+        wraps the NX 2606 *Curve on Surface* command as objects: ``face``
+        (``Select Face (n)`` with the ten-rule HUD, HUD Options ``Chain
+        Between`` / ``Tangent Angle (Degrees)``, ``Keep Selected``),
+        ``points`` (``Specify Points (n)`` and the viewport picks), ``closed``,
+        ``inferred`` (``Surface Constraint Direction`` Isoparametric /
+        Sectional, ``Fix Tangent Direction``), ``direction`` (``Reverse U`` /
+        ``Reverse V`` / ``Switch U/V``), ``settings`` (``Advanced Curve Fit``
+        with ``Method`` Degree and Segments / Degree and Tolerance / Auto Fit,
+        Degree, Segments, Minimum/Maximum Degree, Maximum Segments, Distance
+        and Angle Tolerance), ``microposition`` (``Rate: n%`` check box and
+        slider), ``footer`` (OK / Apply / Cancel), ``dialog_options`` (gear
+        menu Less/More, Hide/Show Collapsed Groups, Save Favorite (As...),
+        Collapse/Expand Dialog, Reset, Help; Undo, Help, Close) and ``header``
+        (Spline / Line / Arc/Circle / Show Shortcuts).  ``point_menu`` opens
+        the right-click menu of a placed point: Select from List..., Infer
+        G1/G2, Specify Tangent Magnitude, Switch to Isoparametric/Sectional
+        Constraint, Delete G1/G2 and Delete Point.
+
+        The command is opened from the **Curve** ribbon tab -> **Base** group
+        (the Ctrl+Space search does not index "Curve on Surface" on NX 2606);
+        the dialog title is retitled to the favorite name after
+        ``Save Favorite As``.  See ``docs/nx-curve-on-surface-dialog.md``.
+        """
+        from .curve_on_surface import CurveOnSurfaceDialog
+
+        return CurveOnSurfaceDialog.open(self, timeout=timeout)
+
     def open_intersection_curve(self, *, timeout: float = 20.0):
         """Return the open NX Intersection Curve dialog, opening it if needed.
 
