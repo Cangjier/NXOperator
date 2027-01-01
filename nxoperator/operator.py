@@ -2138,6 +2138,23 @@ class NXOperator:
 
         return BoundedPlaneDialog.open(self, timeout=timeout)
 
+    def open_wrap_unwrap_curve(self, *, timeout: float = 45.0):
+        """Return the open NX Wrap/Unwrap Curve dialog, opening it if needed.
+
+        The returned :class:`nxoperator.wrap_unwrap.WrapUnwrapDialog` exposes
+        the dialog as objects: ``type`` (Wrap / Unwrap), ``curve`` (the
+        ``Select Curve or Point (n)`` row and its Curve Rule HUD with nine
+        rules and the ``...`` Options window), ``face`` (``Select Face (n)``),
+        ``plane`` (``Select Object (n)`` / ``Specify Plane``), ``settings``
+        (Associative, Cut Line Angle, Distance/Angle Tolerance), ``footer``
+        (Preview / Show Result / OK / Apply / Cancel), ``options`` (gear menu)
+        and alert helpers (``alerts`` / ``has_alert`` / ``close_alert``).
+        See ``docs/nx-wrap-unwrap-curve-dialog.md``.
+        """
+        from .wrap_unwrap import WrapUnwrapDialog
+
+        return WrapUnwrapDialog.open(self, timeout=timeout)
+
     def open_enlarge(self, *, timeout: float = 3.0):
         """Return the open NX Enlarge dialog, opening it if needed.
 
