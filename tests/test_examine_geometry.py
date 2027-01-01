@@ -421,6 +421,17 @@ class ExamineGeometryTests(unittest.TestCase):
         # Reset row centre (1290, 180)
         self.assertIn(("click", 1290, 180), op.calls)
 
+    def test_less_more_suffix_fallback(self):
+        op, dlg = self.make()
+        lines = gear_lines()
+        # simulate OCR clipping the leading word in the popup
+        for l in lines:
+            if "(More)" in l.text:
+                l.text = "PGeometry (More)"
+        op.full_lines = lines
+        dlg.dialog_options.more()
+        self.assertTrue(any(c[0] == "click" and c[1] > 1230 and c[2] < 100 for c in op.calls))
+
     def test_collapsed_dialog_and_expand(self):
         op, dlg = self.make()
         op.window.rect = Rect(1230, 0, 322, 24)

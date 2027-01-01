@@ -461,13 +461,21 @@ class ExamineGeometryDialogOptions(TrimDialogOptions):
 
     def less(self) -> None:
         """Dialog style ``Examine Geometry (Less)``."""
-        self.open_menu().choose("Examine Geometry (Less)")
-        self.op.wait(0.6)
-        self.dialog.refresh()
+        self._style("(Less)")
 
     def more(self) -> None:
         """Dialog style ``Examine Geometry (More)``."""
-        self.open_menu().choose("Examine Geometry (More)")
+        self._style("(More)")
+
+    def _style(self, suffix: str) -> None:
+        menu = self.open_menu()
+        try:
+            menu.choose("Examine Geometry " + suffix)
+        except LookupError:
+            # OCR of the popup sometimes clips the leading word
+            # ("PGeometry (More)"); fall back to the unique suffix
+            # (TrimMenu's contains-match is case-sensitive).
+            menu.choose(suffix.strip("()").lower(), exact=False)
         self.op.wait(0.6)
         self.dialog.refresh()
 
