@@ -1757,6 +1757,40 @@ class NXOperator:
 
         return FaceCurvatureDialog.open(self, timeout=timeout)
 
+    def open_curve_analysis(self, *, curve: tuple[int, int] | None = None,
+                            timeout: float = 30.0):
+        """Return the open NX Curve Analysis dialog (opening it if needed).
+
+        Analysis tab -> Curve Shape group -> Curve Analysis (Ctrl+Space
+        search of the same name).  The command asks for a curve or edge
+        before the docked dialog appears, so pass ``curve`` as a viewport
+        point on the curve when the command is not running yet::
+
+            ca = op.open_curve_analysis(curve=(660, 520))
+
+        The returned :class:`nxoperator.curve_analysis.CurveAnalysisDialog`
+        object exposes every control: ``selection`` (Select Curve or Edge
+        row), ``curve_rule`` (viewport Curve Rule HUD: Single Curve /
+        Connected Curves / Tangent Curves / Face Edges / Body Edges /
+        Vertex Edges / Vertex Tangent Edges), ``projection`` (None / Curve
+        Plane / Vector / View / WCS plus the Specify Vector row and its
+        lightning quick list XC / YC / ZC / -XC / -YC / -ZC), ``display``
+        (Show Comb, Suggest Scale Factor, Needle Scale, Number of Needles,
+        Interior Samples, Max Length + value, Label Value Curvature / Radius
+        of Curvature, Show Label Minimum / Maximum, Show Needle Value,
+        Comb Range Apply to All / %Start / %End, Peaks / Inflections),
+        ``points`` (Create Peak Points / Create Inflection Points),
+        ``settings`` (Needle Direction Inside / Outside, Calculation Method
+        Curvature / Radius of Curvature, Scaling Method Linear /
+        Logarithmic), ``footer`` (OK / Apply / Cancel) and
+        ``dialog_options`` (gear menu: Curve Analysis (Less) / (More),
+        Dialog Options, collapsed groups, favorites, Collapse / Expand
+        Dialog, Reset, Help).  See ``docs/nx-curve-analysis-dialog.md``.
+        """
+        from .curve_analysis import CurveAnalysisDialog
+
+        return CurveAnalysisDialog.open(self, curve=curve, timeout=timeout)
+
     def open_mass_analysis(self, *, timeout: float = 20.0):
         """Return the open NX Mass Analysis dialog, opening it if needed.
 
