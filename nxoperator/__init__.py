@@ -1524,6 +1524,14 @@ from .hole import (
     HoleVectorDialog,
 )
 from .measure import Image, col_runs, find_color_box, read_png, row_runs
+from .assembly_viewport import (
+    ASSEMBLY_VIEWPORT_ACTIONS,
+    ASSEMBLY_VIEWPORT_SCOPES,
+    AssemblyViewport,
+    PartContext,
+    SelectionScope,
+    ViewportClickAction,
+)
 from .mouse import (
     ALT,
     ALL_MODULES,
@@ -1881,6 +1889,12 @@ __all__ = [
     "ALL_MODULES",
     "THREE_D_MODULES",
     "NX_MOUSE_ACTIONS",
+    "ASSEMBLY_VIEWPORT_ACTIONS",
+    "ASSEMBLY_VIEWPORT_SCOPES",
+    "AssemblyViewport",
+    "PartContext",
+    "SelectionScope",
+    "ViewportClickAction",
     "CHAMFER_CROSS_SECTIONS",
     "CHAMFER_LOCATIONS",
     "CHAMFER_OFFSET_METHODS",
