@@ -79,7 +79,7 @@ not be focused (focusing it dismisses the menu).
 
 ```python
 bp.boundary.hud.filter()            # current rule text, e.g. "Connected Curves"
-bp.boundary.hud.rules()             # the 8 rule names below
+bp.boundary.hud.rules()             # the 9 rule names below
 bp.boundary.hud.activate()          # click the row icon to show the HUD
 bp.boundary.hud.choose_rule("Feature Curves")
 menu = bp.boundary.hud.open_menu()  # BoundedPlaneRuleMenu (context manager)
@@ -87,7 +87,8 @@ menu.items()                        # rules present in the open popup
 menu.choose("Single Curve")
 ```
 
-Rules, in NX 2606 popup order, and behaviour observed on a rectangle sketch:
+Rules, in NX 2606 popup order (9 rows), and behaviour observed on a rectangle
+sketch:
 
 | Rule | Picking one rectangle edge |
 | --- | --- |
@@ -99,6 +100,13 @@ Rules, in NX 2606 popup order, and behaviour observed on a rectangle sketch:
 | `Sheet Edges` | follows a picked sheet's edges (needs a sheet body) |
 | `Region Boundary Curves` | follows a region's boundary (needs a region) |
 | `Curves in Group` | follows curves grouped together (needs a group) |
+| `Infer Curves` | listed last in the popup; not separately exercised on the rectangle in this capture |
+
+The popup is owner-drawn.  The full-screen OCR pass used by earlier
+`_rule_line` helpers can miss the bottom `Infer Curves` row; the menu
+screenshot shows all nine rows.  `BoundedPlaneRuleMenu.choose("Infer Curves")`
+therefore falls back to clicking the bottom row by position when OCR does
+not return the label.
 
 `choose_rule` is a no-op when the rule is already current.  Unknown names
 raise `ValueError`.  The HUD is hidden after a pick completes and shown again

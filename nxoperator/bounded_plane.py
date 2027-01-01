@@ -30,10 +30,12 @@ Dialog structure on NX 2606:
   at the right end of the row opens the viewport **Curve Rule HUD**.  Its
   rules (NX 2606 order): ``Single Curve``, ``Connected Curves``,
   ``Tangent Curves``, ``Feature Curves``, ``Face Edges``, ``Sheet Edges``,
-  ``Region Boundary Curves``, ``Curves in Group``.  ``Connected Curves`` is
-  the default: one click on a rectangle edge selects the whole closed loop
-  of four curves; ``Single Curve`` selects one; ``Feature Curves`` selects
-  every curve of the picked sketch feature.
+  ``Region Boundary Curves``, ``Curves in Group``, ``Infer Curves``.
+  ``Connected Curves`` is the default: one click on a rectangle edge selects
+  the whole closed loop of four curves; ``Single Curve`` selects one;
+  ``Feature Curves`` selects every curve of the picked sketch feature.
+  The owner-drawn popup is read by OCR, which can miss the last row
+  (``Infer Curves``); ``choose`` falls back to the bottom row position.
 * **Footer** - ``Preview`` (default checked), ``Show Result``, ``OK``,
   ``Apply``, ``Cancel``.  With no selection OK and Apply are disabled; a
   successful Apply/OK adds ``Bounded Plane (n)`` to the Part Navigator.
@@ -78,6 +80,7 @@ BOUNDED_PLANE_RULES = (
     "Sheet Edges",
     "Region Boundary Curves",
     "Curves in Group",
+    "Infer Curves",
 )
 
 #: Message of the owner-drawn Alert Dialog shown for an open section.
@@ -123,13 +126,22 @@ class BoundedPlaneRuleMenu:
         if canonical is None:
             raise ValueError("unknown Bounded Plane curve rule: %r" % rule)
         wanted = _label_key(canonical)
-        for _attempt in range(8):
+        for _attempt in range(4):
             for line in self.op.ocr(window=self.window):
                 if _label_key(line.text) == wanted:
                     self.op.click(*line.center)
                     self.op.wait(settle)
                     return canonical
             self.op.wait(0.25)
+        if canonical == BOUNDED_PLANE_RULES[-1]:
+            # The owner-drawn popup's last row is not always returned by OCR
+            # (the menu screenshot shows it below Curves in Group).  Click the
+            # bottom row by position.
+            rect = self.window.rect
+            self.op.click(rect.x + rect.width // 2,
+                          rect.y + rect.height - 13)
+            self.op.wait(settle)
+            return canonical
         raise LookupError(
             "Bounded Plane curve rule %r not found; visible: %s"
             % (rule, ", ".join(self.items())))

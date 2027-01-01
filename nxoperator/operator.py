@@ -2129,7 +2129,7 @@ class NXOperator:
 
         The returned :class:`nxoperator.bounded_plane.BoundedPlaneDialog`
         exposes the dialog as objects: ``boundary`` (the ``Select Curve (n)``
-        row and the curve-rule HUD with its eight rules), ``footer``
+        row and the curve-rule HUD with its nine rules), ``footer``
         (Preview / Show Result / OK / Apply / Cancel), plus alert helpers
         (``alerts`` / ``has_alert`` / ``close_alert``) and ``cancel``.
         See ``docs/nx-bounded-plane-dialog.md``.
