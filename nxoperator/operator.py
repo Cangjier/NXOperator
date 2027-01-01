@@ -2124,6 +2124,20 @@ class NXOperator:
 
         return FillSurfaceDialog.open(self, timeout=timeout)
 
+    def open_bounded_plane(self, *, timeout: float = 45.0):
+        """Return the open NX Bounded Plane dialog, opening it if needed.
+
+        The returned :class:`nxoperator.bounded_plane.BoundedPlaneDialog`
+        exposes the dialog as objects: ``boundary`` (the ``Select Curve (n)``
+        row and the curve-rule HUD with its eight rules), ``footer``
+        (Preview / Show Result / OK / Apply / Cancel), plus alert helpers
+        (``alerts`` / ``has_alert`` / ``close_alert``) and ``cancel``.
+        See ``docs/nx-bounded-plane-dialog.md``.
+        """
+        from .bounded_plane import BoundedPlaneDialog
+
+        return BoundedPlaneDialog.open(self, timeout=timeout)
+
     def open_enlarge(self, *, timeout: float = 3.0):
         """Return the open NX Enlarge dialog, opening it if needed.
 
