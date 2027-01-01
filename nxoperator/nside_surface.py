@@ -294,28 +294,34 @@ class NsideDialogOptions(TrimDialogOptions):
     ITEMS = NSIDE_GEAR_ITEMS
 
     def open_menu(self) -> TrimMenu:
-        self._rebind()
-        window = self.dialog.window
-        window.focus()
-        point = (window.rect.x + 22, window.rect.y + 12)
-        self.op.click(*point)
-        self.op.wait(0.8)
-        self.op.move(900, 950)
-        self.op.wait(0.3)
-        full = self.op.ocr(full_screen=True)
         known = {_label_key(name) for name in self.ITEMS}
         known.update({"dialogoptions", "savefavorite", "savefavoriteas",
                       "collapsedialog", "reset", "help", "help(f1)",
                       "hidecollapsedgroups", "showcollapsedgroups"})
-        popup = [item for item in full
-                 if window.rect.x - 70 <= item.x <= window.rect.x + 230
-                 and window.rect.y + 20 <= item.y <= window.rect.y + 340
-                 and (_label_key(item.text) in known
-                      or "(less)" in _label_key(item.text)
-                      or "(more)" in _label_key(item.text))]
-        if not popup:
-            raise LookupError("N-Sided Surface gear menu did not open")
-        return NsideMenu(self.dialog, window.rect.y, popup, point)
+        for _attempt in range(4):
+            self._rebind()
+            window = self.dialog.window
+            window.focus()
+            point = (window.rect.x + 22, window.rect.y + 12)
+            self.op.click(*point)
+            self.op.wait(0.9)
+            self.op.move(900, 950)
+            self.op.wait(0.35)
+            full = self.op.ocr(full_screen=True)
+            popup = [item for item in full
+                     if window.rect.x - 70 <= item.x <= window.rect.x + 230
+                     and window.rect.y + 20 <= item.y <= window.rect.y + 340
+                     and (_label_key(item.text) in known
+                          or "(less)" in _label_key(item.text)
+                          or "(more)" in _label_key(item.text))]
+            if popup:
+                return NsideMenu(self.dialog, window.rect.y, popup, point)
+            try:
+                self.op.chord("esc")
+            except Exception:
+                pass
+            self.op.wait(0.6)
+        raise LookupError("N-Sided Surface gear menu did not open")
 
     def style(self) -> str:
         menu = self.open_menu()
@@ -591,12 +597,35 @@ class NsideTopMode:
         canonical = _canonical(str(name), NSIDE_TOP_MODES)
         if canonical is None:
             raise ValueError("unknown N-Sided Surface mode: %r" % name)
-        if self.value() == canonical and self.line().text.strip() == canonical:
-            return canonical
-        self.open_menu().choose(canonical)
-        self.op.wait(1.0)
-        self.dialog.refresh()
-        return canonical
+        wanted_key = _label_key(canonical)
+        last: Exception | None = None
+        for _attempt in range(4):
+            try:
+                if self.value() == canonical and self.line().text.strip() == canonical:
+                    return canonical
+                menu = self.open_menu()
+                keys = [_label_key(item) for item in menu.items]
+                if wanted_key not in keys:
+                    menu.close()
+                    self.op.chord("esc")
+                    self.op.wait(0.6)
+                    continue
+                menu.choose(canonical)
+                self.op.wait(1.0)
+                self.dialog.refresh()
+                if self.value() == canonical:
+                    return canonical
+            except Exception as exc:  # OCR may miss the popup rows once; retry
+                last = exc
+                try:
+                    self.op.chord("esc")
+                except Exception:
+                    pass
+                self.op.wait(0.6)
+                self.dialog.refresh()
+        if last is not None:
+            raise last
+        raise LookupError("N-Sided Surface mode %r was not selected" % canonical)
 
     set = set_mode
 
@@ -963,17 +992,23 @@ class NsideDefineRectangle:
         self.op = dialog.op
 
     def header(self, *, lines=None):
+        """``Define Rectangle`` is often OCR-split as ``Define Rectangl`` + ``le``."""
         last: Exception | None = None
         for _attempt in range(4):
             try:
-                if lines is not None:
-                    return self.dialog.find("Define Rectangle", contains=True, lines=lines)
-                self.dialog.refresh()
-                return self.dialog.find("Define Rectangle", contains=True)
-            except LookupError as exc:
+                source = self.dialog.read_lines() if lines is None else list(lines)
+            except Exception as exc:
                 last = exc
                 self.op.wait(0.3)
-        raise last if last is not None else LookupError("Define Rectangle")
+                continue
+            for item in sorted(source, key=lambda l: (l.y, l.x)):
+                key = _label_key(item.text)
+                if key.startswith("definerectangl") or "definerectangle" in key:
+                    return item
+            self.op.wait(0.3)
+        if last is not None:
+            raise last
+        raise LookupError("Define Rectangle")
 
     def expanded(self) -> bool:
         def check(lines):
@@ -1003,12 +1038,12 @@ class NsideDefineRectangle:
         return None
 
     def point_state(self) -> str | None:
-        for _attempt in range(3):
+        for _attempt in range(8):
             try:
                 self.dialog.refresh()
                 line = self.point_row()
             except LookupError:
-                self.op.wait(0.3)
+                self.op.wait(0.4)
                 continue
             if line is not None:
                 return line.text.strip()
@@ -1016,6 +1051,7 @@ class NsideDefineRectangle:
                 self.expand()
             except LookupError:
                 pass
+            self.op.wait(0.4)
         return None
 
     def specify_point(self, x: int, y: int, *, settle: float = 1.2) -> str | None:
@@ -1028,7 +1064,7 @@ class NsideDefineRectangle:
         self.op.wait(0.8)
         self.op.click(int(x), int(y))
         self.op.wait(max(settle, 1.0))
-        self.op.wait(0.5)
+        self.op.wait(0.8)
         return self.point_state()
 
     def reset(self) -> None:
