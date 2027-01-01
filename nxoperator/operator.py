@@ -2724,6 +2724,52 @@ class NXOperator:
 
         return BridgeCurveDialog.open(self, timeout=timeout)
 
+    def open_bridge_surface(self, first_edge: tuple[int, int] | None = None,
+                            *, timeout: float = 30.0):
+        """Return the NX 2606 Bridge Surface dialog as objects.
+
+        Bridge Surface is selection-first: Ctrl+Space ``Bridge Surface``
+        starts an edge-picking mode and the first picked edge (or a face near
+        an edge, given as ``first_edge=(x, y)`` in screen coordinates) raises
+        the docked dialog with ``Select Edge 1 (1)``.  When the dialog is
+        already open ``first_edge`` is ignored.
+
+        The returned :class:`nxoperator.bridge_surface.BridgeSurfaceDialog`
+        exposes the command as objects:
+
+        * ``edges`` - ``edge1`` / ``edge2``: Edge / Curve radio
+          (``mode()``, ``set_mode("Edge" | "Curve")``, switching clears the
+          row), selection row (``select_at(x, y)``, ``count()``),
+          ``clear()`` (radio round-trip) and ``reverse_direction()``;
+        * ``shape`` - ``edge1_continuity`` / ``edge2_continuity``
+          (G0 Position / G1 Tangent / G2 Curvature / G3 Flow),
+          reverse direction for both edges, ``flow_direction`` (Not
+          Specified / Isoparametric / Perpendicular / Adjacent Edges),
+          ``tangent_control`` (Constant / Linear) with the Constant fields
+          ``edge1_constant`` / ``edge2_constant`` and the Linear fields
+          ``edge1_start`` / ``edge1_end`` / ``edge2_start`` / ``edge2_end``;
+        * ``limits`` - ``link_start_handles``, ``link_end_handles``,
+          ``end_to_end`` check boxes, ``tab("Edge 1" | "Edge 2")``,
+          ``percent_start`` / ``percent_end`` / ``percent_offset``
+          (``value()``, ``set(v)``, ``drag_slider(dx)``,
+          ``move_slider_to(fraction)``, ``slider_fraction()``) and
+          ``set_edge(which, start=..., end=..., offset=...)``;
+        * ``settings`` - ``preview`` (check box, default on),
+          ``show_result`` button;
+        * ``footer`` - OK / Apply / Cancel (``ok_enabled()`` reads the
+          enabled ``OK >`` paint);
+        * ``dialog_options`` - gear menu (Dialog Options Less/More, Hide /
+          Show Collapsed Groups, Save Favorite, Save Favorite As...,
+          Collapse Dialog, Reset, Help), title-bar Help and Close;
+        * ``hud`` - the viewport selection rule (``Infer Curves``).
+
+        See ``docs/nx-bridge-surface-dialog.md``.
+        """
+        from .bridge_surface import BridgeSurfaceDialog
+
+        return BridgeSurfaceDialog.open(self, first_edge=first_edge,
+                                        timeout=timeout)
+
     def open_divide_face(self, *, timeout: float = 8.0):
         """Return the open NX 2606 Divide Face dialog, opening it if needed.
 
