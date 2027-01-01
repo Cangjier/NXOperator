@@ -4895,3 +4895,8 @@ from .postprocessor import *  # noqa: E402,F401,F403
 from . import postprocessor as _postprocessor
 
 __all__ += list(_postprocessor.__all__)
+
+from .tool_path_report import *  # noqa: E402,F401,F403
+from . import tool_path_report as _tool_path_report
+
+__all__ += list(_tool_path_report.__all__)

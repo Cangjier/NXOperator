@@ -1854,6 +1854,28 @@ class NXOperator:
 
         return PostProcessDialog.open(self, row=row, timeout=timeout)
 
+    def open_tool_path_report(self, *, row: tuple[int, int] | None = None,
+                              timeout: float = 45.0):
+        """Return the NX 2606 CAM **Tool Path Report** dialog, opening it if needed.
+
+        Open a CAM part in Manufacturing and optionally pass the screen ``row``
+        of a generated operation.  The helper clicks the Home ribbon tab and the
+        Tool Path Report icon (Home -> Display -> Tool Path Report) and returns
+        the :class:`nxoperator.tool_path_report.ToolPathReportDialog` exposing
+        ``report_view`` (Show Findings / Reset Report), ``records`` (tree of
+        PROGRAM -> operation -> Start / Level-1 -> CL records, expand / collapse
+        / select / rows), ``selection_shift`` (previous / next ▲▼),
+        ``settings`` (Non-motion Events checkbox, Display: Operation / Folder /
+        Selected Only), ``tool_sweep`` (findings-only Tool Sweep group),
+        ``gear`` (Dialog Options / Save Favorite / Save Favorite As... /
+        Collapse Dialog / Help, title Help and Close), ``ok``, ``cancel`` and
+        the status-bar readout (``status_text`` / ``status``).  See
+        ``docs/nx-tool-path-report-dialog.md``.
+        """
+        from .tool_path_report import ToolPathReportDialog
+
+        return ToolPathReportDialog.open(self, row=row, timeout=timeout)
+
     def open_mcs(self, *, timeout: float = 60.0):
         """Return the MCS dialog that follows Create Geometry OK (MCS subtype).
 
