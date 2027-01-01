@@ -148,10 +148,11 @@ class BoundedPlaneTests(unittest.TestCase):
 
     def test_constants(self):
         self.assertEqual(BOUNDED_PLANE_TITLE, "Bounded Plane")
-        self.assertEqual(len(BOUNDED_PLANE_RULES), 8)
+        self.assertEqual(len(BOUNDED_PLANE_RULES), 9)
         self.assertEqual(BOUNDED_PLANE_RULES[0], "Single Curve")
         self.assertEqual(BOUNDED_PLANE_RULES[1], "Connected Curves")
         self.assertIn("Region Boundary Curves", BOUNDED_PLANE_RULES)
+        self.assertEqual(BOUNDED_PLANE_RULES[-1], "Infer Curves")
         self.assertEqual(BOUNDED_PLANE_ALERT, "String not closed.")
 
     def test_count_and_selection(self):
@@ -252,6 +253,16 @@ class BoundedPlaneTests(unittest.TestCase):
         self.assertEqual(menu.items(), list(BOUNDED_PLANE_RULES))
         with self.assertRaises(ValueError):
             menu.choose("Bogus")
+
+    def test_infer_curves_position_fallback(self):
+        op, dlg = self.make(0)
+        popup = Win(title="", x=929, y=244, width=156, height=202)
+        # OCR misses the last row, as observed on the real owner-drawn popup
+        op.popup_lines = [Line(name, 940, 250 + i * 22)
+                          for i, name in enumerate(BOUNDED_PLANE_RULES[:-1])]
+        menu = BoundedPlaneRuleMenu(dlg, popup)
+        self.assertEqual(menu.choose("Infer Curves"), "Infer Curves")
+        self.assertIn(("click", 929 + 156 // 2, 244 + 202 - 13), op.calls)
 
     def test_alert_detection_and_close(self):
         op, dlg = self.make(0)
