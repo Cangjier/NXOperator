@@ -4827,3 +4827,8 @@ __all__ += [
     "CurveOnSurfaceSettings",
     "open_curve_on_surface",
 ]
+
+from .milling_tool import *  # noqa: E402,F401,F403
+from . import milling_tool as _milling_tool
+
+__all__ += list(_milling_tool.__all__)
