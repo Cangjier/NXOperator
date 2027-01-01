@@ -213,6 +213,23 @@ class NXOperator:
             self._mouse = mouse
         return mouse
 
+    @property
+    def assembly_viewport(self):
+        """The assembly viewport click object (NX 2606, nx-must #1108).
+
+        ``op.assembly_viewport`` wraps the assembly-mode viewport operations
+        (hover, single click component, click empty, Shift/Ctrl click, double
+        click = make work part, work-part feature edit) and the part-tab
+        context parser as objects.  Created lazily and cached on the operator.
+        """
+        viewport = getattr(self, "_assembly_viewport", None)
+        if viewport is None:
+            from .assembly_viewport import AssemblyViewport
+
+            viewport = AssemblyViewport(self)
+            self._assembly_viewport = viewport
+        return viewport
+
     def windows(self, include_hidden: bool = False) -> list[Window]:
         return windows(include_hidden=include_hidden)
 
@@ -569,8 +586,13 @@ class NXOperator:
         keys = list(modifiers)
         for key in keys:
             _input.key_down(key)
+        # Give the target UI a moment to observe the held modifier before the
+        # mouse down; NX's viewport selection samples the modifier state at
+        # mouse-down and otherwise treats the click as an unmodified select.
+        self.wait(0.15)
         try:
             self.click(x, y, button=button)
+            self.wait(0.15)
         finally:
             for key in reversed(keys):
                 _input.key_up(key)
