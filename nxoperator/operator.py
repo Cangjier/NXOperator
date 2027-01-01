@@ -1757,6 +1757,24 @@ class NXOperator:
 
         return FaceCurvatureDialog.open(self, timeout=timeout)
 
+    def open_milling_tool(self, *, timeout: float = 40.0):
+        """Return the open NX 2606 CAM Milling Tool-5 Parameters dialog.
+
+        Start in the Manufacturing application with a CAM setup, then use
+        Home -> Create Tool (or Ctrl+Space -> Manufacturing first).  The
+        returned :class:`nxoperator.milling_tool.MillingToolDialog` exposes
+        ``tabs`` (Tool / Shank / Holder / More), ``dimensions`` (D, R1, B, A,
+        L, FL, Flutes, RD, RL), ``description``, ``numbers``, ``offsets``,
+        ``information``, ``library``, ``preview``, ``shank``, ``holder``,
+        ``more`` (Direction, Manual Tool Change, Coolant Through, Holder
+        Number, Text, Tracking Points, Z Mount, Tool Color, Ramp Angle,
+        Helical Diameter, Min Ramp Length, Max Cut Width and their units) and
+        ``footer`` (OK / Cancel).  See ``docs/nx-milling-tool-dialog.md``.
+        """
+        from .milling_tool import MillingToolDialog
+
+        return MillingToolDialog.open(self, timeout=timeout)
+
     def open_curve_analysis(self, *, curve: tuple[int, int] | None = None,
                             timeout: float = 30.0):
         """Return the open NX Curve Analysis dialog (opening it if needed).
