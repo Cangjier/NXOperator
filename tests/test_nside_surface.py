@@ -200,11 +200,18 @@ class NsideDialogTests(unittest.TestCase):
             Line("Outer Loop", 1260, 80), Line("Select Curve (0)", 1260, 112)])
         top = NsideTopMode(dialog)
         self.assertEqual(top.value(), "Triangular")
-        op.on_click = lambda x, y: op.full_lines.extend([
-            Line("Trimmed", 1260, 60), Line("Triangular", 1260, 80),
-            Line("Show Shortcuts", 1260, 100), Line("Constraint Faces", 1260, 150)])
+
+        def top_click(x, y):
+            if not op.full_lines:
+                op.full_lines.extend([
+                    Line("Trimmed", 1260, 60), Line("Triangular", 1260, 80),
+                    Line("Show Shortcuts", 1260, 100), Line("Constraint Faces", 1260, 150)])
+            if (x, y) == (1320, 69):
+                dialog._lines = [Line("N-Sided Surface", 1260, 4),
+                                 Line("Trimmed", 1260, 40)]
+        op.on_click = top_click
         self.assertEqual(top.set_mode("Trimmed"), "Trimmed")
-        self.assertIn("esc" if False else "Trimmed", "Trimmed")  # clicked menu item
+        self.assertEqual(top.value(), "Trimmed")
         self.assertTrue(any(op.clicks))
 
     def test_outer_loop_count_select_clear(self):
