@@ -4604,6 +4604,30 @@ from .divide_curve import (
     open_divide_curve,
 )
 
+from .nside_surface import (
+    NSIDE_TITLE,
+    NSIDE_TOP_MODES,
+    NSIDE_UV_ORIENTATIONS,
+    NSIDE_CONTINUITIES,
+    NSIDE_GEAR_ITEMS,
+    NSIDE_FAVORITE_TITLE,
+    NsideMenu,
+    NsideCheck,
+    NsideFooter,
+    NsideDialogOptions,
+    NsideTopMode,
+    NsideOuterLoop,
+    NsidePickRow,
+    NsideConstraintFaces,
+    NsideUvOrientation,
+    NsideInteriorCurves,
+    NsideDefineRectangle,
+    NsideShapeControl,
+    NsideSettings,
+    NsideDialog,
+    open_nside_surface,
+)
+
 __all__ += [
     "DIVIDE_CURVE_TITLE",
     "DIVIDE_CURVE_MODES",
@@ -4622,4 +4646,28 @@ __all__ += [
     "DivideCurveArcSegments",
     "DivideCurveTitleBar",
     "open_divide_curve",
+]
+
+__all__ += [
+    "NSIDE_TITLE",
+    "NSIDE_TOP_MODES",
+    "NSIDE_UV_ORIENTATIONS",
+    "NSIDE_CONTINUITIES",
+    "NSIDE_GEAR_ITEMS",
+    "NSIDE_FAVORITE_TITLE",
+    "NsideMenu",
+    "NsideCheck",
+    "NsideFooter",
+    "NsideDialogOptions",
+    "NsideTopMode",
+    "NsideOuterLoop",
+    "NsidePickRow",
+    "NsideConstraintFaces",
+    "NsideUvOrientation",
+    "NsideInteriorCurves",
+    "NsideDefineRectangle",
+    "NsideShapeControl",
+    "NsideSettings",
+    "NsideDialog",
+    "open_nside_surface",
 ]

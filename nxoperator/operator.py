@@ -3557,6 +3557,27 @@ class NXOperator:
 
         return VariationalSweepDialog.open(self, timeout=timeout)
 
+    def open_nside_surface(self, *, timeout: float = 40.0):
+        """Return the NX 2606 **N-Sided Surface** dialog, opening it if needed.
+
+        The command is opened through the real Ctrl+Space command search
+        (``N-Sided Surface``; the ribbon has no button for it).  The returned
+        :class:`nxoperator.nside_surface.NsideDialog` wraps the dialog as
+        objects: ``top`` (Trimmed / Triangular + Show Shortcuts), ``outer``
+        (Outer Loop ``Select Curve (n)``), ``constraint_faces`` (folded
+        ``Select Face (n)``), ``uv`` (UV Orientation Area / Spine / Vector,
+        plus ``uv.interior`` Interior Curves with Specify Origin Curve,
+        Add New Set, List and ``uv.rectangle`` Define Rectangle with
+        Specify Point 1/2 / Reset Rectangle), ``shape`` (Center Control
+        Center Flat value, Reset Center Control, Constraint Continuity
+        G0 / G1 / G2), ``settings`` (Trim to Boundary, Tolerance G0 / G1),
+        ``footer`` (Preview, Show Result, OK / Apply / Cancel) and
+        ``dialog_options`` (N-Sided Surface Less / More, Hide/Show Collapsed
+        Groups, Save Favorite As..., Collapse Dialog, Reset, Help).
+        """
+        from .nside_surface import NsideDialog
+        return NsideDialog.open(self, timeout=timeout)
+
     def open_divide_curve(self, *, timeout: float = 90.0):
         """Return the NX 2606 **Divide Curve** dialog, opening it if needed.
 
