@@ -1830,6 +1830,30 @@ class NXOperator:
 
         return CreateGeometryDialog.open(self, timeout=timeout)
 
+    def open_postprocess(self, *, row: tuple[int, int] | None = None,
+                         timeout: float = 45.0):
+        """Return the NX 2606 CAM **Postprocess** dialog, opening it if needed.
+
+        Open a CAM part in Manufacturing and optionally pass the screen ``row``
+        of a generated operation; the helper clicks that row, waits for any
+        Work in Progress regeneration, then clicks the enabled Post Process
+        ribbon icon.  The returned
+        :class:`nxoperator.postprocessor.PostProcessDialog` exposes the
+        postprocessor list and browse picker (``postprocessors``, including
+        ``browse_postprocessor()`` and ``select(name)``), Post Hub actions
+        (``post_hub``), Output Settings (``output_settings``: Units, Output
+        Warnings, Review Tools, Output Ball Center), Output Files
+        (``output_files``: read-only File Name and Output Directory, editable
+        File Extension, Browse for an Output File or Directory, List Output),
+        ``footer`` (OK / Apply / Cancel), ``dialog_options`` (Less / More,
+        Save Favorite As, Collapse Dialog, Reset, Help) and process helpers
+        (``apply_and_wait`` / ``ok_and_wait`` returning PostProcessResult with
+        warnings and the NC listing).  See ``docs/nx-postprocess-dialog.md``.
+        """
+        from .postprocessor import PostProcessDialog
+
+        return PostProcessDialog.open(self, row=row, timeout=timeout)
+
     def open_mcs(self, *, timeout: float = 60.0):
         """Return the MCS dialog that follows Create Geometry OK (MCS subtype).
 
