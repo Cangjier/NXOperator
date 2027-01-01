@@ -2742,6 +2742,43 @@ class NXOperator:
 
         return BridgeCurveDialog.open(self, timeout=timeout)
 
+    def open_combined_projection(self, *, timeout: float = 45.0):
+        """Return the NX 2606 Combined Projection dialog as objects.
+
+        The command lives in the Curve tab -> Derived group -> More gallery
+        (also Ctrl+Space ``Combined Projection``).  The returned
+        :class:`nxoperator.combined_projection.CombinedProjectionDialog`
+        exposes the dialog as objects:
+
+        * ``curve1`` / ``curve2`` - ``select_at(x, y)``, ``count()``,
+          ``activate()`` (row icon; opens the HUD) and ``clear()`` (X);
+        * ``direction1`` / ``direction2`` - ``mode()``, ``set_mode("Normal to
+          Curve Plane" | "Along Vector")``, ``reverse_direction()`` and
+          ``vector`` (``open_dialog()`` -> Vector dialog, ``quick_vector()``,
+          ``clear()``);
+        * ``settings`` - ``expand()`` / ``collapse()``, ``associative``,
+          ``input_curves`` (Keep / Hide / Delete / Replace), ``advanced_fit``,
+          ``method`` (Degree and Segments / Degree and Tolerance / Keep
+          Parameterization / Auto Fit), ``degree``, ``segments``,
+          ``minimum_degree``, ``maximum_degree``, ``maximum_segments``,
+          ``distance_tolerance`` and ``show_result()``;
+        * ``hud`` - ``rule()`` / ``set_rule(name)`` for the in-viewport curve
+          rule dropdown (Single Curve ... Infer Curves);
+        * ``footer`` - ``ok()`` / ``apply()`` / ``cancel()`` and
+          ``dialog_options`` (gear menu: Less/More, Hide Collapsed Groups,
+          Save Favorite, Collapse Dialog, Reset, Help).
+
+        The secondary Vector dialog returned by ``direction.vector.open_dialog()``
+        wraps the 15 Type values (``type.set_mode``), ``object`` / ``curve``
+        selection rows, ``angle`` / ``arc_length`` / ``location`` fields,
+        ``set_cartesian(i, j, k)`` / ``set_spherical(...)`` /
+        ``coefficients()``, ``open_point_dialog("From" | "To")``,
+        ``create_expression()``, ``reverse`` and ``ok()`` / ``cancel()``.
+        """
+        from .combined_projection import CombinedProjectionDialog
+
+        return CombinedProjectionDialog.open(self, timeout=timeout)
+
     def open_bridge_surface(self, first_edge: tuple[int, int] | None = None,
                             *, timeout: float = 30.0):
         """Return the NX 2606 Bridge Surface dialog as objects.
