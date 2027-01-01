@@ -3176,7 +3176,7 @@ class NXOperator:
         Constraint, Delete G1/G2 and Delete Point.
 
         The command is opened from the **Curve** ribbon tab -> **Base** group
-        (the Ctrl+Space search does not index "Curve on Surface" on NX 2606);
+        (Ctrl+Space search of "Curve on Surface" also lists it under Commands);
         the dialog title is retitled to the favorite name after
         ``Save Favorite As``.  See ``docs/nx-curve-on-surface-dialog.md``.
         """
