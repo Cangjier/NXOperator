@@ -4885,3 +4885,8 @@ from .face_mill_midpass import *  # noqa: E402,F401,F403
 from . import face_mill_midpass as _face_mill_midpass
 
 __all__ += list(_face_mill_midpass.__all__)
+
+from .create_geometry import *  # noqa: E402,F401,F403
+from . import create_geometry as _create_geometry
+
+__all__ += list(_create_geometry.__all__)

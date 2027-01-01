@@ -1810,6 +1810,47 @@ class NXOperator:
 
         return FaceMillDialog.open(self, row=row, timeout=timeout)
 
+    def open_create_geometry(self, *, timeout: float = 45.0):
+        """Return the NX 2606 CAM **Create Geometry** dialog, opening it if needed.
+
+        Start in the Manufacturing application with a CAM setup, then use
+        Home -> Insert -> Create Geometry (Ctrl+Space search of the same name
+        is the fallback).  The returned
+        :class:`nxoperator.create_geometry.CreateGeometryDialog` exposes
+        ``type`` (16 CAM types + Browse ..., default template prompt),
+        ``subtype`` (MCS / WORKPIECE / MILL_TURN_WORKPIECE / MILL_AREA /
+        MILL_BND / MILL_TEXT icon buttons, names read by hovering),
+        ``location`` (Geometry: GEOMETRY / MCS_LOCAL / MCS_MAIN / NONE /
+        WORKPIECE), ``name`` (editable System Name and User-defined Name),
+        ``footer`` (OK / Apply / Cancel) and ``ok()`` which returns the
+        follow-up MCS or Workpiece dialog.  See
+        ``docs/nx-create-geometry-dialog.md``.
+        """
+        from .create_geometry import CreateGeometryDialog
+
+        return CreateGeometryDialog.open(self, timeout=timeout)
+
+    def open_mcs(self, *, timeout: float = 60.0):
+        """Return the MCS dialog that follows Create Geometry OK (MCS subtype).
+
+        The :class:`nxoperator.create_geometry.McsDialog` exposes the pages
+        ``main`` (Purpose, Special Output, Fixture Offset, Save MCS,
+        Clearance Option, Safe Clearance Distance, Tool Axis, Specify MCS
+        row), ``settings`` (Lower Limit Option, From / Start / Return /
+        Go Home point groups, Reference Coordinate System), ``description``
+        via ``description_page`` and ``options_page`` (Save Layer Settings,
+        Layout Name, Save Layout/Layer) plus ``footer`` (OK / Cancel).
+        """
+        from .create_geometry import McsDialog
+
+        return McsDialog.open(self, timeout=timeout)
+
+    def open_workpiece(self, *, timeout: float = 60.0):
+        """Return the Workpiece dialog opened by Create Geometry OK (WORKPIECE)."""
+        from .create_geometry import WorkpieceDialog
+
+        return WorkpieceDialog.open(self, timeout=timeout)
+
     def open_curve_analysis(self, *, curve: tuple[int, int] | None = None,
                             timeout: float = 30.0):
         """Return the open NX Curve Analysis dialog (opening it if needed).
