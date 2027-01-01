@@ -27,7 +27,7 @@ Curves, Feature Curves, Face Edges, Sheet Edges, Curves in Group, Infer
 Curves.
 
 If a row holds several curves that do not form one chain, Apply/OK reports
-`The curves selected for Curve 1 must form a single chain.` (Alerts panel and
+`Unable to combine projections. Check that the curves selected for Curve 1 form a single chain.` (Alerts panel and
 message box) and the dialog stays open.
 
 ## Projection Direction 1 / 2
