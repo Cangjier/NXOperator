@@ -61,7 +61,7 @@ edge, x=1230):
 * **Validation alerts** observed: ``Projection directions are parallel.``
   (both directions equal), ``Unable to project. Check second projection
   direction.`` (a direction lying in the chain's plane produces a degenerate
-  strip), and ``The curves selected for Curve 1 must form a single chain.``
+  strip), and ``Unable to combine projections. Check that the curves selected for Curve 1 form a single chain.``
   when a row holds several curves that are not connected.  The last two are
   reported in the bottom-right **Alerts** panel and a message box; the
   command stays open so the direction / selection can be corrected.

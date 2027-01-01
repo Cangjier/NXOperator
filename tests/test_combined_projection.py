@@ -99,7 +99,8 @@ class CombinedProjectionObjectTests(unittest.TestCase):
             "Auto Fit",
             "Projection directions are parallel.",
             "Unable to project. Check second projection",
-            "must form a single chain",
+            "Unable to combine projections. Check that the curves selected for "
+            "Curve 1 form a single chain.",
             "CPROJ_C",
         ):
             self.assertIn(needle, doc)
