@@ -2155,6 +2155,34 @@ class NXOperator:
 
         return WrapUnwrapDialog.open(self, timeout=timeout)
 
+    def open_examine_geometry(self, *, timeout: float = 45.0):
+        """Return the open NX Examine Geometry dialog, opening it if needed.
+
+        The returned :class:`nxoperator.examine_geometry.ExamineGeometryDialog`
+        exposes the dialog as objects: ``objects`` (the ``Select Object (n)``
+        row: ``count()`` / ``activate()`` / ``select_at(x, y)`` /
+        ``select_part_navigator_row(x, y)`` / ``deselect_at(x, y)``),
+        ``checks`` (the 11
+        check rows ``tiny`` .. ``tolerances`` with ``checked()`` /
+        ``set_checked(bool)`` / ``toggle()``, plus ``set_all()`` /
+        ``clear_all()`` / ``checked()``), the four collapsible check groups
+        ``object_checks`` / ``body_checks`` / ``face_checks`` /
+        ``edge_checks`` (``collapsed()`` / ``collapse()`` / ``expand()`` /
+        ``toggle()``), ``criteria`` (``distance`` / ``angle`` value fields with
+        ``value()`` / ``set(v)`` and ``values()``), ``actions``
+        (``examine()`` / ``close()``), ``dialog_options`` (gear menu:
+        ``open_menu()`` / ``less()`` / ``more()`` / ``reset()`` /
+        ``collapse()`` / ``expand()`` / ``save_favorite_as()``), result
+        helpers (``check_rows()`` / ``status(name, group=None)`` /
+        ``statuses()`` / ``highlight_results(name)`` / ``highlight_all()`` /
+        ``unhighlight_all()``) and alert helpers (``has_alert()`` /
+        ``alerts()`` / ``dismiss_alert()``).
+        See ``docs/nx-examine-geometry-dialog.md``.
+        """
+        from .examine_geometry import ExamineGeometryDialog
+
+        return ExamineGeometryDialog.open(self, timeout=timeout)
+
     def open_enlarge(self, *, timeout: float = 3.0):
         """Return the open NX Enlarge dialog, opening it if needed.
 
