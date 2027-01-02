@@ -230,6 +230,37 @@ class NXOperator:
             self._assembly_viewport = viewport
         return viewport
 
+    @property
+    def assembly_context_menu(self):
+        """The assembly viewport component context-menu kit (NX 2606, nx-must #1145).
+
+        ``op.assembly_context_menu.open(x, y)`` right-clicks an assembly
+        component in the viewport and returns
+        :class:`nxoperator.assembly_context_menu.AssemblyContextMenu` exposing
+        ``item_texts()`` / ``has(item)`` / ``has_paste()`` / ``is_leaf_menu()``
+        / ``show_state()``, the submenus ``submenu("Replace Reference Set")``
+        and ``submenu("View")`` (``ContextSubmenu`` with ``choose(item)`` and
+        the View convenience methods), every direct item
+        (``replace_component`` / ``make_unique`` / ``suppression`` /
+        ``override_position`` / ``replace_reference_set(choice)`` /
+        ``make_work_part`` / ``open_by_proximity`` / ``show_exact`` /
+        ``show_lightweight`` / ``show_only`` / ``isolate_in_new_window`` /
+        ``show_constraints`` / ``find_in_navigator`` / ``cut`` / ``copy`` /
+        ``paste`` / ``show_degrees_of_freedom`` / ``properties`` / ``select_from_list``),
+        the seven-icon ``toolbar`` (``button(name)`` / ``click(name)``:
+        Add Component, Make Work Part, Open in Window, Move, Hide, Edit Display,
+        Delete) and the dialogs :class:`MakeUniqueDialog`,
+        :class:`SuppressionDialog`, :class:`OpenByProximityDialog`.
+        See ``docs/nx-assembly-context-menu.md``.
+        """
+        kit = getattr(self, "_assembly_context_menu", None)
+        if kit is None:
+            from .assembly_context_menu import AssemblyContextMenuKit
+
+            kit = AssemblyContextMenuKit(self)
+            self._assembly_context_menu = kit
+        return kit
+
     def windows(self, include_hidden: bool = False) -> list[Window]:
         return windows(include_hidden=include_hidden)
 
