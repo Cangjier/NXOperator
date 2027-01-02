@@ -167,7 +167,7 @@ class ToolPathGraphOfflineTests(unittest.TestCase):
         state, op = make()
         with patch("nxoperator.tool_path_graph.windows", return_value=[state["win"]]):
             d = ToolPathGraphDialog.open(op)
-        self.assertEqual(d.rect(), (1160, 209, 672, 575))
+            self.assertEqual(d.rect(), (1160, 209, 672, 575))
         self.assertEqual([a for a in op.actions if a[0] == "click"], [])
 
     def test_open_click_ribbon_icon(self):
@@ -191,8 +191,8 @@ class ToolPathGraphOfflineTests(unittest.TestCase):
         with patch("nxoperator.tool_path_graph.windows",
                    side_effect=lambda: [state["win"]] if opened["value"] else []):
             d = ToolPathGraphDialog.open(op, timeout=2.0)
+            self.assertEqual(d.rect(), (1160, 209, 672, 575))
         self.assertTrue(opened["value"])
-        self.assertEqual(d.rect(), (1160, 209, 672, 575))
         self.assertIn(("click", 1120, 98, "left"), op.actions)
 
     def test_open_selects_operation_row_first(self):
@@ -241,8 +241,10 @@ class ToolPathGraphOfflineTests(unittest.TestCase):
             op.state["dropdown"] = False
             # open the list for the items() check
             state["dropdown"] = True
+            d.invalidate()
             self.assertEqual(d.data_source.items(), list(TOOL_PATH_GRAPH_DATA_SOURCES))
             state["dropdown"] = False
+            d.invalidate()
             self.assertEqual(d.data_source.set("Material Removal Rate"), "Material Removal Rate")
             self.assertEqual(d.plot.axis_title(), "Material Removal Rate [mm3/min]")
             self.assertTrue(d.plot.has_plot())
