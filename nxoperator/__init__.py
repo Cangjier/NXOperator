@@ -4920,3 +4920,8 @@ from .assembly_context_menu import *  # noqa: E402,F401,F403
 from . import assembly_context_menu as _assembly_context_menu
 
 __all__ += list(_assembly_context_menu.__all__)
+
+from .tool_path_graph import *  # noqa: E402,F401,F403
+from . import tool_path_graph as _tool_path_graph
+
+__all__ += list(_tool_path_graph.__all__)
