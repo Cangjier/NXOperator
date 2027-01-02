@@ -1929,6 +1929,34 @@ class NXOperator:
 
         return ToolPathReportDialog.open(self, row=row, timeout=timeout)
 
+    def open_tool_path_graph(self, *, row: tuple[int, int] | None = None,
+                             timeout: float = 45.0, via_search: bool = False):
+        """Return the NX 2606 CAM **Tool Path Graph** window, opening it if needed.
+
+        Open a CAM part in Manufacturing (Home tab) and optionally pass the
+        screen ``row`` of a generated operation.  The helper clicks the
+        Home -> Operations -> Tool Path Graph icon (or, with
+        ``via_search=True``, picks the Ctrl+Space command-search result) and
+        returns the :class:`nxoperator.tool_path_graph.ToolPathGraphDialog`:
+        ``data_source`` (Feed / Removed Volume / Material Removal Rate:
+        ``value()`` / ``open()`` / ``items()`` / ``set()``), ``toolbar``
+        (Shift Left / Shift Right / Zoom In / Zoom Out buttons with
+        ``tooltip()`` / ``click()``), ``plot`` (``axis_title()`` /
+        ``axis_unit()`` / ``x_label()`` / ``x_ticks()`` / ``y_ticks()`` /
+        ``has_plot()`` / ``series()`` and the pointer probes ``hover`` /
+        ``click`` / ``right_click`` / ``drag`` / ``wheel``),
+        ``group`` (Graph collapse / expand / toggle / is_expanded), ``gear``
+        (Show Menu -> Help / Close, Close), ``help()``, ``close_button()``,
+        ``dismiss()``, ``close()``, ``move_to()``, ``resize_width()`` /
+        ``resize_height()`` and ``state()``.
+        See ``docs/nx-tool-path-graph.md``.
+        """
+        from .tool_path_graph import ToolPathGraphDialog
+
+        if via_search:
+            return ToolPathGraphDialog.open_via_search(self, timeout=timeout)
+        return ToolPathGraphDialog.open(self, row=row, timeout=timeout)
+
     def open_check_tool_path(self, *, row: tuple[int, int] | None = None,
                              timeout: float = 45.0):
         """Return the NX 2606 CAM **Check Tool Path** dialog, opening it if needed.
