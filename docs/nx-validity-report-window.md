@@ -98,4 +98,4 @@ fd.close()
 * The window, its three helper dialogs and the gear menu are all identified by
   OCR + screen geometry; coordinates assume the 1832x1026 English NX 2606
   desktop used for the manual capture.
-* The offline tests are `tests/test_validity_report.py` (23 tests).
+* The offline tests are `tests/test_validity_report.py` (24 tests; full suite 1193 tests).
