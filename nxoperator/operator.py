@@ -1957,6 +1957,36 @@ class NXOperator:
             return ToolPathGraphDialog.open_via_search(self, timeout=timeout)
         return ToolPathGraphDialog.open(self, row=row, timeout=timeout)
 
+    def open_display_tool_path(self, *, row: tuple[int, int] | None = None,
+                               name: str | None = None, timeout: float = 45.0):
+        """Return the NX 2606 CAM **Display Tool Path** ribbon toggle handle.
+
+        Be in Manufacturing on the Home tab.  Optionally pass the screen
+        ``row`` of an operation in the Operation Navigator or its ``name``
+        (for example ``FACE_MILL_MIDPASS``; the truncated OCR row
+        ``FACE_MILL_MID...`` matches).  Selecting a generated operation turns
+        its tool path display on (with a Work in Progress box while it is
+        built) and sets the selection filter to ``Tool Path``.
+
+        The returned
+        :class:`nxoperator.display_tool_path.DisplayToolPathCommand` has no
+        dialog: ``button_center()`` / ``tooltip()`` read the ribbon button
+        (caption ``Display Tool Path``, description ``Displays tool paths.``),
+        ``select_operation(name_or_row)`` clicks a row, ``toggle()`` /
+        ``show()`` / ``hide()`` / ``set_visible(bool)`` click the toggle,
+        ``activate_via_search()`` runs it from the Ctrl+Space result,
+        ``toolpath_visible()`` / ``tool_model_visible()`` probe the rendered
+        viewport (cyan tool path / yellow tool cylinder), ``find_point()``
+        returns a cyan pixel, ``pick_point(x, y)`` clicks a point of the
+        displayed path and returns the :class:`ToolPathPoint` readout
+        (Feed Rate, XM/YM/ZM, i/j/k), ``readout()``, ``filter()``,
+        ``selection_count()``, ``cancel()`` and ``state()`` cover the rest.
+        See ``docs/nx-display-tool-path.md``.
+        """
+        from .display_tool_path import DisplayToolPathCommand
+
+        return DisplayToolPathCommand.open(self, row=row, name=name, timeout=timeout)
+
     def open_check_tool_path(self, *, row: tuple[int, int] | None = None,
                              timeout: float = 45.0):
         """Return the NX 2606 CAM **Check Tool Path** dialog, opening it if needed.
