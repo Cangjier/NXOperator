@@ -137,7 +137,14 @@ def _canonical_option(text: str | None, options: Sequence[str]) -> str | None:
     for option in options:
         if wanted in _key(option) or _key(option) in wanted:
             return option
-    return None
+    # OCR may drop a letter inside a long caption ("Fed" for "Feed").
+    import difflib
+    best, score = None, 0.0
+    for option in options:
+        ratio = difflib.SequenceMatcher(None, wanted, _key(option)).ratio()
+        if ratio > score:
+            best, score = option, ratio
+    return best if score >= 0.8 else None
 
 
 def _is_close(text: str) -> bool:
@@ -156,8 +163,8 @@ class _DialogPart:
     def window(self) -> Window:
         return self.dialog.window
 
-    def lines(self) -> list["OcrLine"]:
-        return self.dialog.lines()
+    def lines(self, *, fresh: bool = False) -> list["OcrLine"]:
+        return self.dialog.lines(fresh=fresh)
 
     def _label(self, text: str, *, x0: int | None = None, x1: int | None = None,
                y0: int | None = None, y1: int | None = None) -> "OcrLine":
@@ -205,6 +212,7 @@ class ToolPathGraphButton(_DialogPart):
         x, y = self.center()
         self.op.move(x, y)
         self.op.wait(settle)
+        self.dialog.invalidate()
         found = None
         wanted = _key(self.label)
         for line in self.lines():
@@ -216,11 +224,13 @@ class ToolPathGraphButton(_DialogPart):
         if away:
             self.op.move(x, y + 120)
             self.op.wait(0.3)
+            self.dialog.invalidate()
         return found
 
     def click(self, *, settle: float = 1.0) -> None:
         self.op.click(*self.center())
         self.op.wait(settle)
+        self.dialog.invalidate()
 
 
 class ToolPathGraphToolbar(_DialogPart):
@@ -296,6 +306,7 @@ class ToolPathGraphChoice(_DialogPart):
         anchor = self.anchor()
         self.op.click(int(self.window.rect.x + 150), int(anchor.y + 10))
         self.op.wait(settle)
+        self.dialog.invalidate()
 
     def items(self) -> list[str]:
         """OCR-visible options of the opened list (canonical names)."""
@@ -342,6 +353,7 @@ class ToolPathGraphChoice(_DialogPart):
             # highlighted current row can be OCR-invisible: click its row
             self.op.click(*self.row_point(value))
         self.op.wait(settle)
+        self.dialog.invalidate()
         return self.value()
 
     select = set
@@ -408,14 +420,28 @@ class ToolPathGraphPlot(_DialogPart):
         line = self._x_label_line()
         return _norm(line.text) if line is not None else None
 
-    def y_ticks(self) -> list[float]:
+    @staticmethod
+    def _gaps(values: list[float]) -> bool:
+        """True when the sorted tick values have a hole (OCR dropped a tick)."""
+        if len(values) < 3:
+            return True
+        steps = sorted(b - a for a, b in zip(values, values[1:]) if b > a)
+        if not steps:
+            return True
+        median = steps[len(steps) // 2]
+        if median <= 0:
+            return False
+        return any(b - a > 1.5 * median or b - a < 0.5 * median
+                   for a, b in zip(values, values[1:]) if b > a)
+
+    def _read_y_ticks(self, *, fresh: bool = False) -> list[float]:
         title = self._axis_line()
         if title is None:
             return []
         label = self._x_label_line()
         bottom = label.y - 6 if label is not None else self.window.rect.y + self.window.rect.height
         values: list[tuple[int, float]] = []
-        for line in self.lines():
+        for line in self.lines(fresh=fresh):
             text = _norm(line.text).replace("−", "-")
             if not _NUMBER.match(text):
                 continue
@@ -427,12 +453,24 @@ class ToolPathGraphPlot(_DialogPart):
         values.sort()
         return [value for _, value in values]
 
-    def x_ticks(self) -> list[int]:
+    def y_ticks(self, *, retries: int = 1) -> list[float]:
+        values = self._read_y_ticks()
+        for _ in range(max(0, int(retries))):
+            if values and not self._gaps(values):
+                break
+            fresh = self._read_y_ticks(fresh=True)
+            if len(fresh) > len(values):
+                values = fresh
+                continue
+            break
+        return values
+
+    def _read_x_ticks(self, *, fresh: bool = False) -> list[int]:
         label = self._x_label_line()
         if label is None:
             return []
         values: list[tuple[int, int]] = []
-        for line in self.lines():
+        for line in self.lines(fresh=fresh):
             text = _norm(line.text)
             if not text.isdigit():
                 continue
@@ -443,6 +481,18 @@ class ToolPathGraphPlot(_DialogPart):
             values.append((int(line.x), int(text)))
         values.sort()
         return [value for _, value in values]
+
+    def x_ticks(self, *, retries: int = 1) -> list[int]:
+        values = self._read_x_ticks()
+        for _ in range(max(0, int(retries))):
+            if values and not self._gaps([float(value) for value in values]):
+                break
+            fresh = self._read_x_ticks(fresh=True)
+            if len(fresh) > len(values):
+                values = fresh
+                continue
+            break
+        return values
 
     def has_plot(self) -> bool:
         return self._axis_line() is not None
@@ -532,6 +582,7 @@ class ToolPathGraphGroup(_DialogPart):
         header = self.header()
         self.op.click(int(header.x + 15), int(header.y + 9))
         self.op.wait(settle)
+        self.dialog.invalidate()
 
     def collapse(self, *, settle: float = 0.9, timeout: float = 6.0) -> bool:
         if not self.is_expanded():
@@ -540,6 +591,7 @@ class ToolPathGraphGroup(_DialogPart):
         deadline = time.time() + timeout
         while time.time() < deadline and self.is_expanded():
             self.op.wait(0.3)
+            self.dialog.invalidate()
         return not self.is_expanded()
 
     def expand(self, *, settle: float = 0.9, timeout: float = 6.0) -> bool:
@@ -549,6 +601,7 @@ class ToolPathGraphGroup(_DialogPart):
         deadline = time.time() + timeout
         while time.time() < deadline and not self.is_expanded():
             self.op.wait(0.3)
+            self.dialog.invalidate()
         return self.is_expanded()
 
     def toggle(self, *, settle: float = 0.9) -> bool:
@@ -570,27 +623,33 @@ class ToolPathGraphGear(_DialogPart):
                 and rect.y + 16 <= line.y <= rect.y + 100]
 
     def items(self) -> list[str]:
-        present = [_key(line.text) for line in self._popup()]
+        popup = self._popup()
         out = []
         for label in TOOL_PATH_GRAPH_GEAR_ITEMS:
-            if _key(label) in present:
+            if _key(label) == "close":
+                if any(_is_close(line.text) for line in popup):
+                    out.append(label)
+            elif any(_key(label) == _key(line.text) for line in popup):
                 out.append(label)
         return out
 
     def open_menu(self, *, settle: float = 1.1, retries: int = 2) -> list[str]:
         self.op.click(*self.center())
         self.op.wait(settle)
+        self.dialog.invalidate()
         items = self.items()
         for _ in range(retries):
             if items:
                 break
             self.op.wait(0.4)
+            self.dialog.invalidate()
             items = self.items()
         return items
 
     def close_menu(self, *, settle: float = 0.4) -> None:
         self.op.chord("esc")
         self.op.wait(settle)
+        self.dialog.invalidate()
 
     def show_menu_center(self) -> tuple[int, int] | None:
         for line in self._popup():
@@ -604,6 +663,7 @@ class ToolPathGraphGear(_DialogPart):
             raise LookupError("gear menu item 'Show Menu' not visible")
         self.op.move(*point)
         self.op.wait(settle)
+        self.dialog.invalidate()
         return self.submenu_items()
 
     def submenu_items(self) -> list[str]:
@@ -642,6 +702,7 @@ class ToolPathGraphGear(_DialogPart):
             raise LookupError("gear submenu item 'Help' not visible")
         self.op.click(*line.center)
         self.op.wait(settle)
+        self.dialog.invalidate()
 
     def close(self, *, settle: float = 1.0) -> bool:
         """Gear -> Close: closes the window; returns whether it is gone."""
@@ -650,6 +711,7 @@ class ToolPathGraphGear(_DialogPart):
             if _is_close(line.text):
                 self.op.click(*line.center)
                 self.op.wait(settle)
+                self.dialog.invalidate()
                 break
         return not self.dialog.is_open()
 
@@ -731,23 +793,44 @@ class ToolPathGraphDialog:
         if window is not None:
             return cls(op, window)
         op.focus()
+        # Click the main title bar first: Ctrl+Space then opens the small
+        # command popup at the top right (with the main window focused).
+        op.click(700, 10)
+        op.wait(0.4)
         op.chord("ctrl+space")
-        op.wait(1.0)
-        op.type_text(query, per_char=0.07)
-        op.wait(1.8)
-        lines = op.ocr(full_screen=True)
-        wanted = _key(query)
-        result = next((line for line in lines
-                       if _key(line.text) == wanted and line.x > 1300 and 25 < line.y < 200), None)
-        if result is not None:
-            op.click(*result.center)
-        else:
-            op.chord("enter")
+        op.wait(1.2)
+        op.type_text(query, per_char=0.06)
+        op.wait(1.6)
         deadline = time.time() + timeout
+        clicked = False
         while time.time() < deadline:
             window = cls._find(op)
             if window is not None:
                 return cls(op, window)
+            if not clicked:
+                popup = None
+                for w in windows():
+                    if (w.process == "ugraf.exe" and not w.title.strip()
+                            and w.rect.width >= 150 and w.rect.height >= 40
+                            and w.rect.x > 1200 and w.rect.y < 80):
+                        popup = w
+                        break
+                if popup is not None:
+                    # the single command result row sits under the search box
+                    op.click(int(popup.rect.x + 61), int(popup.rect.y + 63))
+                    clicked = True
+                    op.wait(1.0)
+                    continue
+                lines = op.ocr(full_screen=True)
+                wanted = _key(query)
+                matches = [line for line in lines
+                           if _key(line.text) == wanted and line.y > 25]
+                if matches:
+                    result = max(matches, key=lambda item: item.y)
+                    op.click(*result.center)
+                    clicked = True
+                    op.wait(1.0)
+                    continue
             op.wait(0.4)
         raise LookupError("Tool Path Graph did not open from the command search")
 
@@ -761,9 +844,25 @@ class ToolPathGraphDialog:
     def is_open(self) -> bool:
         return self._find(self.op) is not None
 
-    def lines(self) -> list["OcrLine"]:
+    def lines(self, *, fresh: bool = False) -> list["OcrLine"]:
+        """OCR lines of the window.
+
+        The result is cached for a short time so the many reads inside
+        :meth:`state` share a single (slow) full-screen OCR pass.  Every
+        interaction method waits longer than the cache TTL, so the next read
+        after an action is always a fresh OCR pass.
+        """
+        now = time.time()
+        cache = getattr(self, "_lines_cache", None)
+        if not fresh and cache is not None and now - cache[0] < 0.75:
+            return list(cache[1])
         self.refresh()
-        return _window_lines(self.op, self.window)
+        rows = _window_lines(self.op, self.window)
+        self._lines_cache = (time.time(), list(rows))
+        return list(rows)
+
+    def invalidate(self) -> None:
+        self._lines_cache = None
 
     def rect(self) -> tuple[int, int, int, int]:
         self.refresh()
@@ -783,6 +882,7 @@ class ToolPathGraphDialog:
             dy = int(y) - int(r.y)
         self.op.drag(start[0], start[1], start[0] + dx, start[1] + dy)
         self.op.wait(settle)
+        self.invalidate()
         return self.rect()
 
     def resize_width(self, *, width: int | None = None, delta: int = 0,
@@ -795,6 +895,7 @@ class ToolPathGraphDialog:
         y = int(r.y + 250)
         self.op.drag(int(r.x + r.width - 2), y, int(r.x + r.width - 2 + delta), y)
         self.op.wait(settle)
+        self.invalidate()
         return self.rect()
 
     def resize_height(self, *, height: int | None = None, delta: int = 0,
@@ -807,6 +908,7 @@ class ToolPathGraphDialog:
         x = int(r.x + r.width - 120)
         self.op.drag(x, int(r.y + r.height - 2), x, int(r.y + r.height - 2 + delta))
         self.op.wait(settle)
+        self.invalidate()
         return self.rect()
 
     # ----------------------------------------------------------- title icons
@@ -815,6 +917,7 @@ class ToolPathGraphDialog:
         r = self.window.rect
         self.op.click(int(r.x + r.width - 35), int(r.y + 13))
         self.op.wait(settle)
+        self.invalidate()
 
     def close_button(self, *, settle: float = 1.2) -> bool:
         """Click the footer ``Close`` button; returns whether the window closed."""
@@ -826,6 +929,7 @@ class ToolPathGraphDialog:
         candidates.sort(key=lambda item: (-item.y, -item.x))
         self.op.click(*candidates[0].center)
         self.op.wait(settle)
+        self.invalidate()
         return not self.is_open()
 
     footer_close = close_button
@@ -838,6 +942,7 @@ class ToolPathGraphDialog:
         self.op.wait(0.3)
         self.op.chord("esc")
         self.op.wait(settle)
+        self.invalidate()
         return not self.is_open()
 
     def close(self, *, settle: float = 1.0) -> bool:
@@ -846,6 +951,7 @@ class ToolPathGraphDialog:
         r = self.window.rect
         self.op.click(int(r.x + r.width - 12), int(r.y + 13))
         self.op.wait(settle)
+        self.invalidate()
         return not self.is_open()
 
     # ---------------------------------------------------------------- state
