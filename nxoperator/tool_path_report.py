@@ -75,6 +75,7 @@ __all__ = [
     "ToolPathReportRecordList",
     "ToolPathReportRecordRow",
     "ToolPathReportReportView",
+    "ToolPathReportPathSelection",
     "ToolPathReportSelectionShift",
     "ToolPathReportChoice",
     "ToolPathReportCheck",
@@ -177,26 +178,87 @@ class ToolPathReportReportView(_DialogPart):
         self.op.click(int(self.window.rect.x + 282), int(line.y + 10))
         self.op.wait(settle)
 
-    def show_findings(self, *, settle: float = 6.0) -> bool:
+    def show_findings(self, *, timeout: float = 10.0) -> bool:
         """Click **Show Findings**; return True when the Tool Sweep group appears.
 
         NX fills the tree asynchronously (about 2-4 s on the CAM fixture) and
-        adds the *Tool Sweep* group; with a clean tool path the findings view
-        lists the program and operation only (no finding rows).
+        adds the *Tool Sweep* group.  With a clean tool path the findings view
+        lists the program and operation only (no finding rows) and the Tool
+        Sweep controls stay greyed out.
         """
-        self._click_icon("Show Findings")
-        deadline = time.time() + max(settle, 0.1)
+        self._click_icon("Show Findings", settle=0.5)
+        deadline = time.time() + timeout
         while time.time() < deadline:
-            if any(_key(line.text).startswith("toolsweep") for line in self.lines()):
+            if self.dialog.tool_sweep.is_present():
                 return True
             self.op.wait(0.4)
-        return False
+        return self.dialog.tool_sweep.is_present()
 
-    def reset(self, *, settle: float = 2.5) -> None:
-        """Click **Reset Report**: re-group by Levels/Pages and remove filters."""
-        self._click_icon("Reset Report", settle=settle)
+    def reset(self, *, timeout: float = 10.0) -> bool:
+        """Click **Reset Report**: re-group by Levels/Pages and remove filters.
+
+        NX clears the records tree and repopulates it asynchronously.  The
+        Tool Sweep group stays in the dialog (its controls remain greyed out
+        when there are no findings).  Returns True once the tree shows
+        PROGRAM again.
+        """
+        self._click_icon("Reset Report", settle=0.4)
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self.dialog.records.has("PROGRAM"):
+                return True
+            self.op.wait(0.4)
+        return self.dialog.records.has("PROGRAM")
 
     reset_report = reset
+
+
+# ------------------------------------------------------- Select Path Segment
+class ToolPathReportPathSelection(_DialogPart):
+    """The highlighted **Select Path Segment** row (viewport picking mode).
+
+    ``arm()`` clicks the row's icon button at the right edge of the dialog to
+    enter the picking mode; ``pick(x, y)`` clicks a tool path point in the
+    viewport (the caller supplies screen coordinates, e.g. a cyan cutting
+    segment or a yellow rapid segment); ``pick_and_status`` waits for the
+    status bar readout of the picked point; ``disarm()`` clicks the button
+    again to leave the picking mode.
+    """
+
+    def _anchor(self) -> "OcrLine":
+        return self._label("Select Path Segment", x1=int(self.window.rect.x + 200))
+
+    def _button(self, *, settle: float = 0.8) -> None:
+        row = self._anchor()
+        self.op.click(int(self.window.rect.x + 290), int(row.y + 12))
+        self.op.wait(settle)
+
+    def arm(self, *, settle: float = 0.8) -> None:
+        """Enter the Select Path Segment picking mode."""
+        self._button(settle=settle)
+
+    def pick(self, x: int, y: int, *, settle: float = 0.8) -> None:
+        """Click the viewport point (screen coordinates) while armed."""
+        self.op.click(int(x), int(y))
+        self.op.wait(settle)
+
+    def pick_and_status(self, x: int, y: int, *, settle: float = 2.4,
+                        timeout: float = 8.0) -> dict[str, float]:
+        """Arm, click the viewport point and return the (new) status readout.
+
+        NX updates the Feed Rate / XM / YM / ZM readout a couple of seconds
+        after the click, so the helper waits ``settle`` and then polls until
+        the readout differs from the pre-pick value.
+        """
+        before = self.dialog.status()
+        self.arm()
+        self.op.click(int(x), int(y))
+        self.op.wait(settle)
+        return self.dialog.wait_status(timeout=timeout, changed_from=before or None)
+
+    def disarm(self, *, settle: float = 0.8) -> None:
+        """Click the button again to leave the picking mode."""
+        self._button(settle=settle)
 
 
 # ------------------------------------------------------------------- records
@@ -300,7 +362,7 @@ class ToolPathReportRecordList(_DialogPart):
     def select_record(self, index: str, *, settle: float = 1.4) -> ToolPathReportRecord | None:
         for item in self.rows():
             if item.index == str(index):
-                self.op.click(int(self.window.rect.x + 120), int(item.y + 9))
+                self.op.click(int(self.window.rect.x + 170), int(item.y + 9))
                 self.op.wait(settle)
                 return item
         raise LookupError("Tool Path Report record index not visible: %r" % index)
@@ -327,16 +389,24 @@ class ToolPathReportSelectionShift(_DialogPart):
     def _header(self) -> "OcrLine":
         return self._label("Selection Shift", x1=int(self.window.rect.x + 150))
 
-    def _click(self, dx: int, *, settle: float = 1.4) -> None:
+    def _click(self, dx: int, *, settle: float = 2.4,
+               timeout: float = 8.0) -> dict[str, float]:
         header = self._header()
+        before = self.dialog.status()
         self.op.click(int(self.window.rect.x + dx), int(header.y + 45))
         self.op.wait(settle)
+        # NX updates the Feed Rate / XM / YM / ZM readout a couple of seconds
+        # later; the readout briefly goes blank while the selection moves.
+        # Poll until it changes from the pre-click value.
+        return self.dialog.wait_status(timeout=timeout, changed_from=before or None)
 
-    def up(self, *, settle: float = 1.4) -> None:
-        self._click(253, settle=settle)
+    def up(self, *, timeout: float = 8.0) -> dict[str, float]:
+        """Press ▲ (previous record); return the new status readout."""
+        return self._click(253, timeout=timeout)
 
-    def down(self, *, settle: float = 1.4) -> None:
-        self._click(288, settle=settle)
+    def down(self, *, timeout: float = 8.0) -> dict[str, float]:
+        """Press ▼ (next record); return the new status readout."""
+        return self._click(288, timeout=timeout)
 
     previous = up
     next = down
@@ -401,8 +471,16 @@ class ToolPathReportCheck(_DialogPart):
     def _row_y(self) -> int:
         return int(self._label(self.label, x1=int(self.window.rect.x + 150)).y)
 
-    def click(self, *, settle: float = 1.0) -> None:
-        self.op.click(int(self.window.rect.x + 22), int(self._row_y() + 11))
+    def _points(self) -> list[tuple[int, int]]:
+        """Candidate click points: box centre, caption, box centre again."""
+        top = self._row_y()
+        rect = self.window.rect
+        return [(rect.x + 27, top + 11), (rect.x + 60, top + 10),
+                (rect.x + 27, top + 11)]
+
+    def click(self, *, settle: float = 1.2) -> None:
+        x, y = self._points()[0]
+        self.op.click(int(x), int(y))
         self.op.wait(settle)
 
     toggle = click
@@ -410,18 +488,36 @@ class ToolPathReportCheck(_DialogPart):
     def is_checked(self) -> bool:
         top = self._row_y()
         rect = self.window.rect
-        shot = self.op.screenshot(region=(rect.x + 14, top + 6, 16, 16))
+        # Interior of the checkbox square only (border and caption excluded):
+        # checked shows a dark tick (RGB ~ (0, 121, 147)), unchecked is light
+        # (~ (243, 243, 240)).
+        # Interior of the square, inset from the border (the OCR label row can
+        # jitter by one pixel between reads): 8x8 around the tick.
+        shot = self.op.screenshot(region=(rect.x + 24, top + 8, 8, 8))
         rgb = getattr(shot, "rgb", b"")
         for index in range(0, len(rgb) - 2, 3):
             r, g, b = rgb[index], rgb[index + 1], rgb[index + 2]
-            if r < 175 and g < 175 and b < 185:
+            if r < 150 and g < 150 and b < 150:
                 return True
         return False
 
-    def set(self, enabled: bool) -> bool:
+    def set(self, enabled: bool, *, settle: float = 1.2,
+            attempts: int = 3) -> bool:
+        """Set the checkbox and verify the tick with the pixel probe.
+
+        NX occasionally ignores the first click on the checkbox; when the tick
+        does not change the helper retries on the caption and the box.  Returns
+        the state before the call.
+        """
         before = self.is_checked()
-        if before != bool(enabled):
-            self.click()
+        if before == bool(enabled):
+            return before
+        points = self._points()[:max(1, attempts)]
+        for x, y in points:
+            self.op.click(int(x), int(y))
+            self.op.wait(settle)
+            if self.is_checked() == bool(enabled):
+                break
         return before
 
 
@@ -459,30 +555,42 @@ class ToolPathReportToolSweep(_DialogPart):
     def is_expanded(self) -> bool:
         return bool(self.items())
 
-    def expand(self, *, settle: float = 1.0) -> bool:
+    def expand(self, *, timeout: float = 6.0) -> bool:
         header = self._header()
         if header is None:
             return False
         if not self.is_expanded():
             self.op.click(int(header.x + 12), int(header.y + 10))
-            self.op.wait(settle)
+            self.op.wait(0.4)
+            deadline = time.time() + timeout
+            while time.time() < deadline and not self.is_expanded():
+                self.op.wait(0.4)
         return self.is_expanded()
 
-    def collapse(self, *, settle: float = 1.0) -> None:
+    def collapse(self, *, timeout: float = 5.0) -> None:
         header = self._header()
         if header is not None and self.is_expanded():
             self.op.click(int(header.x + 12), int(header.y + 10))
-            self.op.wait(settle)
+            self.op.wait(0.4)
+            deadline = time.time() + timeout
+            while time.time() < deadline and self.is_expanded():
+                self.op.wait(0.4)
 
 
 # ---------------------------------------------------------------------- Gear
 class ToolPathReportGear(_DialogPart):
     """Title-bar gear menu, Help and Close buttons."""
 
-    def open_menu(self, *, settle: float = 0.9) -> list[str]:
+    def open_menu(self, *, settle: float = 1.2, retries: int = 2) -> list[str]:
         self.op.click(int(self.window.rect.x + 12), int(self.window.rect.y + 12))
         self.op.wait(settle)
-        return self.items()
+        items = self.items()
+        for _ in range(retries):
+            if "Dialog Options" in items:
+                break
+            self.op.wait(0.5)
+            items = self.items()
+        return items
 
     def items(self) -> list[str]:
         """Visible gear-menu items (OCR of the popup below the title bar)."""
@@ -535,6 +643,7 @@ class ToolPathReportDialog:
         self.window = window
         self.report_view = ToolPathReportReportView(self)
         self.records = ToolPathReportRecordList(self)
+        self.selection = ToolPathReportPathSelection(self)
         self.selection_shift = ToolPathReportSelectionShift(self)
         self.settings = ToolPathReportSettings(self)
         self.tool_sweep = ToolPathReportToolSweep(self)
@@ -624,6 +733,20 @@ class ToolPathReportDialog:
                 r"(Feed Rate|XM|YM|ZM|i|j|k)\s*=\s*(-?\d+(?:\.\d+)?)", text):
             out[name] = float(value)
         return out
+
+    def wait_status(self, *, timeout: float = 8.0, nonempty: bool = True,
+                    changed_from: dict[str, float] | None = None) -> dict[str, float]:
+        """Poll the status bar until it has a readout (optionally a new one)."""
+        deadline = time.time() + timeout
+        last: dict[str, float] = {}
+        while True:
+            current = self.status()
+            last = current or last
+            if current and nonempty and (changed_from is None or current != changed_from):
+                return current
+            if time.time() >= deadline:
+                return last
+            self.op.wait(0.4)
 
     # ------------------------------------------------------------------ footer
     def ok(self, *, settle: float = 1.5) -> None:
