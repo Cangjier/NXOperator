@@ -4930,3 +4930,8 @@ from .display_tool_path import *  # noqa: E402,F401,F403
 from . import display_tool_path as _display_tool_path
 
 __all__ += list(_display_tool_path.__all__)
+
+from .operation_properties import *  # noqa: E402,F401,F403
+from . import operation_properties as _operation_properties
+
+__all__ += list(_operation_properties.__all__)
