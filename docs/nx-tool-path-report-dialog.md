@@ -39,7 +39,8 @@ print(report.tool_sweep.items())        # [] until expanded
 report.tool_sweep.expand()              # polls until Create Tool Sweep / ... appear
 print(report.tool_sweep.items())        # ['Create Tool Sweep', 'Intersect with Part', ...]
 report.report_view.reset()              # re-group by Levels/Pages, waits for PROGRAM to reappear;
-                                        # the Tool Sweep group stays in the dialog (controls greyed)
+                                        # Tool Sweep group is briefly still shown during the rebuild,
+                                        # then disappears once the rebuild completes (findings cleared)
 
 print(report.gear.open_menu())          # Dialog Options, Save Favorite, ...
 report.gear.close_menu()
@@ -112,9 +113,11 @@ to bottom:
   returns True when present.
 - **Reset Report** clears the filters, re-groups the tree by Levels/Pages and
   repopulates it asynchronously (the tree is briefly empty, then
-  `PROGRAM → operation → Start / Level-1` reappear). The Tool Sweep group
-  remains in the dialog with its controls still greyed out. `reset()` waits
-  until `PROGRAM` is back and returns True.
+  `PROGRAM → operation → Start / Level-1` reappear). The Tool Sweep group is
+  briefly still shown during the rebuild (its controls greyed out), then
+  disappears once the rebuild completes and the findings filter is cleared
+  (asserted in the smoke: "Tool Sweep group is gone after the rebuild").
+  `reset()` waits until `PROGRAM` is back and returns True.
 - **Check Tool Path** (Home → Operations → Check Tool Path) opens the *Tool Path
   Report* in the findings view automatically after OK; its own dialog is
   `Gouge and Collision Checking` (Gouge Check, Collision Check against Part,
