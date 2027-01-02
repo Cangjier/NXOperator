@@ -347,6 +347,11 @@ class ToolPathGraphChoice(_DialogPart):
             return value
         self.open()
         line = self._row_line(value)
+        if line is None and not self.items():
+            # the list was already open and the click above toggled it shut;
+            # open it again once
+            self.open()
+            line = self._row_line(value)
         if line is not None:
             self.op.click(*line.center)
         else:
