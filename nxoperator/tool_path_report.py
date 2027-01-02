@@ -198,9 +198,10 @@ class ToolPathReportReportView(_DialogPart):
         """Click **Reset Report**: re-group by Levels/Pages and remove filters.
 
         NX clears the records tree and repopulates it asynchronously.  The
-        Tool Sweep group stays in the dialog (its controls remain greyed out
-        when there are no findings).  Returns True once the tree shows
-        PROGRAM again.
+        Tool Sweep group is briefly still shown during the rebuild (controls
+        greyed out), then disappears once the rebuild completes and the
+        findings filter is cleared.  Returns True once the tree shows PROGRAM
+        again.
         """
         self._click_icon("Reset Report", settle=0.4)
         deadline = time.time() + timeout
