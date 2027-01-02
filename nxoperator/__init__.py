@@ -4915,3 +4915,8 @@ from .validity_report import *  # noqa: E402,F401,F403
 from . import validity_report as _validity_report
 
 __all__ += list(_validity_report.__all__)
+
+from .assembly_context_menu import *  # noqa: E402,F401,F403
+from . import assembly_context_menu as _assembly_context_menu
+
+__all__ += list(_assembly_context_menu.__all__)
