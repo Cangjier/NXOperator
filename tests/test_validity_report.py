@@ -215,6 +215,10 @@ class ValidityReportTableTests(unittest.TestCase):
         self.assertEqual(rows[1].center_y, 110)
         self.assertEqual(self.table.names(), ["PROGRAM", "FACE_MILL_MIDPASS"])
 
+    def test_rows_empty_when_name_column_scrolled_away(self):
+        table = ValidityReportWindow(FakeOp(SCROLLED_LINES), self.win).table
+        self.assertEqual(table.rows(), [])
+
     def test_row_lookup(self):
         self.assertIsNotNone(self.table.row("program"))
         self.assertIsNone(self.table.row("MISSING"))

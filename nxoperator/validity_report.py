@@ -290,6 +290,8 @@ class ValidityReportTable(_DialogPart):
     def rows(self, *, lines: list["OcrLine"] | None = None) -> list[ValidityReportRow]:
         """Rows of the Name column (visible while the Name column is in view)."""
         ls = lines if lines is not None else self.lines()
+        if "Name" not in self.columns():
+            return []
         rect = self.window.rect
         band_left = rect.x + 8
         band_right = rect.x + 8 + NAME_COLUMN_WIDTH
@@ -546,18 +548,18 @@ class ValidityReportTable(_DialogPart):
         rect = self.window.rect
         items: list[str] = []
         for line in self.op.ocr(full_screen=True):
-            if not (rect.x - 40 <= line.x <= rect.x + 260):
+            if not (rect.x - 40 <= line.x <= rect.x + rect.width + 40):
                 continue
-            if not (rect.y + 60 <= line.y <= rect.y + 240):
+            if not (rect.y + 55 <= line.y <= rect.y + 280):
                 continue
             k = _key(line.text)
             if "configurecolumns" in k:
                 items.append("Configure Columns...")
             elif "clearfilters" in k:
                 items.append("Clear Filters")
-            elif k.startswith("filter"):
+            elif k.startswith("filter") and "validity" not in k:
                 items.append("Filter...")
-            elif k.startswith("find"):
+            elif k.startswith("find") and "validity" not in k:
                 items.append("Find...")
             elif k == "freeze":
                 items.append("Freeze")
@@ -571,16 +573,19 @@ class ValidityReportTable(_DialogPart):
         rect = self.window.rect
         wanted = _key(label)
         for line in self.op.ocr(full_screen=True):
-            if not (rect.x - 40 <= line.x <= rect.x + 280):
+            if not (rect.x - 40 <= line.x <= rect.x + rect.width + 40):
                 continue
-            if not (rect.y + 60 <= line.y <= rect.y + 240):
+            if not (rect.y + 55 <= line.y <= rect.y + 280):
                 continue
             k = _key(line.text)
-            ok = (wanted in k) if wanted != "filter..." else ("filter" in k and "clear" not in k)
-            if wanted == "find...":
-                ok = k.startswith("find")
-            if wanted == "freeze":
+            if wanted == "filter...":
+                ok = k.startswith("filter") and "clear" not in k and "validity" not in k
+            elif wanted == "find...":
+                ok = k.startswith("find") and "validity" not in k
+            elif wanted == "freeze":
                 ok = k == "freeze"
+            else:
+                ok = wanted in k
             if ok:
                 self.op.click(*line.center)
                 self.op.wait(settle)
