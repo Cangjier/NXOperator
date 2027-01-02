@@ -457,6 +457,10 @@ class DisplayToolPathCommand:
                 self.op.wait(settle)
                 self.wait_for_work_in_progress(timeout=timeout)
                 self.op.wait(0.3)
+                # The result row sits over the ribbon area; move away so a
+                # stale ribbon hover tip ("More") does not cover the result.
+                self.op.move(700, 800)
+                self.op.wait(0.25)
                 self.invalidate()
                 return True
             self.op.wait(0.4)
