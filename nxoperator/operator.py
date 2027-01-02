@@ -1924,6 +1924,37 @@ class NXOperator:
 
         return CheckToolPathDialog.open(self, row=row, timeout=timeout)
 
+    def open_tool_path_animation(self, *, row: tuple[int, int] | None = None,
+                                 timeout: float = 45.0):
+        """Return the NX 2606 CAM **Tool Path Animation** ribbon group.
+
+        Open a CAM part in Manufacturing (Home tab) and optionally pass the
+        screen ``row`` of a generated operation to select it and build the
+        animation preview.  The returned
+        :class:`nxoperator.tool_path_animation.ToolPathAnimation` exposes the
+        ribbon buttons ``backward`` / ``play_backward`` (Play Backward),
+        ``play``, ``start_button`` (Play to Start of Motion), ``end_button``
+        (Play to End of Motion) and ``more_button``; each has ``caption``,
+        ``description``, ``tooltip()``, ``click()`` and the playback buttons
+        have ``is_running()``.  ``play()``, ``play_backward()``, ``pause()``,
+        ``toggle()``, ``play_to_start_of_motion()``,
+        ``play_to_end_of_motion()``, ``step_forward()``, ``step_backward()``,
+        ``rewind()``, ``fast_forward()``, ``is_running()``, ``direction()``,
+        ``wait_until_idle()``, ``status_text()``, ``cancel()`` and ``state()``
+        drive or read the animation itself.  ``start_menu`` / ``end_menu`` are
+        the two icon-only drop-downs (items with ``tooltip()`` and ``click()``:
+        Play to Start of Motion / Step Backward / Rewind and Play to End of
+        Motion / Step Forward / Fast Forward).  ``more`` is the More popover
+        (``use_single_blank``, ``pause_at_each_level``,
+        ``pause_at_each_operation``).  ``speed`` / ``speed_slider`` is the
+        Speed slider (``knob()``, ``center_x()``, ``position()``, ``set()``,
+        ``minimum()``, ``maximum()``, ``reset()``, ``state()``).
+        See ``docs/nx-tool-path-animation.md``.
+        """
+        from .tool_path_animation import ToolPathAnimation
+
+        return ToolPathAnimation.open(self, row=row, timeout=timeout)
+
     def open_mcs(self, *, timeout: float = 60.0):
         """Return the MCS dialog that follows Create Geometry OK (MCS subtype).
 
