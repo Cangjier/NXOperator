@@ -1864,12 +1864,15 @@ class NXOperator:
         the :class:`nxoperator.tool_path_report.ToolPathReportDialog` exposing
         ``report_view`` (Show Findings / Reset Report), ``records`` (tree of
         PROGRAM -> operation -> Start / Level-1 -> CL records, expand / collapse
-        / select / rows), ``selection_shift`` (previous / next ▲▼),
+        / select / rows), ``selection`` (Select Path Segment: arm / pick(x, y) /
+        pick_and_status(x, y) / disarm), ``selection_shift`` (previous / next
+        ▲▼ returning the new status readout),
         ``settings`` (Non-motion Events checkbox, Display: Operation / Folder /
         Selected Only), ``tool_sweep`` (findings-only Tool Sweep group),
         ``gear`` (Dialog Options / Save Favorite / Save Favorite As... /
         Collapse Dialog / Help, title Help and Close), ``ok``, ``cancel`` and
-        the status-bar readout (``status_text`` / ``status``).  See
+        the status-bar readout (``status_text`` / ``status`` / ``wait_status``).
+        See
         ``docs/nx-tool-path-report-dialog.md``.
         """
         from .tool_path_report import ToolPathReportDialog

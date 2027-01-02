@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import sys
 import unittest
@@ -200,7 +200,7 @@ class ToolPathReportObjectTests(unittest.TestCase):
         op, dlg = self.make(REPORT_LINES + RECORD_LINES)
         rec = dlg.records.select_record("12")
         self.assertEqual(rec.index, "12")
-        self.assertIn(("click", 1350, 305), op.actions)  # rect.x+120, row y+9
+        self.assertIn(("click", 1400, 305), op.actions)  # rect.x+170 (CL cell), row y+9
         r = dlg.records.select("GOTO")
         self.assertIsNone(r)
         self.assertTrue(any(a[0] == "click" for a in op.actions))
@@ -211,12 +211,49 @@ class ToolPathReportObjectTests(unittest.TestCase):
             dlg.records.select_record("99")
 
     def test_selection_shift_buttons(self):
-        op, dlg = self.make(REPORT_LINES + SETTINGS_LINES)
-        dlg.selection_shift.up()
-        dlg.selection_shift.down()
+        op, dlg = self.make(REPORT_LINES + SETTINGS_LINES + STATUS_LINES)
+        dlg.selection_shift.up(timeout=0.15)
+        dlg.selection_shift.down(timeout=0.15)
         clicks = [a for a in op.actions if a[0] == "click"]
         self.assertEqual(clicks[0], ("click", 1483, 517))
         self.assertEqual(clicks[1], ("click", 1518, 517))
+
+    def test_selection_shift_returns_new_status(self):
+        from nxoperator.tool_path_report import ToolPathReportDialog
+
+        class MovingOp(FakeOp):
+            def click(self, x, y, **kwargs):
+                super().click(x, y, **kwargs)
+                if (int(x), int(y)) == (1483, 517):
+                    self._lines = [
+                        Line("Feed Rate= 250.000, XM= 0.000, YM= 0.000, ZM= 30.000, i= 0.000, j= 0.000, k= 1.000", 887, 959, 482, 19)
+                    ]
+
+        op = MovingOp(REPORT_LINES + SETTINGS_LINES + STATUS_LINES)
+        dlg = ToolPathReportDialog(op, Win(rect=Rect()))
+        st = dlg.selection_shift.up(timeout=2.0)
+        self.assertEqual(st["XM"], 0.0)
+        self.assertEqual(st["YM"], 0.0)
+        self.assertEqual(st["ZM"], 30.0)
+
+    def test_select_path_segment_arm_pick_disarm(self):
+        op, dlg = self.make(REPORT_LINES + SETTINGS_LINES + STATUS_LINES)
+        dlg.selection.arm()
+        self.assertIn(("click", 1520, 443), op.actions)   # icon at rect.x+290, row y+12
+        op.actions.clear()
+        dlg.selection.pick(660, 397)
+        self.assertIn(("click", 660, 397), op.actions)
+        op.actions.clear()
+        dlg.selection.disarm()
+        self.assertIn(("click", 1520, 443), op.actions)
+
+    def test_select_path_segment_pick_and_status(self):
+        op, dlg = self.make(REPORT_LINES + SETTINGS_LINES + STATUS_LINES)
+        st = dlg.selection.pick_and_status(660, 397, timeout=0.4)
+        self.assertEqual(st["Feed Rate"], 250.0)
+        clicks = [a for a in op.actions if a[0] == "click"]
+        self.assertEqual(clicks[0], ("click", 1520, 443))
+        self.assertEqual(clicks[1], ("click", 660, 397))
 
     def test_display_value(self):
         op, dlg = self.make(REPORT_LINES + SETTINGS_LINES)
@@ -239,24 +276,57 @@ class ToolPathReportObjectTests(unittest.TestCase):
         self.assertTrue(dlg.settings.non_motion_events.is_checked())
         op2, dlg2 = self.make(REPORT_LINES + SETTINGS_LINES, shot_rgb=b"\xff\xff\xff" * 10)
         self.assertFalse(dlg2.settings.non_motion_events.is_checked())
-        before = dlg2.settings.non_motion_events.set(True)
+        before = dlg2.settings.non_motion_events.set(True, settle=0.05, attempts=1)
         self.assertFalse(before)
-        self.assertIn(("click", 1252, 584), op2.actions)  # rect.x+22, label y+11
+        self.assertIn(("click", 1257, 584), op2.actions)  # rect.x+27, label y+11
         # set(True) when already ticked must not click again
         op.actions.clear()
-        self.assertTrue(dlg.settings.non_motion_events.set(True))
+        self.assertTrue(dlg.settings.non_motion_events.set(True, settle=0.05, attempts=1))
         self.assertEqual([a for a in op.actions if a[0] == "click"], [])
+
+    def test_non_motion_checkbox_retries_on_caption(self):
+        from nxoperator.tool_path_report import ToolPathReportDialog
+
+        class ToggleOp(FakeOp):
+            def __init__(self, lines):
+                super().__init__(lines, shot_rgb=b"\xff\xff\xff" * 10)
+                self.clicks = 0
+
+            def click(self, x, y, **kwargs):
+                super().click(x, y, **kwargs)
+                self.clicks += 1
+                if self.clicks >= 2:
+                    self.shot_rgb = b"\x20\x20\x20" * 10
+
+        op = ToggleOp(REPORT_LINES + SETTINGS_LINES)
+        dlg = ToolPathReportDialog(op, Win(rect=Rect()))
+        before = dlg.settings.non_motion_events.set(True, settle=0.05, attempts=3)
+        self.assertFalse(before)
+        self.assertTrue(dlg.settings.non_motion_events.is_checked())
+        clicks = [a for a in op.actions if a[0] == "click"]
+        self.assertEqual(clicks[0], ("click", 1257, 584))
+        self.assertEqual(clicks[1], ("click", 1290, 583))
 
     def test_show_findings_and_reset_clicks(self):
         op, dlg = self.make(REPORT_LINES + SETTINGS_LINES)
-        self.assertFalse(dlg.report_view.show_findings(settle=0.2))
+        self.assertFalse(dlg.report_view.show_findings(timeout=0.15))
         self.assertIn(("click", 1512, 78), op.actions)
-        dlg.report_view.reset()
+        op.actions.clear()
+        self.assertFalse(dlg.report_view.reset(timeout=0.15))
+        self.assertIn(("click", 1512, 111), op.actions)
+
+    def test_reset_waits_for_rebuilt_tree(self):
+        lines = REPORT_LINES + SETTINGS_LINES + [
+            Line("PROGRAM", 1252, 195, 103, 20),
+            Line("Face_MI...", 1271, 213, 100, 23),
+        ]
+        op, dlg = self.make(lines)
+        self.assertTrue(dlg.report_view.reset(timeout=0.3))
         self.assertIn(("click", 1512, 111), op.actions)
 
     def test_show_findings_detects_tool_sweep_group(self):
         op, dlg = self.make(REPORT_LINES + SETTINGS_LINES + SWEEP_LINES)
-        self.assertTrue(dlg.report_view.show_findings(settle=0.3))
+        self.assertTrue(dlg.report_view.show_findings(timeout=0.3))
 
     def test_tool_sweep_detection_and_expand(self):
         op, dlg = self.make(REPORT_LINES + SETTINGS_LINES)
@@ -264,7 +334,7 @@ class ToolPathReportObjectTests(unittest.TestCase):
         op2, dlg2 = self.make(REPORT_LINES + [Line("Tool Sweep", 1244, 542, 101, 24)])
         self.assertTrue(dlg2.tool_sweep.is_present())
         self.assertFalse(dlg2.tool_sweep.is_expanded())
-        dlg2.tool_sweep.expand()
+        self.assertFalse(dlg2.tool_sweep.expand(timeout=0.15))
         self.assertIn(("click", 1256, 552), op2.actions)
         op3, dlg3 = self.make(REPORT_LINES + SWEEP_LINES)
         self.assertTrue(dlg3.tool_sweep.is_expanded())
@@ -305,3 +375,4 @@ class ToolPathReportObjectTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

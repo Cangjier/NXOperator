@@ -20,16 +20,26 @@ print(report.records.rows())            # [ToolPathReportRecord(index='7', cl='G
 
 report.records.select_record("12")      # click the row whose Index is 12
 print(report.status())                  # {'Feed Rate': 250.0, 'XM': 29.78, ...}
-report.selection_shift.up()             # ▲ previous record
-report.selection_shift.down()           # ▼ next record
+
+# Select Path Segment: arm the viewport pick, click a point, read the status bar
+report.selection.arm()                  # click the row's icon button
+report.selection.pick(660, 397)         # viewport screen coordinates (caller supplied)
+print(report.selection.pick_and_status(660, 397))   # arm + pick + wait for readout
+report.selection.disarm()               # click the button again to leave the mode
+
+print(report.selection_shift.up())      # ▲ previous point -> new status dict
+print(report.selection_shift.down())    # ▼ next point -> new status dict
 
 report.settings.display.value()         # 'Operation' | 'Folder' | 'Selected Only'
 report.settings.display.set("Selected Only")
 report.settings.non_motion_events.set(True)   # adds Start / NON-CUT MOVES rows
 
-report.report_view.show_findings()      # findings view + Tool Sweep group
+ok = report.report_view.show_findings() # waits (up to 10 s) for the Tool Sweep group -> True
+print(report.tool_sweep.items())        # [] until expanded
+report.tool_sweep.expand()              # polls until Create Tool Sweep / ... appear
 print(report.tool_sweep.items())        # ['Create Tool Sweep', 'Intersect with Part', ...]
-report.report_view.reset()              # re-group by Levels/Pages, remove filters
+report.report_view.reset()              # re-group by Levels/Pages, waits for PROGRAM to reappear;
+                                        # the Tool Sweep group stays in the dialog (controls greyed)
 
 print(report.gear.open_menu())          # Dialog Options, Save Favorite, ...
 report.gear.close_menu()
@@ -42,11 +52,21 @@ visible, waits through any `Work in Progress` regeneration and then clicks the
 Tool Path Report icon (the caption itself is not reliably clickable). Repeated
 calls return the already-open dialog.
 
-`Select Path Segment` is a viewport picking mode: click the highlighted
-**Select Path Segment** row's button and then click a tool path segment in the
-viewport yourself (the status bar then shows `Feed Rate= ..., XM= ..., YM= ...,
-ZM= ..., i= ..., j= ..., k= ...` of the picked point). The wrapper exposes the
-readout through `report.status_text()` / `report.status()`.
+`Select Path Segment` is a viewport picking mode wrapped as
+`report.selection` (`ToolPathReportPathSelection`): `arm()` clicks the icon
+button at the right end of the highlighted row, `pick(x, y)` clicks the caller
+supplied viewport screen point (for example a cyan cutting segment or a yellow
+rapid segment; the point need not be a CL endpoint), `pick_and_status(x, y)`
+does both and waits for the status readout, and `disarm()` clicks the button
+again to leave the mode.  The status bar readout
+(`Feed Rate= ..., XM= ..., YM= ..., ZM= ..., i= ..., j= ..., k= ...`) is
+available as `report.status_text()` / `report.status()` / `report.wait_status()`.
+
+`selection_shift.up()/down()` return the **new** status readout: NX briefly
+blanks the readout and updates it asynchronously, so the methods poll until the
+dict changes from the pre-click value (default 8 s).  The ▲/▼ move the current
+path selection (viewport marker/tool and readout change) while the record row
+highlight may stay on the row that was clicked.
 
 ## Observed dialog layout (NX 2606, 1832×1026)
 
@@ -88,11 +108,13 @@ to bottom:
   fixture (`Part Stock = 0`, `Avoidance Type = Degouge`, Check Tool Path found no
   gouge / collision) the findings view lists only `PROGRAM` → operation, no
   finding rows, and the Tool Sweep controls stay disabled. The Tool Sweep group
-  appears about 2–4 s after the click.
+  appears about 2–4 s after the click. `show_findings()` polls for it and
+  returns True when present.
 - **Reset Report** clears the filters, re-groups the tree by Levels/Pages and
   repopulates it asynchronously (the tree is briefly empty, then
   `PROGRAM → operation → Start / Level-1` reappear). The Tool Sweep group
-  disappears.
+  remains in the dialog with its controls still greyed out. `reset()` waits
+  until `PROGRAM` is back and returns True.
 - **Check Tool Path** (Home → Operations → Check Tool Path) opens the *Tool Path
   Report* in the findings view automatically after OK; its own dialog is
   `Gouge and Collision Checking` (Gouge Check, Collision Check against Part,
@@ -106,20 +128,24 @@ to bottom:
   (`Feed Rate`, `XM`, `YM`, `ZM`, `i`, `j`, `k`) follows the selection.
 - Right-clicking a tree node / record row selects the row but shows no context
   menu.
+- A fresh Tool Path Report session keeps dialog memory for Non-motion Events and
+  Display between opens; read the current state with `is_checked()` /
+  `display.value()` instead of assuming defaults.
 
 ## API overview
 
 ```text
 ToolPathReportDialog
-├── report_view.show_findings() / reset()
+├── report_view.show_findings(timeout=10) -> bool / reset(timeout=10) -> bool
 ├── records.texts() / rows() / record(index) / expand(text) / collapse(text)
 │             select(text) / select_record(index) / scroll(notches)
-├── selection_shift.up() / down()
+├── selection.arm() / pick(x, y) / pick_and_status(x, y) / disarm()
+├── selection_shift.up() / down() -> new status dict (polled)
 ├── settings.non_motion_events.is_checked() / click() / set(bool)
 │             display.value() / open() / set("Operation"|"Folder"|"Selected Only")
-├── tool_sweep.is_present() / is_expanded() / items() / expand() / collapse()
-├── gear.open_menu() / items() / click_item(label) / close_menu() / help() / close()
-├── status_text() / status()
+├── tool_sweep.is_present() / is_expanded() / items() / expand(timeout=6) / collapse()
+├── gear.open_menu(retries=2) / items() / click_item(label) / close_menu() / help() / close()
+├── status_text() / status() / wait_status(timeout, changed_from=None)
 └── ok() / cancel() / close() / is_open()
 ```
 
@@ -128,9 +154,11 @@ ToolPathReportDialog
 
 ## Offline tests
 
-`tests/test_tool_path_report.py` (16 tests) covers exports / operator method,
+`tests/test_tool_path_report.py` (21 tests) covers exports / operator method,
 dialog line filtering, tree expansion (plus button and double-click), record
-parsing, record selection, Selection Shift coordinates, Display drop-down value
-/ option click, the Non-motion Events pixel probe, Show Findings / Reset
-clicks, Tool Sweep detection / expansion, gear menu items, OK / Cancel
-coordinates and the status bar parser.
+parsing, record selection, Selection Shift coordinates and the polled status
+return, Select Path Segment arm / pick / pick_and_status / disarm, Display
+drop-down value / option click, the Non-motion Events pixel probe and verified
+retry toggling, Show Findings / Reset clicks and waiting for the rebuilt tree,
+Tool Sweep detection / expansion, gear menu items, OK / Cancel coordinates and
+the status bar parser.
