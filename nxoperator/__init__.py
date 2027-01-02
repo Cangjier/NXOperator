@@ -4900,3 +4900,8 @@ from .tool_path_report import *  # noqa: E402,F401,F403
 from . import tool_path_report as _tool_path_report
 
 __all__ += list(_tool_path_report.__all__)
+
+from .create_operation import *  # noqa: E402,F401,F403
+from . import create_operation as _create_operation
+
+__all__ += list(_create_operation.__all__)

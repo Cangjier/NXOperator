@@ -1830,6 +1830,25 @@ class NXOperator:
 
         return CreateGeometryDialog.open(self, timeout=timeout)
 
+    def open_create_operation(self, *, timeout: float = 45.0):
+        """Return the NX 2606 CAM **Create Operation** dialog, opening it if needed.
+
+        Start in the Manufacturing application with a CAM setup, then use
+        Home -> Insert -> Create Operation (Ctrl+Space search of the same name
+        is the fallback).  The returned
+        :class:`nxoperator.create_operation.CreateOperationDialog` exposes
+        ``type`` (16 CAM template types plus Browse ...), ``subtype`` (the
+        183 subtype icons by tooltip name or System Name), ``location`` and
+        direct ``program`` / ``tool`` / ``geometry`` / ``method`` dropdowns,
+        ``name`` (editable System Name and User-defined Name), ``footer``
+        (OK / Apply / Cancel) and ``ok()`` / ``apply()`` returning the
+        follow-up operation dialog wrapper.  See
+        ``docs/nx-create-operation-dialog.md``.
+        """
+        from .create_operation import CreateOperationDialog
+
+        return CreateOperationDialog.open(self, timeout=timeout)
+
     def open_postprocess(self, *, row: tuple[int, int] | None = None,
                          timeout: float = 45.0):
         """Return the NX 2606 CAM **Postprocess** dialog, opening it if needed.
