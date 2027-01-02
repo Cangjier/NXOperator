@@ -4925,3 +4925,8 @@ from .tool_path_graph import *  # noqa: E402,F401,F403
 from . import tool_path_graph as _tool_path_graph
 
 __all__ += list(_tool_path_graph.__all__)
+
+from .display_tool_path import *  # noqa: E402,F401,F403
+from . import display_tool_path as _display_tool_path
+
+__all__ += list(_display_tool_path.__all__)
