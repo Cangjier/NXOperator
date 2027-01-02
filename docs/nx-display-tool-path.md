@@ -173,5 +173,5 @@ covering the readout parser (including OCR variants), ribbon geometry,
 tooltip, filter/count parsing, truncated row matching, Work-in-Progress
 waiting, RGB pixel probes, toggle hide/show/idempotence, re-showing an already
 selected hidden operation, point picking (auto and explicit), PROGRAM group
-behaviour, `Ctrl+Space` activation, cancel and state.  Live smoke: 28/28
+behaviour, `Ctrl+Space` activation, cancel and state.  Live smoke: 31/31
 checks passed on NX 2606 with `cam_probe_fixture.prt`.
