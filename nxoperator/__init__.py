@@ -4905,3 +4905,8 @@ from .create_operation import *  # noqa: E402,F401,F403
 from . import create_operation as _create_operation
 
 __all__ += list(_create_operation.__all__)
+
+from .check_tool_path import *  # noqa: E402,F401,F403
+from . import check_tool_path as _check_tool_path
+
+__all__ += list(_check_tool_path.__all__)

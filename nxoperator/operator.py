@@ -1898,6 +1898,32 @@ class NXOperator:
 
         return ToolPathReportDialog.open(self, row=row, timeout=timeout)
 
+    def open_check_tool_path(self, *, row: tuple[int, int] | None = None,
+                             timeout: float = 45.0):
+        """Return the NX 2606 CAM **Check Tool Path** dialog, opening it if needed.
+
+        Open a CAM part in Manufacturing and optionally pass the screen ``row``
+        of a generated operation (the command is disabled until an operation is
+        selected).  The helper clicks the Home ribbon tab and the
+        Home -> Actions -> **Check Tool Path** icon and returns the
+        :class:`nxoperator.check_tool_path.CheckToolPathDialog` exposing
+        ``checks`` (``gouge_check`` / ``collision_part`` / ``collision_ipw``:
+        ``is_checked`` / ``set`` / ``toggle`` / ``tooltip``),
+        ``gouge_settings`` (``stock``: ``mode`` / ``set_mode`` / ``value`` /
+        ``set_value``; ``stop_when_limit_reached`` check box;
+        ``maximum_limit`` numeric field), ``alerts`` (``is_visible`` / ``text``
+        / ``dismiss``), ``validation`` (the Input Validation message box of an
+        invalid number), ``reset_button`` / ``help`` (title-bar icons with
+        ``tooltip``), ``footer`` (``ok_enabled`` / ``ok`` / ``cancel``),
+        ``state`` (snapshot of every option), ``reset`` and ``ok`` / ``cancel``.
+        ``ok()`` waits for Work in Progress and the Tool Path Report window
+        that opens afterwards and returns a ``CheckToolPathResult``.
+        See ``docs/nx-check-tool-path-dialog.md``.
+        """
+        from .check_tool_path import CheckToolPathDialog
+
+        return CheckToolPathDialog.open(self, row=row, timeout=timeout)
+
     def open_mcs(self, *, timeout: float = 60.0):
         """Return the MCS dialog that follows Create Geometry OK (MCS subtype).
 
